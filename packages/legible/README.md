@@ -113,8 +113,8 @@ The input:
 
 - `connection`: the connection file (an `org.legiblerecords.feed-connection`), as an object.
 - `state`: the reader state's bytes (`legible-reader-state`) from the last poll, or `null` for a stateless reader.
-- `files`: the feed's files by path from its base (`feed.json`, `feed.json.age`, `feed.sig`, `bundles/…`), each `{ bytes: Uint8Array, etag? }` (the ETag exactly as received), `"not_found"` or `"not_modified"`.
-- `keySet`: the publisher's `/.well-known/legible-records/keys.json` as `{ json: Uint8Array, sig?: Uint8Array }` with its `keys.sig`, `null` when it serves none (404), or `{ failed: reason }`.
+- `files`: the feed's files by path from its base (`feed.json`, `feed.json.age`, `feed.sig`, `bundles/…`), each `{ bytes: Uint8Array, etag? }` (the ETag exactly as received), `"not_found"` (a 404), `"not_modified"` (a 304), or `{ failed: reason }` when it couldn't be fetched (a network error or a 5xx). A failed index file fails the poll (`report.index` is `{ failed }`); a failed bundle fails only its stream, which is tried again next poll, and the others go on. Don't give a failure as `"not_found"`: it means the file isn't there.
+- `keySet`: the publisher's `/.well-known/legible-records/keys.json` as `{ json: Uint8Array, sig?: Uint8Array }` with its `keys.sig`, `null` when it serves none (404), or `{ failed: reason }`. It must be given: `undefined` is refused, so a forgotten key set isn't taken for a 404.
 - `etag`: the `etag` of the last report, sent as `If-None-Match` for `feed.json` and `feed.json.age`.
 - `now`: the reader's clock, in Unix milliseconds.
 

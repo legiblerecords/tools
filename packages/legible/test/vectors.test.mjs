@@ -214,15 +214,18 @@ const stateBytes = (state) =>
 const feedInput = (name) => {
   const dir = new URL(`${name}/`, feedVectors);
   const c = JSON.parse(readFileSync(new URL("case.json", dir)));
-  let keySet = null;
-  try {
-    const json = readFileSync(new URL("key-set/keys.json", dir));
-    let sig;
+  // Absent files are a 404; any other read error fails the test.
+  const readIfThere = (path) => {
     try {
-      sig = readFileSync(new URL("key-set/keys.sig", dir));
-    } catch {}
-    keySet = sig ? { json, sig } : { json };
-  } catch {}
+      return readFileSync(new URL(path, dir));
+    } catch (e) {
+      if (e.code === "ENOENT") return undefined;
+      throw e;
+    }
+  };
+  const json = readIfThere("key-set/keys.json");
+  const sig = readIfThere("key-set/keys.sig");
+  const keySet = json === undefined ? null : sig === undefined ? { json } : { json, sig };
   return {
     c,
     feedDir: new URL("feed/", dir),
@@ -356,6 +359,35 @@ test("pullFeed: not_modified, a failed key set, and bad input", () => {
   const noNow = feedInput("first-read");
   delete noNow.input.now;
   assert.throws(() => legible.pullFeed(noNow.input), /now/);
+});
+
+test("pullFeed: a failed fetch fails its stream, and the others are accepted", () => {
+  const run = feedInput("first-read");
+  const index = parseFeedIndex(run.feedDir);
+  const [broken, ...rest] = index.streams;
+  run.input.files[broken.bundle] = { failed: "503 Service Unavailable" };
+  const out = pullUntilSettled(run);
+  assert.deepEqual(out.missing, []);
+  assert.equal(out.report.index, "ok");
+  assert.deepEqual(Object.keys(out.report.streams[broken.id]), ["failed"]);
+  assert.match(out.report.streams[broken.id].failed, /503 Service Unavailable/);
+  for (const s of rest) assert.equal(out.report.streams[s.id], "accepted");
+  assert.deepEqual(out.delivered.map((d) => d.stream).sort(), rest.map((s) => s.id).sort());
+  assert.equal(out.report.etag, null, "a failed stream gives no ETag, so it is tried again");
+
+  // A failed index file stops the poll, and isn't reported missing.
+  const index_failed = feedInput("first-read");
+  index_failed.input.files = { "feed.json": { failed: "connection reset" } };
+  const stopped = legible.pullFeed(index_failed.input);
+  assert.deepEqual(stopped.missing, []);
+  assert.match(stopped.report.index.failed, /feed\.json: connection reset/);
+  assert.deepEqual(stopped.delivered, []);
+});
+
+test("pullFeed: keySet must be given, null when the publisher serves none", () => {
+  const run = feedInput("first-read");
+  delete run.input.keySet;
+  assert.throws(() => legible.pullFeed(run.input), /keySet/);
 });
 
 function parseFeedIndex(feedDir) {

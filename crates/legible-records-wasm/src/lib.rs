@@ -592,18 +592,18 @@ fn trust_options(value: JsValue) -> Result<(Trust, Option<String>), JsError> {
     Ok((trust, expected))
 }
 
-/// A feed's files as the caller fetched them. A path it wasn't given is
-/// recorded as missing and fails to fetch, so the poll that asked for it
-/// doesn't count.
+/// A feed's files as the caller fetched them, or why one couldn't be
+/// fetched. A path it wasn't given is recorded as missing and fails to
+/// fetch, so the poll that asked for it doesn't count.
 struct GivenFiles {
-    files: BTreeMap<String, Fetched>,
+    files: BTreeMap<String, Result<Fetched, String>>,
     missing: Vec<String>,
 }
 
 impl Source for GivenFiles {
     fn get(&mut self, path: &str, _etag: Option<&str>) -> Result<Fetched, String> {
         match self.files.get(path) {
-            Some(fetched) => Ok(fetched.clone()),
+            Some(fetched) => fetched.clone(),
             None => {
                 if !self.missing.iter().any(|p| p == path) {
                     self.missing.push(path.to_owned());
@@ -650,8 +650,11 @@ fn string_field(object: &JsValue, name: &str, what: &str) -> Result<Option<Strin
         .transpose()
 }
 
-/// Reads `files`: `{ [path]: { bytes, etag? } | "not_found" | "not_modified" }`.
-fn given_files(value: Option<JsValue>) -> Result<BTreeMap<String, Fetched>, JsError> {
+/// Reads `files`: `{ [path]: { bytes, etag? } | "not_found" | "not_modified"
+/// | { failed } }`.
+fn given_files(
+    value: Option<JsValue>,
+) -> Result<BTreeMap<String, Result<Fetched, String>>, JsError> {
     let mut files = BTreeMap::new();
     let Some(value) = value else {
         return Ok(files);
@@ -664,18 +667,24 @@ fn given_files(value: Option<JsValue>) -> Result<BTreeMap<String, Fetched>, JsEr
         let entry = js_sys::Reflect::get(&value, &path.as_str().into())
             .map_err(|_| JsError::new(&format!("files[{path}]: not readable")))?;
         let fetched = match entry.as_string().as_deref() {
-            Some("not_found") => Fetched::NotFound,
-            Some("not_modified") => Fetched::NotModified,
+            Some("not_found") => Ok(Fetched::NotFound),
+            Some("not_modified") => Ok(Fetched::NotModified),
             _ if entry.is_object() => {
+                if let Some(failed) =
+                    string_field(&entry, "failed", &format!("files[{path}].failed"))?
+                {
+                    files.insert(path, Err(failed));
+                    continue;
+                }
                 let what = format!("files[{path}].bytes");
                 let bytes = bytes_field(&entry, "bytes", &what)?
                     .ok_or_else(|| JsError::new(&format!("{what} is missing")))?;
                 let etag = string_field(&entry, "etag", &format!("files[{path}].etag"))?;
-                Fetched::Found { bytes, etag }
+                Ok(Fetched::Found { bytes, etag })
             }
             _ => {
                 return Err(JsError::new(&format!(
-                    "files[{path}] must be {{ bytes, etag? }}, \"not_found\" or \"not_modified\""
+                    "files[{path}] must be {{ bytes, etag? }}, \"not_found\", \"not_modified\" or {{ failed }}"
                 )))
             }
         };
@@ -685,10 +694,11 @@ fn given_files(value: Option<JsValue>) -> Result<BTreeMap<String, Fetched>, JsEr
 }
 
 /// Reads `keySet`: `{ json, sig? }`, `null` for a 404, or `{ failed }`.
-fn given_key_set(value: Option<JsValue>) -> Result<GivenKeySet, JsError> {
-    let Some(value) = value else {
+/// Undefined is refused, so that forgetting it isn't taken for a 404.
+fn given_key_set(value: JsValue) -> Result<GivenKeySet, JsError> {
+    if value.is_null() {
         return Ok(GivenKeySet(Ok(None)));
-    };
+    }
     if !value.is_object() {
         return Err(JsError::new(
             "keySet must be { json, sig? }, null or { failed }",
@@ -787,10 +797,12 @@ fn set(object: &js_sys::Object, name: &str, value: &JsValue) -> Result<(), JsErr
 /// § Reading a feed). Takes `{ connection, state, files, keySet, etag, now }`:
 /// the connection file as an object; the reader state's bytes, or `null` for
 /// a stateless reader; the feed's files by path, each `{ bytes: Uint8Array,
-/// etag? }`, `"not_found"` or `"not_modified"`; the publisher's key set as
+/// etag? }`, `"not_found"`, `"not_modified"` or `{ failed }` for a fetch
+/// that failed (a network error or a 5xx: it fails the index or that
+/// stream, as a failing source does); the publisher's key set as
 /// `{ json: Uint8Array, sig?: Uint8Array }`, `null` when it serves none, or
-/// `{ failed }`; the last report's ETag; and the reader's clock in Unix
-/// milliseconds.
+/// `{ failed }` (undefined is refused); the last report's ETag; and the
+/// reader's clock in Unix milliseconds.
 ///
 /// Returns `{ missing, report, state, delivered }`. When the poll asked for
 /// paths that aren't in `files`, `missing` lists them and the rest is empty
@@ -819,7 +831,9 @@ pub fn pull_feed(options: JsValue) -> Result<JsValue, JsError> {
         files: given_files(field(&options, "files")?)?,
         missing: Vec::new(),
     };
-    let mut keys = given_key_set(field(&options, "keySet")?)?;
+    let key_set = js_sys::Reflect::get(&options, &"keySet".into())
+        .map_err(|_| JsError::new("keySet: not readable"))?;
+    let mut keys = given_key_set(key_set)?;
     let etag = string_field(&options, "etag", "etag")?;
     let now = field(&options, "now")?
         .and_then(|v| v.as_f64())
