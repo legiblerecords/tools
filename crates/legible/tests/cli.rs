@@ -2609,3 +2609,75 @@ fn check_compat_reports_an_added_rule() {
         (Some(0), String::new())
     );
 }
+
+/// `legible <name>` with a PATH holding only `dir`, so a legible-<name> in it is
+/// what runs.
+#[cfg(unix)]
+fn legible_with_path(dir: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_legible"))
+        .args(args)
+        .env("PATH", dir)
+        .output()
+        .unwrap()
+}
+
+/// A shell script named `name` in `dir` that prints its arguments, one per line,
+/// and exits with `code`.
+#[cfg(unix)]
+fn script(dir: &Path, name: &str, code: i32) {
+    use std::os::unix::fs::PermissionsExt;
+    let path = dir.join(name);
+    std::fs::write(
+        &path,
+        format!("#!/bin/sh\nfor a in \"$@\"; do echo \"$a\"; done\nexit {code}\n"),
+    )
+    .unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn another_command_runs_legible_dash_it_from_path() {
+    let t = Temp::new("external");
+    script(&t.0, "legible-hello", 0);
+    script(&t.0, "legible-fails", 3);
+    // The rest of the arguments go as they are, flags and spaces included.
+    let out = legible_with_path(&t.0, &["hello", "build", "--out", "a b"]);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "build\n--out\na b\n");
+    // And legible exits as it did.
+    assert_eq!(legible_with_path(&t.0, &["fails"]).status.code(), Some(3));
+}
+
+#[cfg(unix)]
+#[test]
+fn an_unknown_command_or_a_name_that_could_leave_path_is_refused() {
+    let t = Temp::new("external-missing");
+    let out = legible_with_path(&t.0, &["nothing-here"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("no legible-nothing-here on PATH"));
+    for name in ["../x", "a/b", "Upper", "a.b"] {
+        let out = legible_with_path(&t.0, &[name]);
+        assert_eq!(out.status.code(), Some(2), "{name}");
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains("not a command"),
+            "{name}"
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_command_of_legibles_own_is_never_handed_on() {
+    let t = Temp::new("external-builtin");
+    // A legible-keys on PATH changes nothing: keys is legible's.
+    script(&t.0, "legible-keys", 0);
+    let out = legible_with_path(&t.0, &["keys", "--help"]);
+    assert_eq!(out.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("Make signing keys"));
+}

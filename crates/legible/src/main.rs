@@ -2,6 +2,7 @@
 
 mod feed_cmd;
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -22,6 +23,9 @@ use serde_json::Value;
     about = "Legible Records: legible, portable, pragmatic security records",
     long_about = "Expand and generate short-form schemas, lint published types, check \
                   compatibility between versions, and validate records.\n\n\
+                  Any other command runs legible-<command> from PATH with the rest of the \
+                  arguments, so tools built on Legible Records answer to legible too: \
+                  `legible app build` runs `legible-app build`.\n\n\
                   Exit status: 0 when everything passes, 1 when the input has problems, \
                   2 when the tool couldn't run."
 )]
@@ -84,6 +88,9 @@ enum Command {
     /// keeping what the reader remembers.
     #[command(subcommand)]
     Feed(feed_cmd::FeedCommand),
+    /// Any other command: legible-<command> from PATH, as git runs git-<command>.
+    #[command(external_subcommand)]
+    External(Vec<OsString>),
 }
 
 #[derive(Subcommand)]
@@ -300,8 +307,11 @@ enum Stop {
 }
 
 fn main() -> ExitCode {
-    let cli = Cli::parse();
-    match run(cli.command) {
+    let command = match Cli::parse().command {
+        Command::External(args) => return external(args),
+        command => command,
+    };
+    match run(command) {
         Ok(()) => ExitCode::SUCCESS,
         Err(Stop::Problems) => ExitCode::from(1),
         Err(Stop::Failed(message)) => {
@@ -311,8 +321,41 @@ fn main() -> ExitCode {
     }
 }
 
+/// Runs legible-<name> from PATH with the rest of the arguments, and exits as it
+/// does. A name is lowercase letters, digits and hyphens, so it can't reach a file
+/// outside PATH.
+fn external(args: Vec<OsString>) -> ExitCode {
+    let mut args = args.into_iter();
+    let name = args.next().unwrap_or_default();
+    let name = name.to_string_lossy();
+    if name.is_empty()
+        || !name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    {
+        eprintln!("legible: {name}: not a command");
+        return ExitCode::from(2);
+    }
+    let program = format!("legible-{name}");
+    match std::process::Command::new(&program).args(args).status() {
+        Ok(status) => match status.code() {
+            Some(code) => ExitCode::from(u8::try_from(code).unwrap_or(1)),
+            None => ExitCode::from(1), // ended by a signal
+        },
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!("legible: no command {name}: not one of legible's, and no {program} on PATH");
+            ExitCode::from(2)
+        }
+        Err(e) => {
+            eprintln!("legible: couldn't run {program}: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
 fn run(command: Command) -> Result<(), Stop> {
     match command {
+        Command::External(_) => unreachable!("handled in main"),
         Command::Feed(command) => feed_cmd::run(command),
         Command::Expand { file, schema } => {
             let body = load_schema(&file, &schema)?;
