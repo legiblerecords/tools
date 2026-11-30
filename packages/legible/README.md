@@ -90,10 +90,46 @@ const result = expand(text, "risk-appetite", { base: "https://monorail.tech/sche
 | `bundle.signedBy()` | `{ publisher, key }` the manifest claims, unchecked, or `undefined` if unsigned |
 | `generateKey(publisher, id)` | `{ secretKey: Uint8Array, keySetEntry }`: the secret key file's bytes, which you keep private, and the entry for your keys.json |
 | `signBundle(zip, secretKey)` | the bundle's bytes with `manifest.sig` added; throws if it has problems or is already signed |
+| `pullFeed({ connection, state, files, keySet, etag, now })` | `{ missing, report, state, delivered }`: one poll of a feed, from files you fetched; see [Reading a feed](#reading-a-feed-pullfeed) |
 
 The bundle classes hold WebAssembly memory: call `.free()` when you're done with one.
 
 `options` is `{ base?, common?, location? }`. Giving `base` marks a published type, and points shared names such as `date` at `org.legiblerecords.common`.
+
+## Reading a feed: pullFeed
+
+`pullFeed` polls a signed feed once, as `legible feed pull` does, but does no fetching of its own, so a host that fetches asynchronously (a browser, or a Worker behind a proxy) can use it. It reports the paths it needs; fetch them and call again with the same input, until `missing` is empty. Only that last call's output counts.
+
+```js
+const input = { connection, state, files: {}, keySet, etag, now: Date.now() };
+let out = pullFeed(input);
+while (out.missing.length) {
+  for (const path of out.missing) input.files[path] = await fetchFeedFile(path);
+  out = pullFeed(input);
+}
+```
+
+The input:
+
+- `connection`: the connection file (an `org.legiblerecords.feed-connection`), as an object.
+- `state`: the reader state's bytes (`legible-reader-state`) from the last poll, or `null` for a stateless reader.
+- `files`: the feed's files by path from its base (`feed.json`, `feed.json.age`, `feed.sig`, `bundles/…`), each `{ bytes: Uint8Array, etag? }` (the ETag exactly as received), `"not_found"` (a 404), `"not_modified"` (a 304), or `{ failed: reason }` when it couldn't be fetched (a network error or a 5xx). A failed index file fails the poll (`report.index` is `{ failed }`); a failed bundle fails only its stream, which is tried again next poll, and the others go on. Don't give a failure as `"not_found"`: it means the file isn't there.
+- `keySet`: the publisher's `/.well-known/legible-records/keys.json` as `{ json: Uint8Array, sig?: Uint8Array }` with its `keys.sig`, `null` when it serves none (404), or `{ failed: reason }`. It must be given: `undefined` is refused, so a forgotten key set isn't taken for a 404.
+- `etag`: the `etag` of the last report, sent as `If-None-Match` for `feed.json` and `feed.json.age`.
+- `now`: the reader's clock, in Unix milliseconds.
+
+The reader stops at the first index file it doesn't have, so `feed.json`, `feed.json.age` and `feed.sig` each take a call of their own unless you fetch them up front; every bundle it needs is listed at once.
+
+The output is `{ missing, report, state, delivered }`. While `missing` isn't empty, `report` and `state` are `null` and `delivered` is empty. Then:
+
+- `report.index`: `"ok"`, `"not_modified"`, an outcome code such as `stale_feed`, or `{ failed }`; `report.indexDetail` says more about a refusal when there is more to say.
+- `report.keySet`: `"not_served"`, `"accepted"`, `"needs_approval"`, an outcome code, or `{ failed }`; `report.pending` is `[{ publisher, id, alg, publicKey }]`, the keys waiting for a person to approve them.
+- `report.streams`: each stream's outcome by id: `"accepted"`, `"unchanged"`, `"withdrawn"`, an outcome code, or `{ failed }`.
+- `report.etag`: the ETag to send next poll, or `null`; `report.indexUpdatedAt` and `report.streamIds`, from the accepted index; `report.revocations`, `[{ publisher, id, publicKey, held }]`.
+- `state`: the reader state's bytes after the poll, to keep for the next one (`null` for a stateless reader).
+- `delivered`: each accepted bundle, `{ stream, zip: Uint8Array, publishedAt, signer: { publisher, key, publicKey } | null }`. A stateless reader's destination does the history checks itself, with what the report and these carry.
+
+It throws for input it can't read, such as a connection file with problems or a `files` entry of the wrong shape. Encrypted feeds aren't read: the package is built without age.
 
 ## Validating records
 

@@ -6,7 +6,14 @@
 //! validators (such as Ajv), and the expanded schemas are standard JSON
 //! Schema 2020-12.
 
+use std::collections::BTreeMap;
+
+use legible_records::bundle::SignatureStatus;
 use legible_records::code::Code;
+use legible_records::feed::{
+    parse_connection, pull, Fetched, IndexOutcome, KeySetFiles, KeySetOutcome, KeySource,
+    PullOptions, PullReport, ReaderState, Source, StreamOutcome,
+};
 use legible_records::keys::{parse_pin, parse_pin_text, KeySet, Trust};
 use legible_records::short_form::{self, Options};
 use legible_records::sign::{self, SignatureFile, SigningKey};
@@ -583,4 +590,309 @@ fn trust_options(value: JsValue) -> Result<(Trust, Option<String>), JsError> {
         )
     };
     Ok((trust, expected))
+}
+
+/// A feed's files as the caller fetched them, or why one couldn't be
+/// fetched. A path it wasn't given is recorded as missing and fails to
+/// fetch, so the poll that asked for it doesn't count.
+struct GivenFiles {
+    files: BTreeMap<String, Result<Fetched, String>>,
+    missing: Vec<String>,
+}
+
+impl Source for GivenFiles {
+    fn get(&mut self, path: &str, _etag: Option<&str>) -> Result<Fetched, String> {
+        match self.files.get(path) {
+            Some(fetched) => fetched.clone(),
+            None => {
+                if !self.missing.iter().any(|p| p == path) {
+                    self.missing.push(path.to_owned());
+                }
+                Err("not fetched".to_owned())
+            }
+        }
+    }
+}
+
+/// The publisher's key set as the caller fetched it: its files, `None` for
+/// a 404, or why it couldn't be fetched.
+struct GivenKeySet(Result<Option<KeySetFiles>, String>);
+
+impl KeySource for GivenKeySet {
+    fn key_set(&mut self, _publisher: &str) -> Result<Option<KeySetFiles>, String> {
+        self.0.clone()
+    }
+}
+
+/// `object[name]`, `None` when it is undefined or null.
+fn field(object: &JsValue, name: &str) -> Result<Option<JsValue>, JsError> {
+    let value = js_sys::Reflect::get(object, &name.into())
+        .map_err(|_| JsError::new(&format!("{name}: not readable")))?;
+    Ok((!value.is_undefined() && !value.is_null()).then_some(value))
+}
+
+fn bytes_field(object: &JsValue, name: &str, what: &str) -> Result<Option<Vec<u8>>, JsError> {
+    match field(object, name)? {
+        None => Ok(None),
+        Some(v) if v.is_instance_of::<js_sys::Uint8Array>() => {
+            Ok(Some(js_sys::Uint8Array::new(&v).to_vec()))
+        }
+        Some(_) => Err(JsError::new(&format!("{what} must be a Uint8Array"))),
+    }
+}
+
+fn string_field(object: &JsValue, name: &str, what: &str) -> Result<Option<String>, JsError> {
+    field(object, name)?
+        .map(|v| {
+            v.as_string()
+                .ok_or_else(|| JsError::new(&format!("{what} must be a string")))
+        })
+        .transpose()
+}
+
+/// Reads `files`: `{ [path]: { bytes, etag? } | "not_found" | "not_modified"
+/// | { failed } }`.
+fn given_files(
+    value: Option<JsValue>,
+) -> Result<BTreeMap<String, Result<Fetched, String>>, JsError> {
+    let mut files = BTreeMap::new();
+    let Some(value) = value else {
+        return Ok(files);
+    };
+    if !value.is_object() {
+        return Err(JsError::new("files must be an object"));
+    }
+    for path in js_sys::Object::keys(&value.clone().into()).iter() {
+        let path = path.as_string().expect("object keys are strings");
+        let entry = js_sys::Reflect::get(&value, &path.as_str().into())
+            .map_err(|_| JsError::new(&format!("files[{path}]: not readable")))?;
+        let fetched = match entry.as_string().as_deref() {
+            Some("not_found") => Ok(Fetched::NotFound),
+            Some("not_modified") => Ok(Fetched::NotModified),
+            _ if entry.is_object() => {
+                if let Some(failed) =
+                    string_field(&entry, "failed", &format!("files[{path}].failed"))?
+                {
+                    files.insert(path, Err(failed));
+                    continue;
+                }
+                let what = format!("files[{path}].bytes");
+                let bytes = bytes_field(&entry, "bytes", &what)?
+                    .ok_or_else(|| JsError::new(&format!("{what} is missing")))?;
+                let etag = string_field(&entry, "etag", &format!("files[{path}].etag"))?;
+                Ok(Fetched::Found { bytes, etag })
+            }
+            _ => {
+                return Err(JsError::new(&format!(
+                    "files[{path}] must be {{ bytes, etag? }}, \"not_found\", \"not_modified\" or {{ failed }}"
+                )))
+            }
+        };
+        files.insert(path, fetched);
+    }
+    Ok(files)
+}
+
+/// Reads `keySet`: `{ json, sig? }`, `null` for a 404, or `{ failed }`.
+/// Undefined is refused, so that forgetting it isn't taken for a 404.
+fn given_key_set(value: JsValue) -> Result<GivenKeySet, JsError> {
+    if value.is_null() {
+        return Ok(GivenKeySet(Ok(None)));
+    }
+    if !value.is_object() {
+        return Err(JsError::new(
+            "keySet must be { json, sig? }, null or { failed }",
+        ));
+    }
+    if let Some(failed) = string_field(&value, "failed", "keySet.failed")? {
+        return Ok(GivenKeySet(Err(failed)));
+    }
+    let json = bytes_field(&value, "json", "keySet.json")?
+        .ok_or_else(|| JsError::new("keySet.json is missing"))?;
+    let sig = bytes_field(&value, "sig", "keySet.sig")?;
+    Ok(GivenKeySet(Ok(Some((json, sig)))))
+}
+
+fn failed(message: &str) -> Value {
+    serde_json::json!({ "failed": message })
+}
+
+fn pin_value(publisher: &str, id: &str, alg: Option<&str>, public_key: &[u8; 32]) -> Value {
+    let mut pin = serde_json::json!({
+        "publisher": publisher,
+        "id": id,
+        "publicKey": sign::b64url(public_key),
+    });
+    if let Some(alg) = alg {
+        pin["alg"] = alg.into();
+    }
+    pin
+}
+
+/// A poll's report, in the shape `pullFeed` returns.
+fn report_value(report: &PullReport) -> Value {
+    let index = match &report.index {
+        IndexOutcome::Accepted => "ok".into(),
+        IndexOutcome::NotModified => "not_modified".into(),
+        IndexOutcome::Refused(code) => code.as_str().into(),
+        IndexOutcome::Failed(e) => failed(e),
+    };
+    let key_set = match &report.key_set {
+        KeySetOutcome::NotServed => "not_served".into(),
+        KeySetOutcome::Accepted => "accepted".into(),
+        KeySetOutcome::Pending(_) => "needs_approval".into(),
+        KeySetOutcome::Refused(code) => code.as_str().into(),
+        KeySetOutcome::Failed(e) => failed(e),
+    };
+    let pending: Vec<Value> = match &report.key_set {
+        KeySetOutcome::Pending(pins) => pins
+            .iter()
+            .map(|p| pin_value(&p.publisher, &p.id, Some(&p.alg), &p.public_key))
+            .collect(),
+        _ => Vec::new(),
+    };
+    let streams: serde_json::Map<String, Value> = report
+        .streams
+        .iter()
+        .map(|(id, outcome)| {
+            let outcome = match outcome {
+                StreamOutcome::Accepted => "accepted".into(),
+                StreamOutcome::Unchanged => "unchanged".into(),
+                StreamOutcome::Withdrawn => "withdrawn".into(),
+                StreamOutcome::Refused(code) => code.as_str().into(),
+                StreamOutcome::Failed(e) => failed(e),
+            };
+            (id.clone(), outcome)
+        })
+        .collect();
+    let revocations: Vec<Value> = report
+        .revocations
+        .iter()
+        .map(|r| {
+            let mut value = pin_value(&r.publisher, &r.id, None, &r.public_key);
+            value["held"] = r.held.into();
+            value
+        })
+        .collect();
+    serde_json::json!({
+        "index": index,
+        "indexDetail": report.index_detail,
+        "keySet": key_set,
+        "pending": pending,
+        "streams": streams,
+        "etag": report.etag,
+        "indexUpdatedAt": report.index_updated_at,
+        "streamIds": report.stream_ids,
+        "revocations": revocations,
+    })
+}
+
+fn set(object: &js_sys::Object, name: &str, value: &JsValue) -> Result<(), JsError> {
+    js_sys::Reflect::set(object, &name.into(), value)
+        .map(|_| ())
+        .map_err(|_| JsError::new("couldn't build the result"))
+}
+
+/// Polls a feed once, from files the caller fetched (`spec/feeds.md`
+/// § Reading a feed). Takes `{ connection, state, files, keySet, etag, now }`:
+/// the connection file as an object; the reader state's bytes, or `null` for
+/// a stateless reader; the feed's files by path, each `{ bytes: Uint8Array,
+/// etag? }`, `"not_found"`, `"not_modified"` or `{ failed }` for a fetch
+/// that failed (a network error or a 5xx: it fails the index or that
+/// stream, as a failing source does); the publisher's key set as
+/// `{ json: Uint8Array, sig?: Uint8Array }`, `null` when it serves none, or
+/// `{ failed }` (undefined is refused); the last report's ETag; and the
+/// reader's clock in Unix milliseconds.
+///
+/// Returns `{ missing, report, state, delivered }`. When the poll asked for
+/// paths that aren't in `files`, `missing` lists them and the rest is empty
+/// (`report` and `state` `null`): fetch them and call again with the same
+/// input; only a call with nothing missing counts. Otherwise `report` is
+/// `{ index, indexDetail, keySet, pending, streams, etag, indexUpdatedAt,
+/// streamIds, revocations }`, with outcome codes as strings and failures as
+/// `{ failed }`; `state` is the reader state's bytes after the poll (`null`
+/// for a stateless reader); and `delivered` is each accepted bundle,
+/// `{ stream, zip, publishedAt, signer: { publisher, key, publicKey } | null }`.
+#[wasm_bindgen(js_name = pullFeed)]
+pub fn pull_feed(options: JsValue) -> Result<JsValue, JsError> {
+    if !options.is_object() {
+        return Err(JsError::new("options must be an object"));
+    }
+    let connection =
+        field(&options, "connection")?.ok_or_else(|| JsError::new("connection is missing"))?;
+    let connection =
+        serde_json::to_vec(&from_js(connection, "connection")?).expect("JSON values serialize");
+    let connection = parse_connection(&connection).map_err(|e| JsError::new(&e))?;
+    let mut state = bytes_field(&options, "state", "state")?
+        .map(|bytes| ReaderState::parse(&bytes))
+        .transpose()
+        .map_err(|e| JsError::new(&e))?;
+    let mut source = GivenFiles {
+        files: given_files(field(&options, "files")?)?,
+        missing: Vec::new(),
+    };
+    let key_set = js_sys::Reflect::get(&options, &"keySet".into())
+        .map_err(|_| JsError::new("keySet: not readable"))?;
+    let mut keys = given_key_set(key_set)?;
+    let etag = string_field(&options, "etag", "etag")?;
+    let now = field(&options, "now")?
+        .and_then(|v| v.as_f64())
+        .filter(|ms| ms.is_finite())
+        .ok_or_else(|| JsError::new("now must be a number, Unix milliseconds"))?;
+    let pull_options = PullOptions {
+        now: Some(time::from_unix_millis(now as i64)),
+        etag,
+        ..PullOptions::default()
+    };
+
+    let mut delivered = Vec::new();
+    let report = pull(
+        &mut source,
+        &mut keys,
+        &connection,
+        state.as_mut(),
+        &mut |d| {
+            delivered.push(d);
+            Ok(())
+        },
+        &pull_options,
+    );
+
+    let out = js_sys::Object::new();
+    set(&out, "missing", &to_js(&source.missing)?)?;
+    let list = js_sys::Array::new();
+    if !source.missing.is_empty() {
+        set(&out, "report", &JsValue::NULL)?;
+        set(&out, "state", &JsValue::NULL)?;
+        set(&out, "delivered", &list)?;
+        return Ok(out.into());
+    }
+    set(&out, "report", &to_js(&report_value(&report))?)?;
+    let state = match &state {
+        Some(state) => js_sys::Uint8Array::from(state.to_bytes().as_slice()).into(),
+        None => JsValue::NULL,
+    };
+    set(&out, "state", &state)?;
+    for d in &delivered {
+        let signer = match &d.signature {
+            SignatureStatus::Verified {
+                publisher,
+                key,
+                public_key,
+            } => serde_json::json!({
+                "publisher": publisher,
+                "key": key,
+                "publicKey": sign::b64url(public_key),
+            }),
+            SignatureStatus::Unverified => Value::Null,
+        };
+        let item = js_sys::Object::new();
+        set(&item, "stream", &d.stream.id.as_str().into())?;
+        set(&item, "zip", &js_sys::Uint8Array::from(d.zip.as_slice()))?;
+        set(&item, "publishedAt", &d.published_at.as_str().into())?;
+        set(&item, "signer", &to_js(&signer)?)?;
+        list.push(&item);
+    }
+    set(&out, "delivered", &list)?;
+    Ok(out.into())
 }
