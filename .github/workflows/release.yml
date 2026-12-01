@@ -22,15 +22,20 @@ jobs:
       matrix:
         include:
           # Linux builds are static (musl), so they run on any distribution.
-          - target: x86_64-unknown-linux-musl
+          - name: linux-x86_64
+            targets: x86_64-unknown-linux-musl
             runner: ubuntu-24.04
-          - target: aarch64-unknown-linux-musl
+          - name: linux-aarch64
+            targets: aarch64-unknown-linux-musl
             runner: ubuntu-24.04-arm
-          - target: x86_64-apple-darwin
-            runner: macos-15-intel
-          - target: aarch64-apple-darwin
+          # Both macOS targets in one job, so a release waits on one macOS
+          # runner rather than two. Apple's SDK has both architectures, and
+          # Rosetta runs the x86_64 build for its check.
+          - name: macos
+            targets: aarch64-apple-darwin x86_64-apple-darwin
             runner: macos-15
-          - target: x86_64-pc-windows-msvc
+          - name: windows-x86_64
+            targets: x86_64-pc-windows-msvc
             runner: windows-2025
     runs-on: ${{ matrix.runner }}
     permissions:
@@ -40,6 +45,7 @@ jobs:
       artifact-metadata: write
     env:
       CARGO_PROFILE_RELEASE_STRIP: symbols
+      TARGETS: ${{ matrix.targets }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,36 +58,60 @@ jobs:
             echo "Tag $GITHUB_REF_NAME doesn't match the workspace version $version"
             exit 1
           fi
-      - if: contains(matrix.target, 'linux-musl')
+      - if: contains(matrix.targets, 'linux-musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
-      - run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
-      - run: cargo build --release --locked -p legible --target ${{ matrix.target }}
+      - if: contains(matrix.targets, 'x86_64-apple-darwin')
+        name: Install Rosetta
+        run: softwareupdate --install-rosetta --agree-to-license
+      - name: Install Rust
+        shell: bash
+        run: |
+          args=()
+          for t in $TARGETS; do args+=(--target "$t"); done
+          rustup toolchain install stable --profile minimal "${args[@]}"
+      - name: Build
+        shell: bash
+        run: |
+          for t in $TARGETS; do
+            cargo build --release --locked -p legible --target "$t"
+          done
       - name: Check it runs
         shell: bash
-        run: target/${{ matrix.target }}/release/legible --version
+        run: |
+          for t in $TARGETS; do
+            "target/$t/release/legible" --version
+          done
       - name: Package
         id: package
         shell: bash
         run: |
-          name="legible-${{ matrix.target }}"
-          mkdir "$name"
-          cp LICENSE README.md "$name/"
-          if [[ "${{ matrix.target }}" == *windows* ]]; then
-            cp "target/${{ matrix.target }}/release/legible.exe" "$name/"
-            7z a -tzip "$name.zip" "$name" >/dev/null
-            echo "archive=$name.zip" >> "$GITHUB_OUTPUT"
-          else
-            cp "target/${{ matrix.target }}/release/legible" "$name/"
-            tar -czf "$name.tar.gz" "$name"
-            echo "archive=$name.tar.gz" >> "$GITHUB_OUTPUT"
-          fi
+          archives=()
+          for t in $TARGETS; do
+            name="legible-$t"
+            mkdir "$name"
+            cp LICENSE README.md "$name/"
+            if [[ "$t" == *windows* ]]; then
+              cp "target/$t/release/legible.exe" "$name/"
+              7z a -tzip "$name.zip" "$name" >/dev/null
+              archives+=("$name.zip")
+            else
+              cp "target/$t/release/legible" "$name/"
+              tar -czf "$name.tar.gz" "$name"
+              archives+=("$name.tar.gz")
+            fi
+          done
+          {
+            echo "archives<<EOF"
+            printf '%s\n' "${archives[@]}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: ${{ steps.package.outputs.archive }}
+          subject-path: ${{ steps.package.outputs.archives }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ matrix.target }}
-          path: ${{ steps.package.outputs.archive }}
+          name: ${{ matrix.name }}
+          path: ${{ steps.package.outputs.archives }}
           if-no-files-found: error
 
   release:
