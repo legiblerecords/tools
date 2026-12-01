@@ -2980,6 +2980,268 @@
    },
    "name": "generate-allof-mixed",
    "schema": "t"
+  },
+  {
+   "expect": {
+    "body": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "by": {
+       "$ref": "common.schema.json#/$defs/email",
+       "x-data": [
+        "user.contact.email.work"
+       ],
+       "x-stamp": "actor"
+      }
+     },
+     "required": [
+      "by"
+     ],
+     "type": "object"
+    }
+   },
+   "name": "stamp-actor-with-labels",
+   "schema": "t",
+   "short": "fields:\n  by:\n    type: email @user.contact.email.work\n    stamp: actor\n"
+  },
+  {
+   "expect": {
+    "body": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "at": {
+       "$ref": "common.schema.json#/$defs/datetime",
+       "description": "When it was kept.",
+       "x-stamp": "at"
+      }
+     },
+     "type": "object"
+    }
+   },
+   "name": "stamp-at-optional",
+   "schema": "t",
+   "short": "fields:\n  at?:\n    description: When it was kept.\n    type: datetime\n    stamp: at\n"
+  },
+  {
+   "expect": {
+    "body": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "owner": {
+       "properties": {
+        "name": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "name"
+       ],
+       "type": "object",
+       "x-stamp": "author"
+      }
+     },
+     "required": [
+      "owner"
+     ],
+     "type": "object"
+    }
+   },
+   "name": "stamp-author-object",
+   "schema": "t",
+   "short": "fields:\n  owner:\n    fields:\n      name: string\n    stamp: author\n"
+  },
+  {
+   "expect": {
+    "body": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "review": {
+       "properties": {
+        "by": {
+         "$ref": "common.schema.json#/$defs/email",
+         "x-stamp": "actor"
+        }
+       },
+       "required": [
+        "by"
+       ],
+       "type": "object"
+      }
+     },
+     "required": [
+      "review"
+     ],
+     "type": "object"
+    }
+   },
+   "name": "stamp-nested-field",
+   "schema": "t",
+   "short": "fields:\n  review:\n    fields:\n      by:\n        type: email\n        stamp: actor\n"
+  },
+  {
+   "expect": {
+    "body": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "x": {
+       "$ref": "common.schema.json#/$defs/email",
+       "description": "Two\nlines.",
+       "x-data": [
+        "user.contact.email.work",
+        "user.contact"
+       ]
+      }
+     },
+     "required": [
+      "x"
+     ],
+     "type": "object"
+    }
+   },
+   "name": "mapping-type-labels",
+   "schema": "t",
+   "short": "fields:\n  x:\n    description: \"Two\\nlines.\"\n    type: email @user.contact.email.work @user.contact\n"
+  },
+  {
+   "expect": {
+    "problems": [
+     {
+      "line": 3,
+      "message": "bad label: labels go at the end of the expression",
+      "path": "fields.x.type"
+     }
+    ]
+   },
+   "name": "error-mapping-type-bad-label",
+   "schema": "t",
+   "short": "fields:\n  x:\n    type: email @Bad label\n"
+  },
+  {
+   "expect": {
+    "problems": [
+     {
+      "line": 4,
+      "message": "unknown stamp creator",
+      "path": "fields.by.stamp"
+     }
+    ]
+   },
+   "name": "error-unknown-stamp",
+   "schema": "t",
+   "short": "fields:\n  by:\n    type: email\n    stamp: creator\n"
+  },
+  {
+   "expect": {
+    "problems": [
+     {
+      "line": 5,
+      "message": "stamp only on a field",
+      "path": "fields.by.items.stamp"
+     }
+    ]
+   },
+   "name": "error-stamp-in-items",
+   "schema": "t",
+   "short": "fields:\n  by:\n    items:\n      type: email\n      stamp: actor\n"
+  },
+  {
+   "expect": {
+    "problems": [
+     {
+      "line": 4,
+      "message": "stamp only on a field",
+      "path": "defs.who.stamp"
+     }
+    ]
+   },
+   "name": "error-stamp-in-def",
+   "schema": "t",
+   "short": "defs:\n  who:\n    type: email\n    stamp: actor\n"
+  },
+  {
+   "expect": {
+    "problems": [
+     {
+      "line": 6,
+      "message": "x-stamp is already set",
+      "path": "fields.by.json.x-stamp"
+     }
+    ]
+   },
+   "name": "error-stamp-json-clash",
+   "schema": "t",
+   "short": "fields:\n  by:\n    type: email\n    stamp: actor\n    json:\n      x-stamp: at\n"
+  },
+  {
+   "body": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "at": {
+      "$ref": "common.schema.json#/$defs/datetime",
+      "description": "When it was kept.",
+      "x-stamp": "at"
+     },
+     "by": {
+      "$ref": "common.schema.json#/$defs/email",
+      "x-data": [
+       "user.contact.email.work"
+      ],
+      "x-stamp": "actor"
+     },
+     "note": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "by"
+    ],
+    "type": "object"
+   },
+   "expect": {
+    "short": "fields:\n  by:\n    type: email @user.contact.email.work\n    stamp: actor\n  at?:\n    description: When it was kept.\n    type: datetime\n    stamp: at\n  note?: string\n"
+   },
+   "name": "generate-stamp",
+   "schema": "t"
+  },
+  {
+   "body": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "by": {
+      "items": {
+       "$ref": "common.schema.json#/$defs/email",
+       "x-stamp": "actor"
+      },
+      "type": "array"
+     }
+    },
+    "type": "object"
+   },
+   "expect": {
+    "short": "fields:\n  by?:\n    items:\n      type: email\n      json:\n        x-stamp: actor\n"
+   },
+   "name": "generate-stamp-in-items-is-json",
+   "schema": "t"
+  },
+  {
+   "body": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+     "x": {
+      "$ref": "common.schema.json#/$defs/email",
+      "description": "Two\nlines.",
+      "x-data": [
+       "user.contact.email.work"
+      ]
+     }
+    },
+    "type": "object"
+   },
+   "expect": {
+    "short": "fields:\n  x?:\n    description: \"Two\\nlines.\"\n    type: email @user.contact.email.work\n"
+   },
+   "name": "generate-labels-in-mapping-type",
+   "schema": "t"
   }
  ],
  "description": "Schema language: `short` expanded for the schema named `schema`, with `options` when given (defaults otherwise), gives `expect.body` or `expect.problems`; `body` generates `expect.short`. Bodies are compared as JSON values."

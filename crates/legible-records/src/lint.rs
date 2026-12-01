@@ -137,6 +137,20 @@ impl Walk<'_> {
                 ));
             }
         }
+        if let Some(stamp) = object.get("x-stamp") {
+            let here = child(pointer, "x-stamp");
+            let is_property = pointer
+                .rsplit_once('/')
+                .is_some_and(|(parent, _)| parent.ends_with("/properties"));
+            if !is_property {
+                findings.push(finding(&here, "x-stamp is only for a property"));
+            } else if !stamp
+                .as_str()
+                .is_some_and(|kind| ["actor", "author", "at"].contains(&kind))
+            {
+                findings.push(finding(&here, "x-stamp must be actor, author or at"));
+            }
+        }
         if object.get("additionalProperties") == Some(&Value::Bool(false)) {
             findings.push(finding(
                 &child(pointer, "additionalProperties"),
@@ -273,6 +287,32 @@ mod tests {
                 "/properties/a/oneOf",
                 "/properties/b/additionalProperties",
                 "/properties/c/anyOf"
+            ]
+        );
+    }
+
+    #[test]
+    fn stamps_only_on_properties_and_of_known_kinds() {
+        let schema = published(json!({
+            "by": {"$ref": "#/$defs/x", "x-stamp": "actor"},
+            "at": {"type": "string", "x-stamp": "when"},
+            "list": {"type": "array", "items": {"type": "string", "x-stamp": "author"}}
+        }));
+        let found: Vec<(String, String)> = lint(&schema)
+            .into_iter()
+            .map(|f| (f.pointer, f.message))
+            .collect();
+        assert_eq!(
+            found,
+            vec![
+                (
+                    "/properties/at/x-stamp".to_owned(),
+                    "x-stamp must be actor, author or at".to_owned()
+                ),
+                (
+                    "/properties/list/items/x-stamp".to_owned(),
+                    "x-stamp is only for a property".to_owned()
+                ),
             ]
         );
     }
