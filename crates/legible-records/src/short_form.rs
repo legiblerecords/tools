@@ -98,9 +98,10 @@ pub fn is_type_identifier(text: &str) -> bool {
                     .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '-')
         })
 }
-const FIELD_KEYS: [&str; 7] = [
+const FIELD_KEYS: [&str; 8] = [
     "description",
     "type",
+    "stamp",
     "fields",
     "rules",
     "items",
@@ -108,6 +109,8 @@ const FIELD_KEYS: [&str; 7] = [
     "json",
 ];
 const MAX_DEPTH: usize = 32;
+/// The kinds a stamped field can be (records.md § Stamped fields).
+const STAMPS: [&str; 3] = ["actor", "author", "at"];
 
 /// One problem in a short-form file: its line, the path in the short form
 /// (`fields.owner`) and a message.
@@ -202,6 +205,9 @@ struct Expander<'a> {
     /// local ref.
     defs: Cow<'a, Map<String, Value>>,
     problems: Vec<Problem>,
+    /// Whether the next field value is a field's own, where `stamp` may go,
+    /// rather than an `items` value or a `defs` entry.
+    at_field: bool,
 }
 
 #[derive(Clone)]
@@ -249,6 +255,7 @@ impl<'a> Expander<'a> {
             published: false,
             defs: Cow::Owned(Map::new()),
             problems: Vec::new(),
+            at_field: false,
         }
     }
 
@@ -476,6 +483,7 @@ impl<'a> Expander<'a> {
                 self.problem(&field_loc, format!("{name} is set by the published type"));
                 continue;
             }
+            self.at_field = true;
             let expanded = self.field_value(value, &field_loc, depth + 1);
             if properties.insert(name.to_owned(), expanded).is_some() {
                 self.problem(&field_loc, format!("{name} is listed twice"));
@@ -492,6 +500,7 @@ impl<'a> Expander<'a> {
     }
 
     fn field_value(&mut self, value: &Value, loc: &Loc, depth: usize) -> Value {
+        let at_field = std::mem::take(&mut self.at_field);
         if depth > MAX_DEPTH {
             self.problem(loc, "nested too deep");
             return json!({});
@@ -521,7 +530,7 @@ impl<'a> Expander<'a> {
                 }
                 node
             }
-            Value::Object(mapping) => self.field_mapping(mapping, loc, depth),
+            Value::Object(mapping) => self.field_mapping(mapping, loc, depth, at_field),
             _ => {
                 self.problem(loc, "expected a type expression or a mapping");
                 json!({})
@@ -549,7 +558,13 @@ impl<'a> Expander<'a> {
         (rest, labels)
     }
 
-    fn field_mapping(&mut self, mapping: &Map<String, Value>, loc: &Loc, depth: usize) -> Value {
+    fn field_mapping(
+        &mut self,
+        mapping: &Map<String, Value>,
+        loc: &Loc,
+        depth: usize,
+        at_field: bool,
+    ) -> Value {
         for key in mapping.keys() {
             if !FIELD_KEYS.contains(&key.as_str()) {
                 self.problem(&loc.key(key), format!("unknown key {key}"));
@@ -576,8 +591,23 @@ impl<'a> Expander<'a> {
             let type_loc = loc.key("type");
             match kind.as_str() {
                 Some(text) => {
-                    if let Value::Object(object) = self.expression(text, &type_loc) {
+                    let (expr, labels) = Self::split_labels(text);
+                    let before = self.problems.len();
+                    let expanded = self.expression(expr, &type_loc);
+                    if self.problems.len() > before
+                        && expr.split_whitespace().any(|token| token.starts_with('@'))
+                    {
+                        self.problems.truncate(before);
+                        self.problem(
+                            &type_loc,
+                            "bad label: labels go at the end of the expression",
+                        );
+                    }
+                    if let Value::Object(object) = expanded {
                         node = object;
+                    }
+                    if !labels.is_empty() {
+                        node.insert("x-data".to_owned(), json!(labels));
                     }
                 }
                 None => self.problem(&type_loc, "must be a type expression"),
@@ -599,6 +629,17 @@ impl<'a> Expander<'a> {
                 node.insert("examples".to_owned(), examples.clone());
             } else {
                 self.problem(&loc.key("examples"), "must be a list");
+            }
+        }
+        if let Some(stamp) = mapping.get("stamp") {
+            let stamp_loc = loc.key("stamp");
+            match stamp.as_str() {
+                _ if !at_field => self.problem(&stamp_loc, "stamp only on a field"),
+                Some(kind) if STAMPS.contains(&kind) => {
+                    node.insert("x-stamp".to_owned(), json!(kind));
+                }
+                Some(other) => self.problem(&stamp_loc, format!("unknown stamp {other}")),
+                None => self.problem(&stamp_loc, format!("unknown stamp {stamp}")),
             }
         }
         let nullable = mapping.get("type") == Some(&json!("object?"));
@@ -1142,8 +1183,9 @@ impl Generator<'_> {
         expander
     }
 
-    fn expands_to(&self, value: &Value, node: &Map<String, Value>) -> bool {
+    fn expands_to(&self, value: &Value, node: &Map<String, Value>, at_field: bool) -> bool {
         let mut expander = self.expander();
+        expander.at_field = at_field;
         let expanded = expander.field_value(value, &Loc::root(), 0);
         expander.problems.is_empty() && expanded.as_object() == Some(node)
     }
@@ -1201,7 +1243,7 @@ impl Generator<'_> {
         if let Some(Value::Object(defs)) = rest.get("$defs") {
             let generated: Option<Map<String, Value>> = defs
                 .iter()
-                .map(|(name, def)| Some((name.clone(), self.field(def)?)))
+                .map(|(name, def)| Some((name.clone(), self.field(def, false)?)))
                 .collect();
             if let Some(generated) = generated {
                 doc.insert("defs".to_owned(), Value::Object(generated));
@@ -1263,7 +1305,7 @@ impl Generator<'_> {
             } else {
                 format!("{name}?")
             };
-            fields.insert(key, self.field(property)?);
+            fields.insert(key, self.field(property, true)?);
         }
         if required.iter().any(|name| !properties.contains_key(*name)) {
             return None;
@@ -1271,9 +1313,17 @@ impl Generator<'_> {
         Some(fields)
     }
 
-    fn field(&self, node: &Value) -> Option<Value> {
+    /// A property's short form. `at_field` is whether it is a field's own
+    /// value, where `stamp` may be written, rather than `items` or a def.
+    fn field(&self, node: &Value, at_field: bool) -> Option<Value> {
         let node = node.as_object()?;
         let mut rest = node.clone();
+        let stamp = match rest.get("x-stamp") {
+            Some(Value::String(kind)) if at_field && STAMPS.contains(&kind.as_str()) => {
+                rest.remove("x-stamp")
+            }
+            _ => None,
+        };
         let description = match rest.get("description") {
             Some(Value::String(_)) => rest.remove("description"),
             _ => None,
@@ -1289,6 +1339,9 @@ impl Generator<'_> {
             }
             if let Some(kind) = kind {
                 out.insert("type".to_owned(), kind);
+            }
+            if let Some(stamp) = &stamp {
+                out.insert("stamp".to_owned(), stamp.clone());
             }
             for (key, value) in extra {
                 out.insert(key.to_owned(), value);
@@ -1318,7 +1371,10 @@ impl Generator<'_> {
             bare.remove("x-data");
         }
         let suffix: String = labels.iter().map(|label| format!(" @{label}")).collect();
-        if let Some(text) = self.known(&bare, examples.as_ref()) {
+        if let Some(text) = self
+            .known(&bare, examples.as_ref())
+            .filter(|_| stamp.is_none())
+        {
             match &description {
                 None => candidates.push(Value::String(format!("{text}{suffix}"))),
                 Some(Value::String(line)) if !line.contains('\n') => {
@@ -1329,6 +1385,7 @@ impl Generator<'_> {
         }
         if let Some(text) = self.expr(&bare) {
             match (&description, &examples) {
+                _ if stamp.is_some() => {}
                 (None, None) => candidates.push(Value::String(format!("{}{suffix}", text.text))),
                 (Some(Value::String(line)), None)
                     if !line.contains('\n') && !text.text.contains(" -- ") =>
@@ -1337,11 +1394,11 @@ impl Generator<'_> {
                 }
                 _ => {}
             }
-            let mut json = Map::new();
-            if let Some(data) = rest.get("x-data").filter(|_| !labels.is_empty()) {
-                json.insert("x-data".to_owned(), data.clone());
-            }
-            candidates.push(mapping(Some(Value::String(text.text)), vec![], json));
+            candidates.push(mapping(
+                Some(Value::String(format!("{}{suffix}", text.text))),
+                vec![],
+                Map::new(),
+            ));
         }
         if let Some(fields) = self.fields_of(&rest, true) {
             let kind = (rest["type"] != json!("object")).then(|| json!("object?"));
@@ -1356,17 +1413,18 @@ impl Generator<'_> {
             }
             candidates.push(mapping(kind, extra, json));
         }
-        let (covered, uncovered): (Map<String, Value>, Map<String, Value>) = rest
+        let (covered, uncovered): (Map<String, Value>, Map<String, Value>) = bare
             .clone()
             .into_iter()
             .partition(|(key, _)| COVERED.contains(&key.as_str()));
         if !covered.is_empty() && !uncovered.is_empty() {
             if let Some(text) = self.expr(&covered) {
-                candidates.push(mapping(Some(Value::String(text.text)), vec![], uncovered));
+                let kind = Value::String(format!("{}{suffix}", text.text));
+                candidates.push(mapping(Some(kind), vec![], uncovered));
             }
         }
         if rest.get("type") == Some(&json!("array")) {
-            if let Some(items) = rest.get("items").and_then(|items| self.field(items)) {
+            if let Some(items) = rest.get("items").and_then(|items| self.field(items, false)) {
                 let mut json = rest.clone();
                 json.remove("type");
                 json.remove("items");
@@ -1374,7 +1432,7 @@ impl Generator<'_> {
             }
         }
         for candidate in candidates {
-            if self.expands_to(&candidate, node) {
+            if self.expands_to(&candidate, node, at_field) {
                 return Some(candidate);
             }
         }

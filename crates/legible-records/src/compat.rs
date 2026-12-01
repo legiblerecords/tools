@@ -1,6 +1,7 @@
 //! Compatible changes (spec/rules.md § Compatible changes): within a major
 //! version, a new schema may only add optional fields, add values to open
-//! lists, relax constraints, and change descriptions and examples.
+//! lists, relax constraints, mark fields stamped, and change descriptions
+//! and examples.
 
 use std::collections::BTreeSet;
 
@@ -57,6 +58,13 @@ fn node(
     enums(old, new, pointer, breaks);
     required(old, new, pointer, breaks);
     rules(old, new, pointer, breaks);
+    if let Some(stamp) = old.get("x-stamp") {
+        match new.get("x-stamp") {
+            Some(same) if same == stamp => {}
+            Some(_) => breaks.push(brk(&child(pointer, "x-stamp"), "x-stamp changed")),
+            None => breaks.push(brk(&child(pointer, "x-stamp"), "x-stamp was removed")),
+        }
+    }
     if old.get("additionalProperties") != Some(&Value::Bool(false))
         && new.get("additionalProperties") == Some(&Value::Bool(false))
     {
@@ -362,6 +370,29 @@ mod tests {
                 .remove("minimum");
         });
         assert_eq!(messages(&new), Vec::<String>::new());
+    }
+
+    #[test]
+    fn adding_a_stamp_is_compatible_and_removing_or_changing_one_is_not() {
+        let stamped = with(|s| {
+            s["properties"]["note"]["x-stamp"] = json!("actor");
+            s["properties"]["level"]["x-stamp"] = json!("at");
+        });
+        assert_eq!(messages(&stamped), Vec::<String>::new());
+        let changed = {
+            let mut s = stamped.clone();
+            s["properties"]["note"]["x-stamp"] = json!("author");
+            s["properties"]["level"]
+                .as_object_mut()
+                .unwrap()
+                .remove("x-stamp");
+            s
+        };
+        let found: Vec<String> = check(&stamped, &changed)
+            .into_iter()
+            .map(|b| b.message)
+            .collect();
+        assert_eq!(found, vec!["x-stamp was removed", "x-stamp changed"]);
     }
 
     #[test]

@@ -1,0 +1,2372 @@
+{
+  "bodies": [
+    {
+      "body_b64": "eyIkdHlwZSI6InRlY2gubW9ub3JhaWwucGVvcGxlLnJvc3RlciIsImlkIjoiY3VycmVudCIsInBlb3BsZSI6W3siZW1haWwiOiJhbmFAYWNtZS5leGFtcGxlIiwibmFtZSI6IkFuYSBMaW1hIn1dLCJwcm9kdWNlZF9ieSI6eyJhcHAiOiJvdXRwb3N0L3BvbGljaWVzIiwiYnVpbGQiOiIxMiJ9LCJ2ZXJzaW9uIjoxfQo",
+      "expect": "valid",
+      "name": "valid",
+      "op": {
+        "op": "put",
+        "record": {
+          "key": "current",
+          "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+          "type": "tech.monorail.people.roster"
+        }
+      }
+    },
+    {
+      "body_b64": "eyIkdHlwZSI6InRlY2gubW9ub3JhaWwucGVvcGxlLnJvc3RlciIsImlkIjoiY3VycmVudCIsInBlb3BsZSI6W3siZW1haWwiOiJhbmFAYWNtZS5leGFtcGxlIiwibmFtZSI6IkFuYSBMaW1hIn1dLCJwcm9kdWNlZF9ieSI6eyJhcHAiOiJvdXRwb3N0L3BvbGljaWVzIiwiYnVpbGQiOiIxMiJ9LCJ2ZXJzaW9uIjoxfQo",
+      "expect": "valid",
+      "name": "valid-provenance-differs",
+      "op": {
+        "op": "put",
+        "record": {
+          "key": "current",
+          "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+          "type": "tech.monorail.people.roster"
+        }
+      }
+    },
+    {
+      "body_b64": "eyIkdHlwZSI6InRlY2gubW9ub3JhaWwucGVvcGxlLnJvc3RlciIsImlkIjoiY3VycmVudCIsInBlb3BsZSI6W3siZW1haWwiOiJhbmFAYWNtZS5leGFtcGxlIiwibmFtZSI6IkFuYSBMaW1hIn1dLCJwcm9kdWNlZF9ieSI6eyJhcHAiOiJvdXRwb3N0L3BvbGljaWVzIiwiYnVpbGQiOiIxMiJ9LCJ2ZXJzaW9uIjoxfQo",
+      "expect": "bad_intent_body",
+      "name": "another-version",
+      "op": {
+        "op": "put",
+        "record": {
+          "key": "current",
+          "sha256": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+          "type": "tech.monorail.people.roster"
+        }
+      }
+    },
+    {
+      "body_b64": "bm90IGEgcmVjb3JkCg",
+      "expect": "bad_intent_body",
+      "name": "not-json",
+      "op": {
+        "op": "put",
+        "record": {
+          "key": "current",
+          "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+          "type": "tech.monorail.people.roster"
+        }
+      }
+    },
+    {
+      "body_b64": "WyJjdXJyZW50Il0K",
+      "expect": "bad_intent_body",
+      "name": "not-an-object",
+      "op": {
+        "op": "put",
+        "record": {
+          "key": "current",
+          "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+          "type": "tech.monorail.people.roster"
+        }
+      }
+    }
+  ],
+  "description": "Intents (spec/intents.md). signatures: each intent's signed line and the outcome of checking its sig with public_key. bodies: an op and its body's bytes, valid or bad_intent_body. logs: a reader holding held (oldest first) reads incoming in order; expect gives the outcome for each, with missing seqs for log_gap and lost seqs for a new generation.",
+  "logs": [
+    {
+      "expect": [
+        {
+          "outcome": "accepted"
+        },
+        {
+          "outcome": "accepted"
+        },
+        {
+          "outcome": "accepted"
+        }
+      ],
+      "held": [],
+      "incoming": [
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0001",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "seq": 1
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "5suRj95ZupARdblkASctn3Qq0Ux7O2YJgPX1XA3f6mp_nY-q2YoC-niaGH_k4arsub3i4Dj_iz9PLGSTPNQQCg"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0002",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "77f6999f7565c485921e5b1208afee99521d5671d6c896d16cbf6d8dc49d21db",
+            "seq": 2
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "ROFI5Vlv_FfD9qLO2HWQUmZXM64-dQyMtjuPqsvsvjniG-qHIgeluWMbKLvv_j2gNz3GyBzjPO6HdY0YKODfDQ"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0003",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "d4f2399620dbc4677694eac255ac9b63d4931b6ba2bc2fcd0bf3db352016d080",
+            "seq": 3
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "hcXF9at0jvz3iK_xsnsqESX3UYSQPGobjVvReyLN0Pq0azJJ4_Gu5WUK_ZfpSZEFkX-U649qj7ZSfu-h2qRYDQ"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        }
+      ],
+      "name": "in-order"
+    },
+    {
+      "expect": [
+        {
+          "outcome": "accepted"
+        },
+        {
+          "outcome": "accepted"
+        }
+      ],
+      "held": [],
+      "incoming": [
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0004",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "c808b403b17ad16340ff32c64497b84bf047164e24ccf9c6dc180e86185247ff",
+            "seq": 4
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "RW1Ky4aRpRWFARX7l1bgsgTiSS_PVWUc5XZRCYpY0JM6bCVd1-5vy34OVaV_88C_Z0sxAKHLY6S0h6p2MeD-Bw"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0005",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "45466286640a965d88728ea337633ed61173cbf49e38b15c99ca815944a42db5",
+            "seq": 5
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "j32NFKehwsXx6Hn7z_6q-GZ5xK3wH_xHuvH2Vp45odgPezcrZpuOakeiDQ04YFn8z0oi7HSfx7suUv6WGvDhCw"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        }
+      ],
+      "name": "first-read-late"
+    },
+    {
+      "expect": [
+        {
+          "missing": [
+            3,
+            4,
+            5
+          ],
+          "outcome": "log_gap"
+        }
+      ],
+      "held": [
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0001",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "seq": 1
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "5suRj95ZupARdblkASctn3Qq0Ux7O2YJgPX1XA3f6mp_nY-q2YoC-niaGH_k4arsub3i4Dj_iz9PLGSTPNQQCg"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0002",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "77f6999f7565c485921e5b1208afee99521d5671d6c896d16cbf6d8dc49d21db",
+            "seq": 2
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "ROFI5Vlv_FfD9qLO2HWQUmZXM64-dQyMtjuPqsvsvjniG-qHIgeluWMbKLvv_j2gNz3GyBzjPO6HdY0YKODfDQ"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        }
+      ],
+      "incoming": [
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0006",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "4b699ab95ee37626f28fd8a94a1088397328cdece6197be7fd5eb99fcfff276f",
+            "seq": 6
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "ROX8pTwoyFtAlZSBYYIQykcDZDjtsoKsdBqQEfmk0Gh0XlJeFK_8xIJsyhWqwfZW3xTyVfcnSoknrGrEaxXRAQ"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        }
+      ],
+      "name": "gap"
+    },
+    {
+      "expect": [
+        {
+          "missing": [
+            3,
+            4,
+            5
+          ],
+          "outcome": "log_gap"
+        },
+        {
+          "outcome": "accepted"
+        }
+      ],
+      "held": [
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0001",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "seq": 1
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "5suRj95ZupARdblkASctn3Qq0Ux7O2YJgPX1XA3f6mp_nY-q2YoC-niaGH_k4arsub3i4Dj_iz9PLGSTPNQQCg"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0002",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "77f6999f7565c485921e5b1208afee99521d5671d6c896d16cbf6d8dc49d21db",
+            "seq": 2
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "ROFI5Vlv_FfD9qLO2HWQUmZXM64-dQyMtjuPqsvsvjniG-qHIgeluWMbKLvv_j2gNz3GyBzjPO6HdY0YKODfDQ"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        }
+      ],
+      "incoming": [
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0006",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "4b699ab95ee37626f28fd8a94a1088397328cdece6197be7fd5eb99fcfff276f",
+            "seq": 6
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "ROX8pTwoyFtAlZSBYYIQykcDZDjtsoKsdBqQEfmk0Gh0XlJeFK_8xIJsyhWqwfZW3xTyVfcnSoknrGrEaxXRAQ"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0007",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "a1cdaafd77cac59d0726066d1036d4926d370760bbbd3dc7da8affb5180689b1",
+            "seq": 7
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "fI-3VDBLnh0n20-H9sAU3hr_AtN91YVwzihsjnDV3uh57yJrnIVhZZ1WCqSkGowJoMHl16vA43FsvZOH6mf4Bg"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        }
+      ],
+      "name": "gap-then-follows"
+    },
+    {
+      "expect": [
+        {
+          "outcome": "log_rewrite"
+        },
+        {
+          "outcome": "accepted"
+        }
+      ],
+      "held": [
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0001",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "seq": 1
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "5suRj95ZupARdblkASctn3Qq0Ux7O2YJgPX1XA3f6mp_nY-q2YoC-niaGH_k4arsub3i4Dj_iz9PLGSTPNQQCg"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0002",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "77f6999f7565c485921e5b1208afee99521d5671d6c896d16cbf6d8dc49d21db",
+            "seq": 2
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "ROFI5Vlv_FfD9qLO2HWQUmZXM64-dQyMtjuPqsvsvjniG-qHIgeluWMbKLvv_j2gNz3GyBzjPO6HdY0YKODfDQ"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        }
+      ],
+      "incoming": [
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n9003",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "77f6999f7565c485921e5b1208afee99521d5671d6c896d16cbf6d8dc49d21db",
+            "seq": 3
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "KZNwVQ_BvQXhN7X_Itfnvyr0Izi2SeESOrWxzWhp4TNSRqYrJ_R8KGtm0u-vtV5IkL0h-vsZ2SuvB6HqfyZtAw"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0003",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "d4f2399620dbc4677694eac255ac9b63d4931b6ba2bc2fcd0bf3db352016d080",
+            "seq": 3
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "hcXF9at0jvz3iK_xsnsqESX3UYSQPGobjVvReyLN0Pq0azJJ4_Gu5WUK_ZfpSZEFkX-U649qj7ZSfu-h2qRYDQ"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        }
+      ],
+      "name": "prev-mismatch"
+    },
+    {
+      "expect": [
+        {
+          "outcome": "log_rewrite"
+        }
+      ],
+      "held": [
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0001",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "seq": 1
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "5suRj95ZupARdblkASctn3Qq0Ux7O2YJgPX1XA3f6mp_nY-q2YoC-niaGH_k4arsub3i4Dj_iz9PLGSTPNQQCg"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0002",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "77f6999f7565c485921e5b1208afee99521d5671d6c896d16cbf6d8dc49d21db",
+            "seq": 2
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "ROFI5Vlv_FfD9qLO2HWQUmZXM64-dQyMtjuPqsvsvjniG-qHIgeluWMbKLvv_j2gNz3GyBzjPO6HdY0YKODfDQ"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        }
+      ],
+      "incoming": [
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n9004",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "c3f2d4addf6ee6dc71dddb38d806feff19295e58dd99c96b1b2662b99596d4a1",
+            "seq": 3
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "z8J0yVIo2Mvy3k24ezPSeVILEgFJs8JkA01R1Uf2XEq9UpBFiryGthR4mLwQ8DrKiqqnCdvUM2PNlAB_AVXoBg"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        }
+      ],
+      "name": "prev-over-signed-line"
+    },
+    {
+      "expect": [
+        {
+          "outcome": "log_rewrite"
+        }
+      ],
+      "held": [
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0001",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "seq": 1
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "5suRj95ZupARdblkASctn3Qq0Ux7O2YJgPX1XA3f6mp_nY-q2YoC-niaGH_k4arsub3i4Dj_iz9PLGSTPNQQCg"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0002",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "77f6999f7565c485921e5b1208afee99521d5671d6c896d16cbf6d8dc49d21db",
+            "seq": 2
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "ROFI5Vlv_FfD9qLO2HWQUmZXM64-dQyMtjuPqsvsvjniG-qHIgeluWMbKLvv_j2gNz3GyBzjPO6HdY0YKODfDQ"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        }
+      ],
+      "incoming": [
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n9005",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "77f6999f7565c485921e5b1208afee99521d5671d6c896d16cbf6d8dc49d21db",
+            "seq": 2
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "tWWwFesgyN6dHeL04TUXyGVikFOxSIVhS0j04_-ghBm4KWf75fkJXfTrOCuqqh-ODmQC0Nu09-mzgmf5XAHiAQ"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        }
+      ],
+      "name": "seq-repeats"
+    },
+    {
+      "expect": [
+        {
+          "lost": [
+            4,
+            5
+          ],
+          "outcome": "accepted"
+        }
+      ],
+      "held": [
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0001",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "seq": 1
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "5suRj95ZupARdblkASctn3Qq0Ux7O2YJgPX1XA3f6mp_nY-q2YoC-niaGH_k4arsub3i4Dj_iz9PLGSTPNQQCg"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0002",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "77f6999f7565c485921e5b1208afee99521d5671d6c896d16cbf6d8dc49d21db",
+            "seq": 2
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "ROFI5Vlv_FfD9qLO2HWQUmZXM64-dQyMtjuPqsvsvjniG-qHIgeluWMbKLvv_j2gNz3GyBzjPO6HdY0YKODfDQ"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0003",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "d4f2399620dbc4677694eac255ac9b63d4931b6ba2bc2fcd0bf3db352016d080",
+            "seq": 3
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "hcXF9at0jvz3iK_xsnsqESX3UYSQPGobjVvReyLN0Pq0azJJ4_Gu5WUK_ZfpSZEFkX-U649qj7ZSfu-h2qRYDQ"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0004",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "c808b403b17ad16340ff32c64497b84bf047164e24ccf9c6dc180e86185247ff",
+            "seq": 4
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "RW1Ky4aRpRWFARX7l1bgsgTiSS_PVWUc5XZRCYpY0JM6bCVd1-5vy34OVaV_88C_Z0sxAKHLY6S0h6p2MeD-Bw"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0005",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "45466286640a965d88728ea337633ed61173cbf49e38b15c99ca815944a42db5",
+            "seq": 5
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "j32NFKehwsXx6Hn7z_6q-GZ5xK3wH_xHuvH2Vp45odgPezcrZpuOakeiDQ04YFn8z0oi7HSfx7suUv6WGvDhCw"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        }
+      ],
+      "incoming": [
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0004",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g2",
+            "prev": "c808b403b17ad16340ff32c64497b84bf047164e24ccf9c6dc180e86185247ff",
+            "seq": 4
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "vFpkyCezA6G7LUQ_aaInAhVTjecszx8sk20bxXxUj8pFvSULrgPfHzCP3CWTow5OmRKCOzivLwQHrZkRVSqIAg"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        }
+      ],
+      "name": "new-generation"
+    },
+    {
+      "expect": [
+        {
+          "outcome": "log_rewrite"
+        }
+      ],
+      "held": [
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0001",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "seq": 1
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "5suRj95ZupARdblkASctn3Qq0Ux7O2YJgPX1XA3f6mp_nY-q2YoC-niaGH_k4arsub3i4Dj_iz9PLGSTPNQQCg"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0002",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "77f6999f7565c485921e5b1208afee99521d5671d6c896d16cbf6d8dc49d21db",
+            "seq": 2
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "ROFI5Vlv_FfD9qLO2HWQUmZXM64-dQyMtjuPqsvsvjniG-qHIgeluWMbKLvv_j2gNz3GyBzjPO6HdY0YKODfDQ"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0003",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "d4f2399620dbc4677694eac255ac9b63d4931b6ba2bc2fcd0bf3db352016d080",
+            "seq": 3
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "hcXF9at0jvz3iK_xsnsqESX3UYSQPGobjVvReyLN0Pq0azJJ4_Gu5WUK_ZfpSZEFkX-U649qj7ZSfu-h2qRYDQ"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0004",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "c808b403b17ad16340ff32c64497b84bf047164e24ccf9c6dc180e86185247ff",
+            "seq": 4
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "RW1Ky4aRpRWFARX7l1bgsgTiSS_PVWUc5XZRCYpY0JM6bCVd1-5vy34OVaV_88C_Z0sxAKHLY6S0h6p2MeD-Bw"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n0005",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g1",
+            "prev": "45466286640a965d88728ea337633ed61173cbf49e38b15c99ca815944a42db5",
+            "seq": 5
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "j32NFKehwsXx6Hn7z_6q-GZ5xK3wH_xHuvH2Vp45odgPezcrZpuOakeiDQ04YFn8z0oi7HSfx7suUv6WGvDhCw"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        }
+      ],
+      "incoming": [
+        {
+          "$type": "org.legiblerecords.intent",
+          "actor": {
+            "person": {
+              "emails": [
+                "ana@acme.example"
+              ],
+              "name": "Ana Lima"
+            },
+            "role": "signer"
+          },
+          "at": "2026-12-01T15:04:05.000Z",
+          "id": "01je4m7x2q9v8k3t6r5b0n9006",
+          "label": "Roster saved — für Büros",
+          "log": {
+            "generation": "g2",
+            "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+            "seq": 4
+          },
+          "name": "roster.save",
+          "ops": [
+            {
+              "op": "put",
+              "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+              "record": {
+                "key": "current",
+                "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+                "type": "tech.monorail.people.roster"
+              }
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/policies",
+            "build": "12"
+          },
+          "sig": {
+            "alg": "ed25519",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "nc8hJxxicYggmVC9kCFGa1evlvAxWR8pYscqpFzyTYahI0sy3iAXD6m3Lnt66do9-UWHtdwFYLb98axfXGsSCA"
+          },
+          "source": {
+            "refs": [
+              "acme.example"
+            ],
+            "system": "outpost"
+          },
+          "version": 1
+        }
+      ],
+      "name": "new-generation-unknown-prev"
+    }
+  ],
+  "signatures": [
+    {
+      "expect": "valid",
+      "intent": {
+        "$type": "org.legiblerecords.intent",
+        "actor": {
+          "person": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "role": "signer"
+        },
+        "at": "2026-12-01T15:04:05.000Z",
+        "id": "01je4m7x2q9v8k3t6r5b0n1c2d",
+        "label": "Roster saved — für Büros",
+        "name": "roster.save",
+        "ops": [
+          {
+            "op": "put",
+            "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+            "record": {
+              "key": "current",
+              "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+              "type": "tech.monorail.people.roster"
+            }
+          }
+        ],
+        "produced_by": {
+          "app": "outpost/policies",
+          "build": "12"
+        },
+        "sig": {
+          "alg": "ed25519",
+          "key": "2026-11",
+          "publisher": "acme.example",
+          "signature": "vcIDpYdAIT8oi784YGqwDlDgjOj4b9OKx7HstZiiBUhXE60VnUTm942dq_xzqS3_MB9jdOpAr78OTEvegQi3BQ"
+        },
+        "source": {
+          "refs": [
+            "acme.example"
+          ],
+          "system": "outpost"
+        },
+        "version": 1
+      },
+      "name": "valid",
+      "public_key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "signed_line": "{\"$type\":\"org.legiblerecords.intent\",\"actor\":{\"person\":{\"emails\":[\"ana@acme.example\"],\"name\":\"Ana Lima\"},\"role\":\"signer\"},\"at\":\"2026-12-01T15:04:05.000Z\",\"id\":\"01je4m7x2q9v8k3t6r5b0n1c2d\",\"label\":\"Roster saved — für Büros\",\"name\":\"roster.save\",\"ops\":[{\"op\":\"put\",\"previous\":\"9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5\",\"record\":{\"key\":\"current\",\"sha256\":\"db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f\",\"type\":\"tech.monorail.people.roster\"}}],\"produced_by\":{\"app\":\"outpost/policies\",\"build\":\"12\"},\"source\":{\"refs\":[\"acme.example\"],\"system\":\"outpost\"},\"version\":1}"
+    },
+    {
+      "expect": "valid",
+      "intent": {
+        "$type": "org.legiblerecords.intent",
+        "actor": {
+          "person": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "role": "signer"
+        },
+        "at": "2026-12-01T15:04:05.000Z",
+        "id": "01je4m7x2q9v8k3t6r5b0n1c2d",
+        "label": "Roster saved — für Büros",
+        "name": "roster.save",
+        "ops": [
+          {
+            "body": {
+              "media_type": "application/json",
+              "name": "roster-current.json",
+              "sha256": "03624a0b58fb7c6514c5d5a4940f1ec6878e5d2af6aace153f29e1d4db4e27e6"
+            },
+            "op": "put",
+            "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+            "record": {
+              "key": "current",
+              "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+              "type": "tech.monorail.people.roster"
+            }
+          }
+        ],
+        "produced_by": {
+          "app": "outpost/policies",
+          "build": "12"
+        },
+        "sig": {
+          "alg": "ed25519",
+          "key": "2026-11",
+          "publisher": "acme.example",
+          "signature": "vcIDpYdAIT8oi784YGqwDlDgjOj4b9OKx7HstZiiBUhXE60VnUTm942dq_xzqS3_MB9jdOpAr78OTEvegQi3BQ"
+        },
+        "source": {
+          "refs": [
+            "acme.example"
+          ],
+          "system": "outpost"
+        },
+        "version": 1
+      },
+      "name": "valid-body-added",
+      "public_key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "signed_line": "{\"$type\":\"org.legiblerecords.intent\",\"actor\":{\"person\":{\"emails\":[\"ana@acme.example\"],\"name\":\"Ana Lima\"},\"role\":\"signer\"},\"at\":\"2026-12-01T15:04:05.000Z\",\"id\":\"01je4m7x2q9v8k3t6r5b0n1c2d\",\"label\":\"Roster saved — für Büros\",\"name\":\"roster.save\",\"ops\":[{\"op\":\"put\",\"previous\":\"9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5\",\"record\":{\"key\":\"current\",\"sha256\":\"db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f\",\"type\":\"tech.monorail.people.roster\"}}],\"produced_by\":{\"app\":\"outpost/policies\",\"build\":\"12\"},\"source\":{\"refs\":[\"acme.example\"],\"system\":\"outpost\"},\"version\":1}"
+    },
+    {
+      "expect": "bad_signature",
+      "intent": {
+        "$type": "org.legiblerecords.intent",
+        "actor": {
+          "person": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "role": "signer"
+        },
+        "at": "2026-12-01T15:04:05.000Z",
+        "id": "01je4m7x2q9v8k3t6r5b0n1c2d",
+        "label": "Roster saved — für Büros",
+        "name": "roster.save",
+        "ops": [
+          {
+            "op": "put",
+            "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+            "record": {
+              "key": "current",
+              "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+              "type": "tech.monorail.people.roster"
+            }
+          }
+        ],
+        "produced_by": {
+          "app": "outpost/other",
+          "build": "12"
+        },
+        "sig": {
+          "alg": "ed25519",
+          "key": "2026-11",
+          "publisher": "acme.example",
+          "signature": "vcIDpYdAIT8oi784YGqwDlDgjOj4b9OKx7HstZiiBUhXE60VnUTm942dq_xzqS3_MB9jdOpAr78OTEvegQi3BQ"
+        },
+        "source": {
+          "refs": [
+            "acme.example"
+          ],
+          "system": "outpost"
+        },
+        "version": 1
+      },
+      "name": "produced-by-changed",
+      "public_key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "signed_line": "{\"$type\":\"org.legiblerecords.intent\",\"actor\":{\"person\":{\"emails\":[\"ana@acme.example\"],\"name\":\"Ana Lima\"},\"role\":\"signer\"},\"at\":\"2026-12-01T15:04:05.000Z\",\"id\":\"01je4m7x2q9v8k3t6r5b0n1c2d\",\"label\":\"Roster saved — für Büros\",\"name\":\"roster.save\",\"ops\":[{\"op\":\"put\",\"previous\":\"9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5\",\"record\":{\"key\":\"current\",\"sha256\":\"db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f\",\"type\":\"tech.monorail.people.roster\"}}],\"produced_by\":{\"app\":\"outpost/other\",\"build\":\"12\"},\"source\":{\"refs\":[\"acme.example\"],\"system\":\"outpost\"},\"version\":1}"
+    },
+    {
+      "expect": "bad_signature",
+      "intent": {
+        "$type": "org.legiblerecords.intent",
+        "actor": {
+          "person": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "role": "signer"
+        },
+        "at": "2026-12-01T15:04:05.000Z",
+        "id": "01je4m7x2q9v8k3t6r5b0n1c2d",
+        "label": "Roster saved — für Büros",
+        "name": "roster.save",
+        "ops": [
+          {
+            "op": "put",
+            "previous": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+            "record": {
+              "key": "current",
+              "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+              "type": "tech.monorail.people.roster"
+            }
+          }
+        ],
+        "produced_by": {
+          "app": "outpost/policies",
+          "build": "12"
+        },
+        "sig": {
+          "alg": "ed25519",
+          "key": "2026-11",
+          "publisher": "acme.example",
+          "signature": "vcIDpYdAIT8oi784YGqwDlDgjOj4b9OKx7HstZiiBUhXE60VnUTm942dq_xzqS3_MB9jdOpAr78OTEvegQi3BQ"
+        },
+        "source": {
+          "refs": [
+            "acme.example"
+          ],
+          "system": "outpost"
+        },
+        "version": 1
+      },
+      "name": "op-changed",
+      "public_key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "signed_line": "{\"$type\":\"org.legiblerecords.intent\",\"actor\":{\"person\":{\"emails\":[\"ana@acme.example\"],\"name\":\"Ana Lima\"},\"role\":\"signer\"},\"at\":\"2026-12-01T15:04:05.000Z\",\"id\":\"01je4m7x2q9v8k3t6r5b0n1c2d\",\"label\":\"Roster saved — für Büros\",\"name\":\"roster.save\",\"ops\":[{\"op\":\"put\",\"previous\":\"db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f\",\"record\":{\"key\":\"current\",\"sha256\":\"db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f\",\"type\":\"tech.monorail.people.roster\"}}],\"produced_by\":{\"app\":\"outpost/policies\",\"build\":\"12\"},\"source\":{\"refs\":[\"acme.example\"],\"system\":\"outpost\"},\"version\":1}"
+    },
+    {
+      "expect": "bad_signature",
+      "intent": {
+        "$type": "org.legiblerecords.intent",
+        "actor": {
+          "person": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "role": "signer"
+        },
+        "at": "2026-12-01T15:04:05.000Z",
+        "id": "01je4m7x2q9v8k3t6r5b0n1c2d",
+        "label": "Roster saved — für Büros",
+        "name": "roster.save",
+        "ops": [
+          {
+            "op": "put",
+            "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+            "record": {
+              "key": "current",
+              "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+              "type": "tech.monorail.people.roster"
+            }
+          }
+        ],
+        "produced_by": {
+          "app": "outpost/policies",
+          "build": "12"
+        },
+        "sig": {
+          "alg": "ed25519",
+          "key": "2026-11",
+          "publisher": "acme.example",
+          "signature": "qtOAYWeuehUbCYcHY3NepPi8D0xfF2W-BPTkJNNW5pDD1-DdIky0T4fbYyAc2YVdNDKZ7IDv7JME1k6JqMAqBA"
+        },
+        "source": {
+          "refs": [
+            "acme.example"
+          ],
+          "system": "outpost"
+        },
+        "version": 1
+      },
+      "name": "signed-over-content-line",
+      "public_key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "signed_line": "{\"$type\":\"org.legiblerecords.intent\",\"actor\":{\"person\":{\"emails\":[\"ana@acme.example\"],\"name\":\"Ana Lima\"},\"role\":\"signer\"},\"at\":\"2026-12-01T15:04:05.000Z\",\"id\":\"01je4m7x2q9v8k3t6r5b0n1c2d\",\"label\":\"Roster saved — für Büros\",\"name\":\"roster.save\",\"ops\":[{\"op\":\"put\",\"previous\":\"9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5\",\"record\":{\"key\":\"current\",\"sha256\":\"db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f\",\"type\":\"tech.monorail.people.roster\"}}],\"produced_by\":{\"app\":\"outpost/policies\",\"build\":\"12\"},\"source\":{\"refs\":[\"acme.example\"],\"system\":\"outpost\"},\"version\":1}"
+    },
+    {
+      "expect": "bad_signature",
+      "intent": {
+        "$type": "org.legiblerecords.intent",
+        "actor": {
+          "person": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "role": "signer"
+        },
+        "at": "2026-12-01T15:04:05.000Z",
+        "id": "01je4m7x2q9v8k3t6r5b0n1c2d",
+        "label": "Roster saved — für Büros",
+        "name": "roster.save",
+        "ops": [
+          {
+            "op": "put",
+            "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+            "record": {
+              "key": "current",
+              "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+              "type": "tech.monorail.people.roster"
+            }
+          }
+        ],
+        "produced_by": {
+          "app": "outpost/policies",
+          "build": "12"
+        },
+        "sig": {
+          "alg": "ed25519",
+          "key": "2026-11",
+          "publisher": "acme.example",
+          "signature": "qDOD03RSjUu2anRh84WrNiw0VUR_NeZXAVyDZQG1BAJmx9sUPK9EdyAtRityzZ3Mj1p-2CYC4K2dooVK48tEBA"
+        },
+        "source": {
+          "refs": [
+            "acme.example"
+          ],
+          "system": "outpost"
+        },
+        "version": 1
+      },
+      "name": "signed-with-final-newline",
+      "public_key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "signed_line": "{\"$type\":\"org.legiblerecords.intent\",\"actor\":{\"person\":{\"emails\":[\"ana@acme.example\"],\"name\":\"Ana Lima\"},\"role\":\"signer\"},\"at\":\"2026-12-01T15:04:05.000Z\",\"id\":\"01je4m7x2q9v8k3t6r5b0n1c2d\",\"label\":\"Roster saved — für Büros\",\"name\":\"roster.save\",\"ops\":[{\"op\":\"put\",\"previous\":\"9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5\",\"record\":{\"key\":\"current\",\"sha256\":\"db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f\",\"type\":\"tech.monorail.people.roster\"}}],\"produced_by\":{\"app\":\"outpost/policies\",\"build\":\"12\"},\"source\":{\"refs\":[\"acme.example\"],\"system\":\"outpost\"},\"version\":1}"
+    },
+    {
+      "expect": "bad_signature",
+      "intent": {
+        "$type": "org.legiblerecords.intent",
+        "actor": {
+          "person": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "role": "signer"
+        },
+        "at": "2026-12-01T15:04:05.000Z",
+        "id": "01je4m7x2q9v8k3t6r5b0n1c2d",
+        "label": "Roster saved — für Büros",
+        "name": "roster.save",
+        "ops": [
+          {
+            "op": "put",
+            "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+            "record": {
+              "key": "current",
+              "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+              "type": "tech.monorail.people.roster"
+            }
+          }
+        ],
+        "produced_by": {
+          "app": "outpost/policies",
+          "build": "12"
+        },
+        "sig": {
+          "alg": "ed25519",
+          "key": "2026-11",
+          "publisher": "acme.example",
+          "signature": "Ay2hrKSnN5xKO1VzYhsrLvi_kdBl_0Coq5mGTnpcsE4wk2i1HTfwTje6agRr9opz82gy4h-kk8JyFCf00NeDAw"
+        },
+        "source": {
+          "refs": [
+            "acme.example"
+          ],
+          "system": "outpost"
+        },
+        "version": 1
+      },
+      "name": "signed-over-stored-json",
+      "public_key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "signed_line": "{\"$type\":\"org.legiblerecords.intent\",\"actor\":{\"person\":{\"emails\":[\"ana@acme.example\"],\"name\":\"Ana Lima\"},\"role\":\"signer\"},\"at\":\"2026-12-01T15:04:05.000Z\",\"id\":\"01je4m7x2q9v8k3t6r5b0n1c2d\",\"label\":\"Roster saved — für Büros\",\"name\":\"roster.save\",\"ops\":[{\"op\":\"put\",\"previous\":\"9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5\",\"record\":{\"key\":\"current\",\"sha256\":\"db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f\",\"type\":\"tech.monorail.people.roster\"}}],\"produced_by\":{\"app\":\"outpost/policies\",\"build\":\"12\"},\"source\":{\"refs\":[\"acme.example\"],\"system\":\"outpost\"},\"version\":1}"
+    },
+    {
+      "expect": "bad_signature",
+      "intent": {
+        "$type": "org.legiblerecords.intent",
+        "actor": {
+          "person": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "role": "signer"
+        },
+        "at": "2026-12-01T15:04:05.000Z",
+        "id": "01je4m7x2q9v8k3t6r5b0n1c2d",
+        "label": "Roster saved — für Büros",
+        "name": "roster.save",
+        "ops": [
+          {
+            "op": "put",
+            "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+            "record": {
+              "key": "current",
+              "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+              "type": "tech.monorail.people.roster"
+            }
+          }
+        ],
+        "produced_by": {
+          "app": "outpost/policies",
+          "build": "12"
+        },
+        "sig": {
+          "alg": "ed25519",
+          "key": "2026-11",
+          "publisher": "acme.example",
+          "signature": "gJvKIQGhjxcKFUfA3lQUYxHkjk2WV0zL0vQChMgzT-L6OqQUkzix_gyqynsYp6fhL1tCHI3tovdFN7zr93NIAg"
+        },
+        "source": {
+          "refs": [
+            "acme.example"
+          ],
+          "system": "outpost"
+        },
+        "version": 1
+      },
+      "name": "signed-as-manifest",
+      "public_key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "signed_line": "{\"$type\":\"org.legiblerecords.intent\",\"actor\":{\"person\":{\"emails\":[\"ana@acme.example\"],\"name\":\"Ana Lima\"},\"role\":\"signer\"},\"at\":\"2026-12-01T15:04:05.000Z\",\"id\":\"01je4m7x2q9v8k3t6r5b0n1c2d\",\"label\":\"Roster saved — für Büros\",\"name\":\"roster.save\",\"ops\":[{\"op\":\"put\",\"previous\":\"9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5\",\"record\":{\"key\":\"current\",\"sha256\":\"db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f\",\"type\":\"tech.monorail.people.roster\"}}],\"produced_by\":{\"app\":\"outpost/policies\",\"build\":\"12\"},\"source\":{\"refs\":[\"acme.example\"],\"system\":\"outpost\"},\"version\":1}"
+    },
+    {
+      "expect": "unknown_alg",
+      "intent": {
+        "$type": "org.legiblerecords.intent",
+        "actor": {
+          "person": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "role": "signer"
+        },
+        "at": "2026-12-01T15:04:05.000Z",
+        "id": "01je4m7x2q9v8k3t6r5b0n1c2d",
+        "label": "Roster saved — für Büros",
+        "name": "roster.save",
+        "ops": [
+          {
+            "op": "put",
+            "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+            "record": {
+              "key": "current",
+              "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+              "type": "tech.monorail.people.roster"
+            }
+          }
+        ],
+        "produced_by": {
+          "app": "outpost/policies",
+          "build": "12"
+        },
+        "sig": {
+          "alg": "rsa",
+          "key": "2026-11",
+          "publisher": "acme.example",
+          "signature": "vcIDpYdAIT8oi784YGqwDlDgjOj4b9OKx7HstZiiBUhXE60VnUTm942dq_xzqS3_MB9jdOpAr78OTEvegQi3BQ"
+        },
+        "source": {
+          "refs": [
+            "acme.example"
+          ],
+          "system": "outpost"
+        },
+        "version": 1
+      },
+      "name": "unknown-alg",
+      "public_key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "signed_line": "{\"$type\":\"org.legiblerecords.intent\",\"actor\":{\"person\":{\"emails\":[\"ana@acme.example\"],\"name\":\"Ana Lima\"},\"role\":\"signer\"},\"at\":\"2026-12-01T15:04:05.000Z\",\"id\":\"01je4m7x2q9v8k3t6r5b0n1c2d\",\"label\":\"Roster saved — für Büros\",\"name\":\"roster.save\",\"ops\":[{\"op\":\"put\",\"previous\":\"9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5\",\"record\":{\"key\":\"current\",\"sha256\":\"db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f\",\"type\":\"tech.monorail.people.roster\"}}],\"produced_by\":{\"app\":\"outpost/policies\",\"build\":\"12\"},\"source\":{\"refs\":[\"acme.example\"],\"system\":\"outpost\"},\"version\":1}"
+    },
+    {
+      "expect": "bad_signature_file",
+      "intent": {
+        "$type": "org.legiblerecords.intent",
+        "actor": {
+          "person": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "role": "signer"
+        },
+        "at": "2026-12-01T15:04:05.000Z",
+        "id": "01je4m7x2q9v8k3t6r5b0n1c2d",
+        "label": "Roster saved — für Büros",
+        "name": "roster.save",
+        "ops": [
+          {
+            "op": "put",
+            "previous": "9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5",
+            "record": {
+              "key": "current",
+              "sha256": "db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f",
+              "type": "tech.monorail.people.roster"
+            }
+          }
+        ],
+        "produced_by": {
+          "app": "outpost/policies",
+          "build": "12"
+        },
+        "sig": {
+          "alg": "ed25519",
+          "key": "2026-11",
+          "publisher": "acme.example",
+          "signature": "vcIDpYdAIT8oi784YGqwDlDgjOj4b9OKx7HstZiiBUhXE60VnUTm942dq_xzqS3_MB9jdOpAr78OTEvegQi3BR"
+        },
+        "source": {
+          "refs": [
+            "acme.example"
+          ],
+          "system": "outpost"
+        },
+        "version": 1
+      },
+      "name": "non-canonical-signature",
+      "public_key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "signed_line": "{\"$type\":\"org.legiblerecords.intent\",\"actor\":{\"person\":{\"emails\":[\"ana@acme.example\"],\"name\":\"Ana Lima\"},\"role\":\"signer\"},\"at\":\"2026-12-01T15:04:05.000Z\",\"id\":\"01je4m7x2q9v8k3t6r5b0n1c2d\",\"label\":\"Roster saved — für Büros\",\"name\":\"roster.save\",\"ops\":[{\"op\":\"put\",\"previous\":\"9bda96d45f9efda58819460fb010c624e8b7cb280fc2f79efd7b7c9f6a20ccd5\",\"record\":{\"key\":\"current\",\"sha256\":\"db77a9736ed390e15658b13b2e2dc45a4cdca8406530eb6018daa532a3a0103f\",\"type\":\"tech.monorail.people.roster\"}}],\"produced_by\":{\"app\":\"outpost/policies\",\"build\":\"12\"},\"source\":{\"refs\":[\"acme.example\"],\"system\":\"outpost\"},\"version\":1}"
+    }
+  ]
+}
