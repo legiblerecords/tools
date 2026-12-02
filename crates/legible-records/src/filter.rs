@@ -685,15 +685,26 @@ fn holds(yes: bool) -> Outcome {
 
 /// The organization's time zone, from the IANA database bundled here.
 #[derive(Clone, Debug)]
-pub struct Zone(jiff::tz::TimeZone);
+pub struct Zone {
+    tz: jiff::tz::TimeZone,
+    name: String,
+}
 
 impl Zone {
     /// The zone with this IANA name, such as `America/Los_Angeles`.
     pub fn named(name: &str) -> Result<Zone, String> {
         jiff::tz::db()
             .get(name)
-            .map(Zone)
+            .map(|tz| Zone {
+                tz,
+                name: name.to_owned(),
+            })
             .map_err(|_| format!("{name} isn't an IANA time zone"))
+    }
+
+    /// The zone's IANA name, as given.
+    pub fn name(&self) -> &str {
+        &self.name
     }
 
     /// The organization's day at `now`, for a caller that reads the clock:
@@ -705,7 +716,7 @@ impl Zone {
     /// The day on which `moment` falls in this zone.
     pub fn day_of(&self, moment: OffsetDateTime) -> Option<Date> {
         let stamp = jiff::Timestamp::from_second(moment.unix_timestamp()).ok()?;
-        let date = stamp.to_zoned_datetime(self.0.clone()).date();
+        let date = stamp.to_zoned_datetime(self.tz.clone()).date();
         let month = Month::try_from(u8::try_from(date.month()).ok()?).ok()?;
         Date::from_calendar_date(
             i32::from(date.year()),

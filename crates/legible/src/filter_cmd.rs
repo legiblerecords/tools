@@ -98,12 +98,19 @@ pub struct FilterArgs {
 impl FilterArgs {
     /// The filter's JSON, and a name for it in messages.
     fn load(&self) -> Result<(Value, String), Stop> {
+        let (filter, _, name) = self.load_named()?;
+        Ok((filter, name))
+    }
+
+    /// The filter's JSON, the named filter it came from, and a name for it in messages.
+    pub(crate) fn load_named(&self) -> Result<(Value, Option<Value>, String), Stop> {
         let Some(path) = &self.filter else {
             let type_ = self.type_.clone().ok_or_else(|| {
                 Stop::Failed("give a filter with --filter, or --type and --where".to_owned())
             })?;
             return Ok((
                 json!({"type": type_, "where": self.conditions}),
+                None,
                 "filter".to_owned(),
             ));
         };
@@ -114,9 +121,9 @@ impl FilterArgs {
                 .get("filter")
                 .cloned()
                 .ok_or_else(|| Stop::Failed(format!("{name}: a named filter without a filter")))?;
-            return Ok((inner, name));
+            return Ok((inner, Some(value), name));
         }
-        Ok((value, name))
+        Ok((value, None, name))
     }
 }
 
@@ -171,17 +178,8 @@ pub fn run(command: FilterCommand) -> Result<(), Stop> {
                 println!("{name}: {e}");
                 Stop::Problems
             })?;
-            let zone_name = zone;
-            let zone = Zone::named(&zone_name).map_err(|e| Stop::Failed(format!("--zone: {e}")))?;
-            let day = match &as_of {
-                Some(text) => filter::read_day(text).ok_or_else(|| {
-                    Stop::Failed(format!("--as-of {text}: not a date (YYYY-MM-DD)"))
-                })?,
-                // The one place the clock is read: a filter is handed its day.
-                None => zone
-                    .day_at(legible_records::time::now())
-                    .ok_or_else(|| Stop::Failed("couldn't tell today's date".to_owned()))?,
-            };
+            let (zone, day) = zone_and_day(&zone, as_of.as_deref())?;
+            let zone_name = zone.name();
             let records = load_records(&inputs, identity.as_deref(), &schemas)?;
             let decisions = filter.evaluate(&records, day, &zone);
             let mut counts = [0usize; 3];
@@ -222,10 +220,24 @@ pub fn run(command: FilterCommand) -> Result<(), Stop> {
     }
 }
 
+/// The zone named by --zone, and the day of --as-of, or today in that zone.
+pub(crate) fn zone_and_day(zone: &str, as_of: Option<&str>) -> Result<(Zone, time::Date), Stop> {
+    let zone = Zone::named(zone).map_err(|e| Stop::Failed(format!("--zone: {e}")))?;
+    let day = match as_of {
+        Some(text) => filter::read_day(text)
+            .ok_or_else(|| Stop::Failed(format!("--as-of {text}: not a date (YYYY-MM-DD)")))?,
+        // The one place the clock is read: a filter is handed its day.
+        None => zone
+            .day_at(legible_records::time::now())
+            .ok_or_else(|| Stop::Failed("couldn't tell today's date".to_owned()))?,
+    };
+    Ok((zone, day))
+}
+
 /// Prints a check's problems and warnings, and says whether there were no
 /// problems. Warnings go to stderr when `warnings_to_stderr`, since a run's
 /// output is its results.
-fn check(
+pub(crate) fn check(
     filter: &Value,
     name: &str,
     schemas: &[Value],
@@ -255,7 +267,7 @@ fn check(
 }
 
 /// Taxonomies by `<id>@<version>`.
-fn load_taxonomies(paths: &[PathBuf]) -> Result<Map<String, Value>, Stop> {
+pub(crate) fn load_taxonomies(paths: &[PathBuf]) -> Result<Map<String, Value>, Stop> {
     let mut out = Map::new();
     for path in paths {
         let taxonomy = read_json(path)?;
@@ -278,7 +290,7 @@ fn load_taxonomies(paths: &[PathBuf]) -> Result<Map<String, Value>, Stop> {
 /// Every record given, by `kind:key`. In a bundle, a record's kind and key
 /// are where it is stored; in a file, its kind is its type's (see
 /// [`bundle::kind_of`]) and its key its `id`.
-fn load_records(
+pub(crate) fn load_records(
     inputs: &[PathBuf],
     identity: Option<&Path>,
     schemas: &[Value],

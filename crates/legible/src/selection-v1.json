@@ -1,0 +1,195 @@
+{
+  "$id": "https://legiblerecords.org/schemas/org.legiblerecords.selection/v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "filter"
+        ]
+      },
+      "then": {
+        "required": [
+          "as_of"
+        ]
+      },
+      "x-rule": "requires(filter, as_of)"
+    },
+    {
+      "if": {
+        "required": [
+          "filter_from"
+        ]
+      },
+      "then": {
+        "required": [
+          "filter"
+        ]
+      },
+      "x-rule": "requires(filter_from, filter)"
+    },
+    {
+      "if": {
+        "properties": {
+          "unknown": {
+            "minItems": 1
+          }
+        },
+        "required": [
+          "unknown"
+        ]
+      },
+      "then": {
+        "required": [
+          "filter"
+        ]
+      },
+      "x-rule": "requires(unknown, filter)"
+    },
+    {
+      "x-rule": "unique(members, key)"
+    },
+    {
+      "x-rule": "unique(unknown, key)"
+    }
+  ],
+  "description": "A set of records of one type, as of a day - picked by a filter, whose results it keeps, or by hand (filters.md). Readers show it and never recompute it.",
+  "examples": [
+    {
+      "as_of": {
+        "day": "2026-12-02",
+        "zone": "America/Los_Angeles"
+      },
+      "at": "2026-12-02T17:14:00Z",
+      "filter": {
+        "type": "org.example.systems.system",
+        "where": [
+          "status = active",
+          "production = true",
+          "level in (confidential, restricted)"
+        ]
+      },
+      "id": "production-confidential-2026-12-02",
+      "members": [
+        {
+          "key": "billing-db-prod"
+        },
+        {
+          "key": "hr-suite"
+        }
+      ],
+      "reason": "Systems the MFA control covers, for the December review.",
+      "type": "org.example.systems.system",
+      "unknown": [
+        {
+          "condition": "level in (confidential, restricted)",
+          "key": "analytics-warehouse"
+        }
+      ]
+    }
+  ],
+  "properties": {
+    "$type": {
+      "const": "org.legiblerecords.selection"
+    },
+    "as_of": {
+      "description": "The day the filter was evaluated on, in the organization's zone.",
+      "properties": {
+        "day": {
+          "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date"
+        },
+        "zone": {
+          "description": "An IANA time zone name, such as America/Los_Angeles.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "day",
+        "zone"
+      ],
+      "type": "object"
+    },
+    "at": {
+      "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/datetime",
+      "description": "When it was made.",
+      "x-stamp": "at"
+    },
+    "by": {
+      "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/personMatch",
+      "description": "Who made it.",
+      "x-stamp": "actor"
+    },
+    "filter": {
+      "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/filter",
+      "description": "The filter that picked the members, copied as it ran, even when it came from a named filter. Absent when someone picked them by hand."
+    },
+    "filter_from": {
+      "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/externalRef",
+      "description": "The named filter it came from, by type, key and content hash."
+    },
+    "id": {
+      "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/slug"
+    },
+    "members": {
+      "description": "The records that were in, by key. Keys of type, not kind:key references, so a selection can travel without its members.",
+      "items": {
+        "properties": {
+          "key": {
+            "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/slug"
+          },
+          "sha256": {
+            "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/sha256",
+            "description": "The content hash of the member as it was, when the selection pins what each record said."
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "reason": {
+      "description": "Why it was made, in a sentence.",
+      "type": "string"
+    },
+    "type": {
+      "description": "The members' $type, a type identifier.",
+      "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$",
+      "type": "string"
+    },
+    "unknown": {
+      "description": "The records the filter couldn't decide.",
+      "items": {
+        "properties": {
+          "condition": {
+            "description": "The condition that left it unknown, as written in the filter.",
+            "type": "string"
+          },
+          "key": {
+            "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/slug"
+          }
+        },
+        "required": [
+          "condition",
+          "key"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "$type",
+    "version",
+    "at",
+    "id",
+    "members",
+    "type"
+  ],
+  "title": "selection",
+  "type": "object"
+}

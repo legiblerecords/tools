@@ -41,6 +41,8 @@ A release is made by pushing a tag `v<version>` matching the workspace version i
 | `legible validate -s <schema> <record.json\|record.ndjson>…` | Validates records against their types, chosen by `$type` and `version`; a broken rule is reported by rule, with its own message |
 | `legible filter check -f <filter.json> -s <schema>… [-t <taxonomy.json>…]` | Checks a filter against its type: conditions that parse, fields the type has and lists as filterable, values those fields can hold; prints problems (exit 1) and warnings |
 | `legible filter run -f <filter.json> --zone <zone> [--as-of <day>] <bundle\|record files\|dir>…` | Runs a filter over records and prints each record of its type as in, out or unknown, with the condition that decided it; checks the filter first when given `-s` |
+| `legible selection make -f <filter.json> --id <id> --zone <zone> [--as-of <day>] [--pin] <records>… -o <selection.json>` | Runs a filter and keeps the run as a selection record: members, unknown records with their conditions, the day and zone, and `filter_from` for a named filter |
+| `legible selection rerun <selection.json> <records>…` | Reruns a selection's filter as of its own day and zone, and lists what's different: records gone, pinned members changed, results moved (exit 1 when anything is) |
 | `legible record hash <record.json>…` | Prints each record's content hash, the SHA-256 of its canonical line without `produced_by` and `source`: what an external reference's `sha256` pins |
 | `legible bundle pack <file or dir>… -o <bundle.zip>` | Packs records and attachments into a bundle |
 | `legible bundle verify <bundle> [-i <identity>] [--pin …] [--key-set …]` | Checks a bundle's hashes, file list, references and signature; decrypts an encrypted one with `-i` |
@@ -75,6 +77,20 @@ legible filter run -f mfa-scope.json -s system.json --zone America/Los_Angeles -
 `run` prints a line per record of the filter's type, in `kind:key` order: `in`, `out` or `unknown`, the record, and for out and unknown the condition that decided it, such as `where[3]: level in (confidential, restricted)`. A count goes to stderr. `--json` prints one object per record instead (`record`, `result`, `condition`), as the spec's vectors write them. `check --json` prints one object, `{"problems": [...], "warnings": [...]}`, each with `condition` and `message`, likewise. Records come from bundles (`-i` decrypts one), record files and directories. A record file's kind is its type's title, from its schema when given with `-s`, and its key is its `id`. Give the records `->` conditions reach as well.
 
 `--zone` is the organization's IANA time zone, and a datetime becomes a day only in it. `--as-of` is the day `today` means. Without it, `run` reads the clock once and uses today in `--zone`. Give it to get the same result again later. Nothing is fetched. Unknown is a result, not an error, so `run` exits 0 whatever the records' results are. A filter with problems is exit 1.
+
+### Selections
+
+A selection keeps a filter's run as a record (`org.legiblerecords.selection`), so a reviewer can see what was in scope on a day, and check it later:
+
+```sh
+legible selection make -f mfa-scope.json --id mfa-scope-2026-12-02 --zone America/Los_Angeles --as-of 2026-12-02 \
+  --pin --reason "Systems the MFA control covers, for the December review." evidence.zip -o mfa-scope-2026-12-02.json
+legible selection rerun mfa-scope-2026-12-02.json evidence.zip
+```
+
+`make` takes the same filter, records, `-s` and `-t` as `filter run`, and checks the selection it writes against the type before writing it. A named filter given with `-f` is recorded in `filter_from`, with its content hash. `--pin` keeps each member's content hash. `at` is stamped from the clock. `by` is left out, since the tool can't vouch for who ran it.
+
+`rerun` evaluates the selection's filter again, as of the selection's own day and zone, and prints a line per difference, such as `hr-suite: was in, is out`, `billing-db-prod: no record` or `hr-suite: changed since it was selected`. `--json` prints them as one array. It exits 1 when anything is different, as `diff` does. A difference isn't a fault in the selection: it says the records have changed since, or aren't the ones it was made from.
 
 ### Signing
 

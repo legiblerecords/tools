@@ -2,6 +2,7 @@
 
 mod feed_cmd;
 mod filter_cmd;
+mod selection_cmd;
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -96,6 +97,9 @@ enum Command {
     /// Filters: check one against its type, or run one over records as of a day.
     #[command(subcommand)]
     Filter(filter_cmd::FilterCommand),
+    /// Selections: keep a filter's run as a record, or rerun one to see what changed.
+    #[command(subcommand)]
+    Selection(selection_cmd::SelectionCommand),
     /// Any other command: legible-<command> from PATH, as git runs git-<command>.
     #[command(external_subcommand)]
     External(Vec<OsString>),
@@ -396,6 +400,7 @@ fn run(command: Command) -> Result<(), Stop> {
         Command::External(_) => unreachable!("handled in main"),
         Command::Feed(command) => feed_cmd::run(command),
         Command::Filter(command) => filter_cmd::run(command),
+        Command::Selection(command) => selection_cmd::run(command),
         Command::Expand { file, schema } => {
             let body = load_schema(&file, &schema)?;
             println!("{}", pretty(&body));

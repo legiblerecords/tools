@@ -21,6 +21,8 @@
 //! - [`filter`]: filters, which pick records of a type, evaluated as of a
 //!   day in the organization's zone (checking one against its type's schema
 //!   needs feature `validate`);
+//! - [`selection`]: selections, a filter's run kept as a record, made and
+//!   rerun;
 //! - [`schema_path`]: paths into an expanded schema's properties, as
 //!   filters and `x-filterable` write them;
 //! - [`short_form`]: the schema language, expanding short-form schemas to
@@ -47,6 +49,7 @@ pub mod record;
 pub mod record_set;
 pub mod rules;
 pub mod schema_path;
+pub mod selection;
 pub mod short_form;
 pub mod sign;
 pub mod time;

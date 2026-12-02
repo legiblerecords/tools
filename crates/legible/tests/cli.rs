@@ -3045,3 +3045,91 @@ fn filter_run_refuses_a_filter_with_problems_and_a_bad_zone() {
     ]);
     assert_eq!(out.status.code(), Some(2));
 }
+
+#[test]
+fn selection_make_then_rerun() {
+    let dir = Temp::new("selection");
+    filter_setup(&dir);
+    let out = legible(&[
+        arg("selection"),
+        arg("make"),
+        arg("-f"),
+        &dir.path("filter.json"),
+        arg("--id"),
+        arg("confidential"),
+        arg("--zone"),
+        arg("UTC"),
+        arg("--as-of"),
+        arg("2026-12-02"),
+        arg("--pin"),
+        arg("-o"),
+        &dir.path("selection.json"),
+        &dir.path("records"),
+    ]);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}{}",
+        text(&out.stdout),
+        text(&out.stderr)
+    );
+    let made: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(dir.path("selection.json")).unwrap()).unwrap();
+    assert_eq!(made["members"].as_array().unwrap().len(), 1);
+    assert_eq!(made["members"][0]["key"], "a");
+    assert!(made["members"][0]["sha256"].is_string());
+    assert_eq!(
+        made["unknown"],
+        serde_json::json!([{"key": "b", "condition": "level = confidential"}])
+    );
+    assert_eq!(
+        made["as_of"],
+        serde_json::json!({"day": "2026-12-02", "zone": "UTC"})
+    );
+    assert!(made["at"].is_string() && made.get("by").is_none());
+
+    let same = legible(&[
+        arg("selection"),
+        arg("rerun"),
+        &dir.path("selection.json"),
+        &dir.path("records"),
+    ]);
+    assert_eq!(same.status.code(), Some(0), "{}", text(&same.stdout));
+
+    let mut a: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(dir.path("records/a.json")).unwrap()).unwrap();
+    a["status"] = "retired".into();
+    std::fs::write(dir.path("records/a.json"), a.to_string()).unwrap();
+    let changed = legible(&[
+        arg("selection"),
+        arg("rerun"),
+        &dir.path("selection.json"),
+        &dir.path("records"),
+    ]);
+    assert_eq!(changed.status.code(), Some(1));
+    assert_eq!(
+        text(&changed.stdout),
+        "a: changed since it was selected\na: was in, is out\n"
+    );
+}
+
+#[test]
+fn selection_make_refuses_an_id_that_isnt_a_slug() {
+    let dir = Temp::new("selection-id");
+    filter_setup(&dir);
+    let out = legible(&[
+        arg("selection"),
+        arg("make"),
+        arg("-f"),
+        &dir.path("filter.json"),
+        arg("--id"),
+        arg("Not A Slug"),
+        arg("--zone"),
+        arg("UTC"),
+        arg("--as-of"),
+        arg("2026-12-02"),
+        &dir.path("records"),
+    ]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(text(&out.stdout).contains("/id"), "{}", text(&out.stdout));
+}

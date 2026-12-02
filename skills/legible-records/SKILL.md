@@ -65,6 +65,7 @@ legible filter run $S --base $B -f scope.json --zone America/Los_Angeles --as-of
 
 - Give the organization's `--zone`, and an `--as-of` day so the result can be run again.
 - `unknown` means the records don't say. Report unknown records as gaps. Don't count them as out.
+- To keep a run, such as a control's scope for a review, write it with `legible selection make … --pin -o scope.json` and pack the selection with the records. `legible selection rerun scope.json <records>` later shows what has changed since. Don't edit a selection by hand.
 
 ### Read what verify says
 
