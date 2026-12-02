@@ -19,16 +19,20 @@ pub use rules::{rule_kind, rule_member};
 
 pub const DRAFT: &str = "https://json-schema.org/draft/2020-12/schema";
 const PRIMITIVES: [&str; 6] = ["string", "integer", "number", "boolean", "object", "null"];
-const RESERVED: [&str; 9] = [
-    "string", "integer", "number", "boolean", "object", "null", "ref", "enum", "known",
+const RESERVED: [&str; 10] = [
+    "string", "integer", "number", "boolean", "object", "null", "ref", "enum", "known", "taxonomy",
 ];
-const DOC_KEYS: [&str; 9] = [
+/// The pattern of a taxonomy's keys: dotted paths (spec/schema-language.md
+/// § Type expressions).
+pub const TAXONOMY_KEY: &str = "^[a-z0-9_]+(\\.[a-z0-9_]+)*$";
+const DOC_KEYS: [&str; 10] = [
     "type",
     "version",
     "title",
     "description",
     "fields",
     "rules",
+    "filterable",
     "defs",
     "examples",
     "json",
@@ -324,6 +328,7 @@ impl<'a> Expander<'a> {
         }
         // Before the published type's own properties, which no rule names.
         self.rules(doc, &root, false, &mut node);
+        self.filterable(doc, &root, &mut node);
         if let Some((kind, version, id)) = published {
             node.insert("$id".to_owned(), json!(id));
             node.insert("type".to_owned(), json!("object"));
@@ -428,6 +433,55 @@ impl<'a> Expander<'a> {
         let base = self.options.base.as_deref().unwrap_or_default();
         let id = format!("{base}{kind}/v{version}.json");
         Some((kind, version, id))
+    }
+
+    /// Expands the document's `filterable` into `x-filterable`, checking
+    /// each path against the expanded `properties` (§ Filterable fields).
+    fn filterable(&mut self, doc: &Map<String, Value>, root: &Loc, node: &mut Map<String, Value>) {
+        let Some(list) = doc.get("filterable") else {
+            return;
+        };
+        let loc = root.key("filterable");
+        if !doc.contains_key("fields") {
+            self.problem(&loc, "filterable without fields");
+            return;
+        }
+        let Some(paths) = list
+            .as_array()
+            .filter(|paths| paths.iter().all(Value::is_string))
+        else {
+            self.problem(&loc, "filterable is a list of paths");
+            return;
+        };
+        let empty = Map::new();
+        let properties = node
+            .get("properties")
+            .and_then(Value::as_object)
+            .unwrap_or(&empty)
+            .clone();
+        let defs = self.defs.clone().into_owned();
+        let mut seen: Vec<&str> = Vec::new();
+        for (index, path) in paths.iter().enumerate() {
+            let text = path.as_str().expect("checked");
+            let message = match crate::schema_path::parse(text) {
+                None => Some("bad path".to_owned()),
+                Some(steps) => match crate::schema_path::resolve(&steps, &properties, &defs) {
+                    Err(crate::schema_path::Miss::NoField(name)) => {
+                        Some(format!("no field {name}"))
+                    }
+                    Err(crate::schema_path::Miss::NotList(name)) => {
+                        Some(format!("{name} isn't a list"))
+                    }
+                    Ok(_) if seen.contains(&text) => Some("listed twice".to_owned()),
+                    Ok(_) => None,
+                },
+            };
+            if let Some(message) = message {
+                self.problem(&loc.index(index), format!("{message} in `{text}`"));
+            }
+            seen.push(text);
+        }
+        node.insert("x-filterable".to_owned(), list.clone());
     }
 
     /// Merges a mapping's `json` into its node.
@@ -892,6 +946,7 @@ impl ExprParser<'_> {
                 }
                 Ok(plain(json!({"type": "string", "examples": values})))
             }
+            "taxonomy" => taxonomy(self.args()?).map(plain),
             "enum" => {
                 let values = split_list(self.args()?)
                     .into_iter()
@@ -933,6 +988,41 @@ impl ExprParser<'_> {
             format!("{}#/$defs/{name}", self.options.location_of(schema))
         }
     }
+}
+
+/// What `taxonomy(<id>@<version>, <list>)` expands to, from the text
+/// between its parentheses.
+fn taxonomy(inner: &str) -> Result<Value, String> {
+    let bad = || "taxonomy needs id@version, list".to_owned();
+    let (named, list) = inner.split_once(',').ok_or_else(bad)?;
+    let (id, version) = named.trim().split_once('@').ok_or_else(bad)?;
+    let list = list.trim();
+    let version_ok = version.starts_with(|ch: char| ('1'..='9').contains(&ch))
+        && version.bytes().all(|b| b.is_ascii_digit());
+    let list_ok = list.starts_with(|ch: char| ch.is_ascii_lowercase() || ch == '_')
+        && list
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+    if !is_type_identifier(id) || !version_ok || !list_ok {
+        return Err(bad());
+    }
+    let version: u64 = version.parse().map_err(|_| bad())?;
+    Ok(json!({
+        "type": "string",
+        "pattern": TAXONOMY_KEY,
+        "x-taxonomy": {"id": id, "version": version, "list": list},
+    }))
+}
+
+/// `taxonomy(…)` for a node that is exactly what it expands to.
+fn taxonomy_text(node: &Map<String, Value>) -> Option<String> {
+    let mark = node.get("x-taxonomy")?.as_object()?;
+    let id = mark.get("id")?.as_str()?;
+    let version = mark.get("version")?.as_u64()?;
+    let list = mark.get("list")?.as_str()?;
+    let text = format!("{id}@{version}, {list}");
+    let expanded = taxonomy(&text).ok()?;
+    (expanded.as_object() == Some(node)).then(|| format!("taxonomy({text})"))
 }
 
 fn plain(node: Value) -> Expr {
@@ -1172,8 +1262,18 @@ impl Text {
     }
 }
 
-const COVERED: [&str; 10] = [
-    "type", "format", "pattern", "minimum", "maximum", "$ref", "ref", "enum", "items", "anyOf",
+const COVERED: [&str; 11] = [
+    "type",
+    "format",
+    "pattern",
+    "minimum",
+    "maximum",
+    "$ref",
+    "ref",
+    "enum",
+    "items",
+    "anyOf",
+    "x-taxonomy",
 ];
 
 impl Generator<'_> {
@@ -1239,6 +1339,14 @@ impl Generator<'_> {
             for key in ["type", "properties", "required"] {
                 rest.remove(key);
             }
+            if let Some(Value::Array(paths)) = rest.get("x-filterable") {
+                if !paths.is_empty() && paths.iter().all(Value::is_string) {
+                    doc.insert(
+                        "filterable".to_owned(),
+                        rest.remove("x-filterable").expect("checked"),
+                    );
+                }
+            }
         }
         if let Some(Value::Object(defs)) = rest.get("$defs") {
             let generated: Option<Map<String, Value>> = defs
@@ -1261,10 +1369,20 @@ impl Generator<'_> {
         if !rest.is_empty() {
             doc.insert("json".to_owned(), Value::Object(rest));
         }
-        let mut expander = self.expander();
-        let expanded = normalize(&expander.document(&Value::Object(doc.clone())));
-        if expander.problems.is_empty() && expanded.as_object() == Some(body) {
+        if self.expands_back(&doc, body) {
             return doc;
+        }
+        // `filterable` that doesn't expand back goes under `json`.
+        if let Some(paths) = doc.remove("filterable") {
+            let json = doc
+                .entry("json")
+                .or_insert_with(|| Value::Object(Map::new()));
+            if let Value::Object(json) = json {
+                json.insert("x-filterable".to_owned(), paths);
+            }
+            if self.expands_back(&doc, body) {
+                return doc;
+            }
         }
         let mut rest = body.clone();
         if rest.get("$schema") == Some(&json!(DRAFT)) {
@@ -1275,6 +1393,12 @@ impl Generator<'_> {
         } else {
             Map::from_iter([("json".to_owned(), Value::Object(rest))])
         }
+    }
+
+    fn expands_back(&self, doc: &Map<String, Value>, body: &Map<String, Value>) -> bool {
+        let mut expander = self.expander();
+        let expanded = normalize(&expander.document(&Value::Object(doc.clone())));
+        expander.problems.is_empty() && expanded.as_object() == Some(body)
     }
 
     // The short-form `fields` for an object node, when its type, properties and required allow one.
@@ -1553,6 +1677,9 @@ impl Generator<'_> {
                 return None;
             }
             return atom(format!("enum({})", values.join(", ")));
+        }
+        if node.contains_key("x-taxonomy") {
+            return atom(taxonomy_text(node)?);
         }
         let kind = node.get("type")?.as_str()?;
         match kind {

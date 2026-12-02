@@ -1,6 +1,8 @@
 //! `legible`: the Legible Records command-line tool.
 
 mod feed_cmd;
+mod filter_cmd;
+mod selection_cmd;
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -23,7 +25,7 @@ use serde_json::Value;
     version,
     about = "Legible Records: legible, portable, pragmatic security records",
     long_about = "Expand and generate short-form schemas, lint published types, check \
-                  compatibility between versions, and validate records.\n\n\
+                  compatibility between versions, validate records, and check and run filters.\n\n\
                   Any other command runs legible-<command> from PATH with the rest of the \
                   arguments, so tools built on Legible Records answer to legible too: \
                   `legible app build` runs `legible-app build`.\n\n\
@@ -92,6 +94,12 @@ enum Command {
     /// keeping what the reader remembers.
     #[command(subcommand)]
     Feed(feed_cmd::FeedCommand),
+    /// Filters: check one against its type, or run one over records as of a day.
+    #[command(subcommand)]
+    Filter(filter_cmd::FilterCommand),
+    /// Selections: keep a filter's run as a record, or rerun one to see what changed.
+    #[command(subcommand)]
+    Selection(selection_cmd::SelectionCommand),
     /// Any other command: legible-<command> from PATH, as git runs git-<command>.
     #[command(external_subcommand)]
     External(Vec<OsString>),
@@ -391,6 +399,8 @@ fn run(command: Command) -> Result<(), Stop> {
     match command {
         Command::External(_) => unreachable!("handled in main"),
         Command::Feed(command) => feed_cmd::run(command),
+        Command::Filter(command) => filter_cmd::run(command),
+        Command::Selection(command) => selection_cmd::run(command),
         Command::Expand { file, schema } => {
             let body = load_schema(&file, &schema)?;
             println!("{}", pretty(&body));

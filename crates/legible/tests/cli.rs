@@ -2871,3 +2871,265 @@ fn bundle_verify_checks_intents() {
     );
     assert!(out.contains("body valid"), "{out}");
 }
+
+/// A system type with filterable fields, two records of it and a filter.
+fn filter_setup(dir: &Temp) {
+    let schema = serde_json::json!({
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://example.org/schemas/org.example.systems.system/v1.json",
+        "title": "system",
+        "type": "object",
+        "properties": {
+            "$type": {"const": "org.example.systems.system"},
+            "version": {"const": 1},
+            "id": {"type": "string"},
+            "status": {"type": "string", "examples": ["active", "retired"]},
+            "level": {"type": "string", "enum": ["public", "confidential"]},
+            "notes": {"type": "string"}
+        },
+        "required": ["$type", "version", "id"],
+        "x-filterable": ["status", "level"]
+    });
+    std::fs::write(dir.path("system.json"), schema.to_string()).unwrap();
+    std::fs::create_dir_all(dir.path("records")).unwrap();
+    for (id, status, level) in [
+        ("a", "active", Some("confidential")),
+        ("b", "active", None),
+        ("c", "retired", Some("public")),
+    ] {
+        let mut record = serde_json::json!({"$type": "org.example.systems.system", "version": 1, "id": id, "status": status});
+        if let Some(level) = level {
+            record["level"] = level.into();
+        }
+        std::fs::write(dir.path(&format!("records/{id}.json")), record.to_string()).unwrap();
+    }
+    let filter = serde_json::json!({"type": "org.example.systems.system", "where": ["status = active", "level = confidential"]});
+    std::fs::write(dir.path("filter.json"), filter.to_string()).unwrap();
+}
+
+#[test]
+fn filter_run_prints_each_record_with_its_deciding_condition() {
+    let dir = Temp::new("filter-run");
+    filter_setup(&dir);
+    let out = legible(&[
+        arg("filter"),
+        arg("run"),
+        arg("-f"),
+        &dir.path("filter.json"),
+        arg("--zone"),
+        arg("UTC"),
+        arg("--as-of"),
+        arg("2026-12-02"),
+        arg("-s"),
+        &dir.path("system.json"),
+        &dir.path("records"),
+    ]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    assert_eq!(
+        text(&out.stdout),
+        "in       system:a\n\
+         unknown  system:b  where[1]: level = confidential\n\
+         out      system:c  where[0]: status = active\n"
+    );
+    assert!(
+        text(&out.stderr).contains("3 records, as of 2026-12-02 in UTC: 1 in, 1 out, 1 unknown")
+    );
+
+    let out = legible(&[
+        arg("filter"),
+        arg("run"),
+        arg("-f"),
+        &dir.path("filter.json"),
+        arg("--zone"),
+        arg("UTC"),
+        arg("--as-of"),
+        arg("2026-12-02"),
+        arg("--json"),
+        &dir.path("records"),
+    ]);
+    let lines: Vec<serde_json::Value> = text(&out.stdout)
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(
+        lines[1],
+        serde_json::json!({"record": "system:b", "result": "unknown", "condition": 1})
+    );
+}
+
+#[test]
+fn filter_check_reports_problems_and_warnings() {
+    let dir = Temp::new("filter-check");
+    filter_setup(&dir);
+    let out = legible(&[
+        arg("filter"),
+        arg("check"),
+        arg("-s"),
+        &dir.path("system.json"),
+        arg("--type"),
+        arg("org.example.systems.system"),
+        arg("-w"),
+        arg("status = archived"),
+        arg("-w"),
+        arg("notes = x"),
+        arg("-w"),
+        arg("level = secret"),
+    ]);
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(
+        text(&out.stdout),
+        "filter: where[1] notes = x: notes isn't filterable\n\
+         filter: where[2] level = secret: secret can't be level\n\
+         filter: where[0] status = archived: warning: archived isn't a known status\n"
+    );
+    let out = legible(&[
+        arg("filter"),
+        arg("check"),
+        arg("--json"),
+        arg("-s"),
+        &dir.path("system.json"),
+        arg("--type"),
+        arg("org.example.systems.system"),
+        arg("-w"),
+        arg("status = archived"),
+        arg("-w"),
+        arg("notes = x"),
+    ]);
+    assert_eq!(out.status.code(), Some(1));
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(
+        report,
+        serde_json::json!({
+            "problems": [{"condition": 1, "message": "notes isn't filterable"}],
+            "warnings": [{"condition": 0, "message": "archived isn't a known status"}]
+        })
+    );
+    let ok = legible(&[
+        arg("filter"),
+        arg("check"),
+        arg("-s"),
+        &dir.path("system.json"),
+        arg("-f"),
+        &dir.path("filter.json"),
+    ]);
+    assert_eq!(ok.status.code(), Some(0), "{}", text(&ok.stdout));
+}
+
+#[test]
+fn filter_run_refuses_a_filter_with_problems_and_a_bad_zone() {
+    let dir = Temp::new("filter-refuse");
+    filter_setup(&dir);
+    let out = legible(&[
+        arg("filter"),
+        arg("run"),
+        arg("--type"),
+        arg("org.example.systems.system"),
+        arg("-w"),
+        arg("notes = x"),
+        arg("--zone"),
+        arg("UTC"),
+        arg("-s"),
+        &dir.path("system.json"),
+        &dir.path("records"),
+    ]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(text(&out.stdout).contains("notes isn't filterable"));
+    let out = legible(&[
+        arg("filter"),
+        arg("run"),
+        arg("-f"),
+        &dir.path("filter.json"),
+        arg("--zone"),
+        arg("Mars/Base"),
+        &dir.path("records"),
+    ]);
+    assert_eq!(out.status.code(), Some(2));
+}
+
+#[test]
+fn selection_make_then_rerun() {
+    let dir = Temp::new("selection");
+    filter_setup(&dir);
+    let out = legible(&[
+        arg("selection"),
+        arg("make"),
+        arg("-f"),
+        &dir.path("filter.json"),
+        arg("--id"),
+        arg("confidential"),
+        arg("--zone"),
+        arg("UTC"),
+        arg("--as-of"),
+        arg("2026-12-02"),
+        arg("--pin"),
+        arg("-o"),
+        &dir.path("selection.json"),
+        &dir.path("records"),
+    ]);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}{}",
+        text(&out.stdout),
+        text(&out.stderr)
+    );
+    let made: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(dir.path("selection.json")).unwrap()).unwrap();
+    assert_eq!(made["members"].as_array().unwrap().len(), 1);
+    assert_eq!(made["members"][0]["key"], "a");
+    assert!(made["members"][0]["sha256"].is_string());
+    assert_eq!(
+        made["unknown"],
+        serde_json::json!([{"key": "b", "condition": "level = confidential"}])
+    );
+    assert_eq!(
+        made["as_of"],
+        serde_json::json!({"day": "2026-12-02", "zone": "UTC"})
+    );
+    assert!(made["at"].is_string() && made.get("by").is_none());
+
+    let same = legible(&[
+        arg("selection"),
+        arg("rerun"),
+        &dir.path("selection.json"),
+        &dir.path("records"),
+    ]);
+    assert_eq!(same.status.code(), Some(0), "{}", text(&same.stdout));
+
+    let mut a: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(dir.path("records/a.json")).unwrap()).unwrap();
+    a["status"] = "retired".into();
+    std::fs::write(dir.path("records/a.json"), a.to_string()).unwrap();
+    let changed = legible(&[
+        arg("selection"),
+        arg("rerun"),
+        &dir.path("selection.json"),
+        &dir.path("records"),
+    ]);
+    assert_eq!(changed.status.code(), Some(1));
+    assert_eq!(
+        text(&changed.stdout),
+        "a: changed since it was selected\na: was in, is out\n"
+    );
+}
+
+#[test]
+fn selection_make_refuses_an_id_that_isnt_a_slug() {
+    let dir = Temp::new("selection-id");
+    filter_setup(&dir);
+    let out = legible(&[
+        arg("selection"),
+        arg("make"),
+        arg("-f"),
+        &dir.path("filter.json"),
+        arg("--id"),
+        arg("Not A Slug"),
+        arg("--zone"),
+        arg("UTC"),
+        arg("--as-of"),
+        arg("2026-12-02"),
+        &dir.path("records"),
+    ]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(text(&out.stdout).contains("/id"), "{}", text(&out.stdout));
+}

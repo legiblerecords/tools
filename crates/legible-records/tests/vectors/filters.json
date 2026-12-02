@@ -1,0 +1,4578 @@
+{
+ "description": "Filters (spec/filters.md). An evaluation case gives `filter`, `as_of` (`day` and `zone`) and `records` (from kind:key to record), and expects a result for every record of the filter's type, in key order: `record`, `result` (in, out or unknown) and, unless it is in, `condition`, the position in `where` of the condition that decided it. A checking case gives `filter`, `schemas` (expanded bodies) and optionally `taxonomies` (from id@version to the taxonomy), and expects `problems` and `warnings`, each with `condition` (a position in `where`, or null) and `message`. Every type, record and taxonomy here is invented.",
+ "cases": [
+  {
+   "name": "mfa-control-scope",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "status = active",
+     "production = true",
+     "exposure in (internet-facing, authenticated)",
+     "level in (confidential, restricted)"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:analytics-warehouse": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "analytics-warehouse",
+     "status": "active",
+     "production": true,
+     "exposure": "authenticated"
+    },
+    "system:billing-db-prod": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "billing-db-prod",
+     "status": "active",
+     "production": true,
+     "exposure": "internet-facing",
+     "level": "restricted",
+     "auth": {
+      "mfa": "required"
+     }
+    },
+    "system:build-runner": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "build-runner",
+     "status": "active",
+     "production": true,
+     "exposure": "internal",
+     "level": "confidential"
+    },
+    "system:hr-suite": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "hr-suite",
+     "status": "active",
+     "production": true,
+     "exposure": "authenticated",
+     "level": "confidential",
+     "auth": {
+      "mfa": "optional"
+     }
+    },
+    "system:legacy-ftp": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "legacy-ftp",
+     "status": "retired",
+     "production": true,
+     "exposure": "internet-facing",
+     "level": "confidential"
+    },
+    "system:marketing-site": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "marketing-site",
+     "status": "active",
+     "production": true,
+     "exposure": "internet-facing",
+     "level": "public"
+    },
+    "system:staging-api": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "staging-api",
+     "production": false,
+     "exposure": "authenticated"
+    },
+    "person:ana": {
+     "$type": "org.example.people.person",
+     "version": 1,
+     "id": "ana",
+     "name": "Ana Example",
+     "status": "active"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:analytics-warehouse",
+     "result": "unknown",
+     "condition": 3
+    },
+    {
+     "record": "system:billing-db-prod",
+     "result": "in"
+    },
+    {
+     "record": "system:build-runner",
+     "result": "out",
+     "condition": 2
+    },
+    {
+     "record": "system:hr-suite",
+     "result": "in"
+    },
+    {
+     "record": "system:legacy-ftp",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:marketing-site",
+     "result": "out",
+     "condition": 3
+    },
+    {
+     "record": "system:staging-api",
+     "result": "out",
+     "condition": 1
+    }
+   ]
+  },
+  {
+   "name": "no-conditions-picks-every-record",
+   "filter": {
+    "type": "org.example.systems.system"
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:one": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "one",
+     "status": "active"
+    },
+    "system:two": {
+     "$type": "org.example.systems.system",
+     "version": 2,
+     "id": "two",
+     "state": "active"
+    },
+    "account:three": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "three",
+     "kind": "service",
+     "status": "active"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:one",
+     "result": "in"
+    },
+    {
+     "record": "system:two",
+     "result": "in"
+    }
+   ]
+  },
+  {
+   "name": "given",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "note"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:a-missing": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "a-missing"
+    },
+    "system:b-null": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "b-null",
+     "note": null
+    },
+    "system:c-empty-string": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "c-empty-string",
+     "note": ""
+    },
+    "system:d-empty-list": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "d-empty-list",
+     "note": []
+    },
+    "system:e-empty-object": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "e-empty-object",
+     "note": {}
+    },
+    "system:f-false": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "f-false",
+     "note": false
+    },
+    "system:g-zero": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "g-zero",
+     "note": 0
+    },
+    "system:h-text": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "h-text",
+     "note": "x"
+    },
+    "system:i-list": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "i-list",
+     "note": [
+      "x"
+     ]
+    }
+   },
+   "expect": [
+    {
+     "record": "system:a-missing",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:b-null",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:c-empty-string",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:d-empty-list",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:e-empty-object",
+     "result": "in"
+    },
+    {
+     "record": "system:f-false",
+     "result": "in"
+    },
+    {
+     "record": "system:g-zero",
+     "result": "in"
+    },
+    {
+     "record": "system:h-text",
+     "result": "in"
+    },
+    {
+     "record": "system:i-list",
+     "result": "in"
+    }
+   ]
+  },
+  {
+   "name": "not-given",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "not note"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:missing": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "missing"
+    },
+    "system:text": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "text",
+     "note": "x"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:missing",
+     "result": "in"
+    },
+    {
+     "record": "system:text",
+     "result": "out",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "equals-compares-json-types",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "production = true"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:bool-false": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "bool-false",
+     "production": false
+    },
+    "system:bool-true": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "bool-true",
+     "production": true
+    },
+    "system:missing": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "missing"
+    },
+    "system:number-one": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "number-one",
+     "production": 1
+    },
+    "system:string-true": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "string-true",
+     "production": "true"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:bool-false",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:bool-true",
+     "result": "in"
+    },
+    {
+     "record": "system:missing",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "system:number-one",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:string-true",
+     "result": "out",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "equals-numbers-by-value",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "open_findings = 1"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:one": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "one",
+     "open_findings": 1
+    },
+    "system:one-point-zero": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "one-point-zero",
+     "open_findings": 1.0
+    },
+    "system:text": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "text",
+     "open_findings": "1"
+    },
+    "system:true": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "true",
+     "open_findings": true
+    },
+    "system:two": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "two",
+     "open_findings": 2
+    }
+   },
+   "expect": [
+    {
+     "record": "system:one",
+     "result": "in"
+    },
+    {
+     "record": "system:one-point-zero",
+     "result": "in"
+    },
+    {
+     "record": "system:text",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:true",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:two",
+     "result": "out",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "quoted-values",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "tier = \"true\"",
+     "label in (\"a, b\", \"x  y\")",
+     "team = platform  ops"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:q1": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "q1",
+     "tier": "true",
+     "label": "a, b",
+     "team": "platform ops"
+    },
+    "system:q2": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "q2",
+     "tier": true,
+     "label": "a, b",
+     "team": "platform ops"
+    },
+    "system:q3": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "q3",
+     "tier": "true",
+     "label": "x y",
+     "team": "platform ops"
+    },
+    "system:q4": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "q4",
+     "tier": "true",
+     "label": "x  y",
+     "team": "platform ops"
+    },
+    "system:q5": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "q5",
+     "tier": "true",
+     "label": "a, b",
+     "team": "platform  ops"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:q1",
+     "result": "in"
+    },
+    {
+     "record": "system:q2",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:q3",
+     "result": "out",
+     "condition": 1
+    },
+    {
+     "record": "system:q4",
+     "result": "in"
+    },
+    {
+     "record": "system:q5",
+     "result": "out",
+     "condition": 2
+    }
+   ]
+  },
+  {
+   "name": "spaces-between-tokens",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "status   =active",
+     "level in ( confidential ,restricted )"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:in": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "in",
+     "status": "active",
+     "level": "restricted"
+    },
+    "system:out": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "out",
+     "status": "active",
+     "level": "public"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:in",
+     "result": "in"
+    },
+    {
+     "record": "system:out",
+     "result": "out",
+     "condition": 1
+    }
+   ]
+  },
+  {
+   "name": "contains",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "tags contains pci"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:empty": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "empty",
+     "tags": []
+    },
+    "system:has": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "has",
+     "tags": [
+      "sox",
+      "pci"
+     ]
+    },
+    "system:lacks": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "lacks",
+     "tags": [
+      "sox"
+     ]
+    },
+    "system:missing": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "missing"
+    },
+    "system:not-a-list": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "not-a-list",
+     "tags": "pci"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:empty",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "system:has",
+     "result": "in"
+    },
+    {
+     "record": "system:lacks",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:missing",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "system:not-a-list",
+     "result": "unknown",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "contains-any",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "tags contains any (pci, hipaa)"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:hipaa": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "hipaa",
+     "tags": [
+      "hipaa"
+     ]
+    },
+    "system:neither": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "neither",
+     "tags": [
+      "sox"
+     ]
+    }
+   },
+   "expect": [
+    {
+     "record": "system:hipaa",
+     "result": "in"
+    },
+    {
+     "record": "system:neither",
+     "result": "out",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "contains-the-word-any",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "tags contains \"any\""
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:any": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "any",
+     "tags": [
+      "any"
+     ]
+    },
+    "system:pci": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "pci",
+     "tags": [
+      "pci"
+     ]
+    }
+   },
+   "expect": [
+    {
+     "record": "system:any",
+     "result": "in"
+    },
+    {
+     "record": "system:pci",
+     "result": "out",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "under-a-list-of-keys",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "data_categories under user.financial"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:u-below": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "u-below",
+     "data_categories": [
+      "user.contact.email",
+      "user.financial.credit_card"
+     ]
+    },
+    "system:u-missing": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "u-missing"
+    },
+    "system:u-mixed": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "u-mixed",
+     "data_categories": [
+      7,
+      "user.financial.bank_account"
+     ]
+    },
+    "system:u-number": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "u-number",
+     "data_categories": [
+      7
+     ]
+    },
+    "system:u-parent": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "u-parent",
+     "data_categories": [
+      "user"
+     ]
+    },
+    "system:u-same": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "u-same",
+     "data_categories": [
+      "user.financial"
+     ]
+    },
+    "system:u-sibling": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "u-sibling",
+     "data_categories": [
+      "user.financial_history"
+     ]
+    }
+   },
+   "expect": [
+    {
+     "record": "system:u-below",
+     "result": "in"
+    },
+    {
+     "record": "system:u-missing",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "system:u-mixed",
+     "result": "in"
+    },
+    {
+     "record": "system:u-number",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "system:u-parent",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:u-same",
+     "result": "in"
+    },
+    {
+     "record": "system:u-sibling",
+     "result": "out",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "under-one-key",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "category under user.financial"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:below": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "below",
+     "category": "user.financial.credit_card"
+    },
+    "system:other": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "other",
+     "category": "company"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:below",
+     "result": "in"
+    },
+    {
+     "record": "system:other",
+     "result": "out",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "not-keeps-unknown",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "not level = public"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:n-confidential": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "n-confidential",
+     "level": "confidential"
+    },
+    "system:n-missing": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "n-missing"
+    },
+    "system:n-public": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "n-public",
+     "level": "public"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:n-confidential",
+     "result": "in"
+    },
+    {
+     "record": "system:n-missing",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "system:n-public",
+     "result": "out",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "any-of-three-valued",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "any_of(exposure = internet-facing, level = restricted)"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:a-both-out": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "a-both-out",
+     "exposure": "internal",
+     "level": "public"
+    },
+    "system:a-in-and-unknown": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "a-in-and-unknown",
+     "exposure": "internet-facing"
+    },
+    "system:a-out-and-unknown": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "a-out-and-unknown",
+     "exposure": "internal"
+    },
+    "system:a-unknown": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "a-unknown"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:a-both-out",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:a-in-and-unknown",
+     "result": "in"
+    },
+    {
+     "record": "system:a-out-and-unknown",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "system:a-unknown",
+     "result": "unknown",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "not-any-of-given",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "not any_of(owner, maintainers)"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:neither": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "neither",
+     "maintainers": []
+    },
+    "system:owned": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "owned",
+     "owner": "person:ana"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:neither",
+     "result": "in"
+    },
+    {
+     "record": "system:owned",
+     "result": "out",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "given-is-never-unknown",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "level",
+     "level in (confidential, restricted)"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:no-level": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "no-level"
+    },
+    "system:restricted": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "restricted",
+     "level": "restricted"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:no-level",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:restricted",
+     "result": "in"
+    }
+   ]
+  },
+  {
+   "name": "paths-into-objects",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "auth.mfa = required"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:o-auth-null": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "o-auth-null",
+     "auth": null
+    },
+    "system:o-auth-text": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "o-auth-text",
+     "auth": "sso"
+    },
+    "system:o-empty": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "o-empty",
+     "auth": {}
+    },
+    "system:o-no-auth": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "o-no-auth"
+    },
+    "system:o-optional": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "o-optional",
+     "auth": {
+      "mfa": "optional"
+     }
+    },
+    "system:o-required": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "o-required",
+     "auth": {
+      "mfa": "required"
+     }
+    }
+   },
+   "expect": [
+    {
+     "record": "system:o-auth-null",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "system:o-auth-text",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "system:o-empty",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "system:o-no-auth",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "system:o-optional",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:o-required",
+     "result": "in"
+    }
+   ]
+  },
+  {
+   "name": "paths-through-lists",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "identifiers[].system = okta"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:l-empty": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "l-empty",
+     "identifiers": []
+    },
+    "system:l-github": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "l-github",
+     "identifiers": [
+      {
+       "system": "github",
+       "id": "acme/api"
+      }
+     ]
+    },
+    "system:l-missing": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "l-missing"
+    },
+    "system:l-okta": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "l-okta",
+     "identifiers": [
+      {
+       "system": "github",
+       "id": "acme/api"
+      },
+      {
+       "system": "okta",
+       "id": "0oa1"
+      }
+     ]
+    },
+    "system:l-partial": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "l-partial",
+     "identifiers": [
+      {
+       "id": "x"
+      },
+      {
+       "system": "github",
+       "id": "acme/api"
+      }
+     ]
+    },
+    "system:l-partial-okta": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "l-partial-okta",
+     "identifiers": [
+      {
+       "id": "x"
+      },
+      {
+       "system": "okta",
+       "id": "0oa1"
+      }
+     ]
+    }
+   },
+   "expect": [
+    {
+     "record": "system:l-empty",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "system:l-github",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:l-missing",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "system:l-okta",
+     "result": "in"
+    },
+    {
+     "record": "system:l-partial",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "system:l-partial-okta",
+     "result": "in"
+    }
+   ]
+  },
+  {
+   "name": "given-through-lists",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "identifiers[].id"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:empty": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "empty",
+     "identifiers": []
+    },
+    "system:no-id": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "no-id",
+     "identifiers": [
+      {
+       "system": "github"
+      }
+     ]
+    },
+    "system:one-id": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "one-id",
+     "identifiers": [
+      {
+       "system": "github"
+      },
+      {
+       "system": "github",
+       "id": "acme/api"
+      }
+     ]
+    }
+   },
+   "expect": [
+    {
+     "record": "system:empty",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:no-id",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:one-id",
+     "result": "in"
+    }
+   ]
+  },
+  {
+   "name": "days-before-today",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "started_on not_after today - 30 days"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:t-after": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "t-after",
+     "started_on": "2026-11-03"
+    },
+    "system:t-before": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "t-before",
+     "started_on": "2025-01-01"
+    },
+    "system:t-missing": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "t-missing"
+    },
+    "system:t-moment": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "t-moment",
+     "started_on": "2026-11-03T07:30:00Z"
+    },
+    "system:t-no-such-day": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "t-no-such-day",
+     "started_on": "2026-02-30"
+    },
+    "system:t-on": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "t-on",
+     "started_on": "2026-11-02"
+    },
+    "system:t-text": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "t-text",
+     "started_on": "soon"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:t-after",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:t-before",
+     "result": "in"
+    },
+    {
+     "record": "system:t-missing",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "system:t-moment",
+     "result": "in"
+    },
+    {
+     "record": "system:t-no-such-day",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "system:t-on",
+     "result": "in"
+    },
+    {
+     "record": "system:t-text",
+     "result": "unknown",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "moments-fall-on-the-organizations-day",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "last_seen_at before today"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:m-evening": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "m-evening",
+     "last_seen_at": "2026-12-02T05:00:00Z"
+    },
+    "system:m-morning": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "m-morning",
+     "last_seen_at": "2026-12-02T17:00:00Z"
+    },
+    "system:m-own-offset": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "m-own-offset",
+     "last_seen_at": "2026-12-02T01:00:00+09:00"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:m-evening",
+     "result": "in"
+    },
+    {
+     "record": "system:m-morning",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:m-own-offset",
+     "result": "in"
+    }
+   ]
+  },
+  {
+   "name": "another-zone",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "last_seen_at before today"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "Pacific/Auckland"
+   },
+   "records": {
+    "system:z-just-before": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "z-just-before",
+     "last_seen_at": "2026-12-01T10:59:59Z"
+    },
+    "system:z-midnight": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "z-midnight",
+     "last_seen_at": "2026-12-01T11:00:00Z"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:z-just-before",
+     "result": "in"
+    },
+    {
+     "record": "system:z-midnight",
+     "result": "out",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "calendar-months",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "started_on not_before today - 1 month"
+    ]
+   },
+   "as_of": {
+    "day": "2026-03-31",
+    "zone": "UTC"
+   },
+   "records": {
+    "system:feb-27": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "feb-27",
+     "started_on": "2026-02-27"
+    },
+    "system:feb-28": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "feb-28",
+     "started_on": "2026-02-28"
+    },
+    "system:mar-31": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "mar-31",
+     "started_on": "2026-03-31"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:feb-27",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:feb-28",
+     "result": "in"
+    },
+    {
+     "record": "system:mar-31",
+     "result": "in"
+    }
+   ]
+  },
+  {
+   "name": "calendar-years",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "started_on before today - 1 year"
+    ]
+   },
+   "as_of": {
+    "day": "2028-02-29",
+    "zone": "UTC"
+   },
+   "records": {
+    "system:feb-27": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "feb-27",
+     "started_on": "2027-02-27"
+    },
+    "system:feb-28": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "feb-28",
+     "started_on": "2027-02-28"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:feb-27",
+     "result": "in"
+    },
+    {
+     "record": "system:feb-28",
+     "result": "out",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "weeks-ahead",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "started_on after today + 2 weeks"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "UTC"
+   },
+   "records": {
+    "system:dec-16": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "dec-16",
+     "started_on": "2026-12-16"
+    },
+    "system:dec-17": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "dec-17",
+     "started_on": "2026-12-17"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:dec-16",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:dec-17",
+     "result": "in"
+    }
+   ]
+  },
+  {
+   "name": "literals",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "started_on before 2026-01-01",
+     "open_findings not_before 2",
+     "last_seen_at after \"2026-12-01T00:00:00-08:00\""
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:x-all": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "x-all",
+     "started_on": "2025-06-01",
+     "open_findings": 3,
+     "last_seen_at": "2026-12-01T08:00:01Z"
+    },
+    "system:x-at-the-moment": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "x-at-the-moment",
+     "started_on": "2025-06-01",
+     "open_findings": 3,
+     "last_seen_at": "2026-12-01T08:00:00Z"
+    },
+    "system:x-day-for-a-moment": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "x-day-for-a-moment",
+     "started_on": "2025-06-01",
+     "open_findings": 2,
+     "last_seen_at": "2026-12-02"
+    },
+    "system:x-few": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "x-few",
+     "started_on": "2025-06-01",
+     "open_findings": 1.5,
+     "last_seen_at": "2026-12-01T09:00:00Z"
+    },
+    "system:x-late": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "x-late",
+     "started_on": "2026-01-01",
+     "open_findings": 3,
+     "last_seen_at": "2026-12-01T09:00:00Z"
+    },
+    "system:x-number-as-text": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "x-number-as-text",
+     "started_on": "2025-06-01",
+     "open_findings": "3",
+     "last_seen_at": "2026-12-01T09:00:00Z"
+    },
+    "system:x-number-for-a-day": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "x-number-for-a-day",
+     "started_on": 20250601,
+     "open_findings": 3,
+     "last_seen_at": "2026-12-01T09:00:00Z"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:x-all",
+     "result": "in"
+    },
+    {
+     "record": "system:x-at-the-moment",
+     "result": "out",
+     "condition": 2
+    },
+    {
+     "record": "system:x-day-for-a-moment",
+     "result": "in"
+    },
+    {
+     "record": "system:x-few",
+     "result": "out",
+     "condition": 1
+    },
+    {
+     "record": "system:x-late",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:x-number-as-text",
+     "result": "unknown",
+     "condition": 1
+    },
+    {
+     "record": "system:x-number-for-a-day",
+     "result": "unknown",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "two-fields-in-days",
+   "filter": {
+    "type": "org.example.findings.finding",
+    "where": [
+     "closed_at before opened_at + 30 days"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "finding:f-day-closed": {
+     "$type": "org.example.findings.finding",
+     "version": 1,
+     "id": "f-day-closed",
+     "opened_at": "2026-11-01T18:00:00Z",
+     "closed_at": "2026-11-15"
+    },
+    "finding:f-in-time": {
+     "$type": "org.example.findings.finding",
+     "version": 1,
+     "id": "f-in-time",
+     "opened_at": "2026-11-01T18:00:00Z",
+     "closed_at": "2026-11-30T23:00:00Z"
+    },
+    "finding:f-no-opened": {
+     "$type": "org.example.findings.finding",
+     "version": 1,
+     "id": "f-no-opened",
+     "closed_at": "2026-11-30T23:00:00Z"
+    },
+    "finding:f-on-the-day": {
+     "$type": "org.example.findings.finding",
+     "version": 1,
+     "id": "f-on-the-day",
+     "opened_at": "2026-11-01T18:00:00Z",
+     "closed_at": "2026-12-01T09:00:00Z"
+    },
+    "finding:f-open": {
+     "$type": "org.example.findings.finding",
+     "version": 1,
+     "id": "f-open",
+     "opened_at": "2026-11-01T18:00:00Z"
+    }
+   },
+   "expect": [
+    {
+     "record": "finding:f-day-closed",
+     "result": "in"
+    },
+    {
+     "record": "finding:f-in-time",
+     "result": "in"
+    },
+    {
+     "record": "finding:f-no-opened",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "finding:f-on-the-day",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "finding:f-open",
+     "result": "unknown",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "two-fields-in-hours",
+   "filter": {
+    "type": "org.example.findings.finding",
+    "where": [
+     "closed_at before opened_at + 4 hours"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "finding:h-day": {
+     "$type": "org.example.findings.finding",
+     "version": 1,
+     "id": "h-day",
+     "opened_at": "2026-11-01T18:00:00Z",
+     "closed_at": "2026-11-01"
+    },
+    "finding:h-fast": {
+     "$type": "org.example.findings.finding",
+     "version": 1,
+     "id": "h-fast",
+     "opened_at": "2026-11-01T18:00:00Z",
+     "closed_at": "2026-11-01T21:59:59Z"
+    },
+    "finding:h-slow": {
+     "$type": "org.example.findings.finding",
+     "version": 1,
+     "id": "h-slow",
+     "opened_at": "2026-11-01T18:00:00Z",
+     "closed_at": "2026-11-01T22:00:00Z"
+    }
+   },
+   "expect": [
+    {
+     "record": "finding:h-day",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "finding:h-fast",
+     "result": "in"
+    },
+    {
+     "record": "finding:h-slow",
+     "result": "out",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "two-moments-without-an-offset",
+   "filter": {
+    "type": "org.example.findings.finding",
+    "where": [
+     "closed_at not_after due_at"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "finding:same-instant": {
+     "$type": "org.example.findings.finding",
+     "version": 1,
+     "id": "same-instant",
+     "closed_at": "2026-11-02T01:00:00+01:00",
+     "due_at": "2026-11-02T00:00:00Z"
+    },
+    "finding:later-the-same-day": {
+     "$type": "org.example.findings.finding",
+     "version": 1,
+     "id": "later-the-same-day",
+     "closed_at": "2026-11-02T00:00:01Z",
+     "due_at": "2026-11-02T00:00:00Z"
+    }
+   },
+   "expect": [
+    {
+     "record": "finding:later-the-same-day",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "finding:same-instant",
+     "result": "in"
+    }
+   ]
+  },
+  {
+   "name": "two-numbers",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "open_findings before limit"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:fewer": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "fewer",
+     "open_findings": 1,
+     "limit": 3
+    },
+    "system:same": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "same",
+     "open_findings": 3,
+     "limit": 3
+    }
+   },
+   "expect": [
+    {
+     "record": "system:fewer",
+     "result": "in"
+    },
+    {
+     "record": "system:same",
+     "result": "out",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "offsets-on-numbers-are-unknown",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "open_findings before limit + 1 day"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:numbers": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "numbers",
+     "open_findings": 1,
+     "limit": 3
+    }
+   },
+   "expect": [
+    {
+     "record": "system:numbers",
+     "result": "unknown",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "accounts-of-people-who-left",
+   "filter": {
+    "type": "org.example.access.account",
+    "where": [
+     "kind = person",
+     "person -> (status = terminated, end_date before today - 1 day)"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "account:aws-deploy-bot": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "aws-deploy-bot",
+     "kind": "service",
+     "status": "active"
+    },
+    "account:github-4183920": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "github-4183920",
+     "kind": "person",
+     "status": "active",
+     "person": "person:ana"
+    },
+    "account:jira-bo": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "jira-bo",
+     "kind": "person",
+     "status": "active",
+     "person": "person:bo"
+    },
+    "account:mail-ed": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "mail-ed",
+     "kind": "person",
+     "status": "active",
+     "person": "person:ed#profile"
+    },
+    "account:okta-00u1a2b": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "okta-00u1a2b",
+     "kind": "person",
+     "status": "suspended",
+     "person": "person:ana"
+    },
+    "account:slack-u07xk": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "slack-u07xk",
+     "kind": "person",
+     "status": "active",
+     "person_match": {
+      "emails": [
+       "someone@example.com"
+      ]
+     }
+    },
+    "account:sso-fay": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "sso-fay",
+     "kind": "person",
+     "status": "active",
+     "person": "person:fay"
+    },
+    "account:vpn-dee": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "vpn-dee",
+     "kind": "person",
+     "status": "active",
+     "person": "person:dee"
+    },
+    "account:wiki-cy": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "wiki-cy",
+     "kind": "person",
+     "status": "active",
+     "person": "person:cy"
+    },
+    "person:ana": {
+     "$type": "org.example.people.person",
+     "version": 1,
+     "id": "ana",
+     "name": "Ana Example",
+     "status": "terminated",
+     "end_date": "2026-11-20"
+    },
+    "person:bo": {
+     "$type": "org.example.people.person",
+     "version": 1,
+     "id": "bo",
+     "name": "Bo Example",
+     "status": "active"
+    },
+    "person:cy": {
+     "$type": "org.example.people.person",
+     "version": 1,
+     "id": "cy",
+     "name": "Cy Example",
+     "status": "terminated",
+     "end_date": "2026-12-01"
+    },
+    "person:ed": {
+     "$type": "org.example.people.person",
+     "version": 1,
+     "id": "ed",
+     "name": "Ed Example",
+     "status": "terminated",
+     "end_date": "2026-10-01"
+    },
+    "person:fay": {
+     "$type": "org.example.people.person",
+     "version": 1,
+     "id": "fay",
+     "name": "Fay Example",
+     "status": "terminated"
+    }
+   },
+   "expect": [
+    {
+     "record": "account:aws-deploy-bot",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "account:github-4183920",
+     "result": "in"
+    },
+    {
+     "record": "account:jira-bo",
+     "result": "out",
+     "condition": 1
+    },
+    {
+     "record": "account:mail-ed",
+     "result": "unknown",
+     "condition": 1
+    },
+    {
+     "record": "account:okta-00u1a2b",
+     "result": "in"
+    },
+    {
+     "record": "account:slack-u07xk",
+     "result": "unknown",
+     "condition": 1
+    },
+    {
+     "record": "account:sso-fay",
+     "result": "unknown",
+     "condition": 1
+    },
+    {
+     "record": "account:vpn-dee",
+     "result": "unknown",
+     "condition": 1
+    },
+    {
+     "record": "account:wiki-cy",
+     "result": "out",
+     "condition": 1
+    }
+   ]
+  },
+  {
+   "name": "a-list-of-references",
+   "filter": {
+    "type": "org.example.access.account",
+    "where": [
+     "approvers[] -> (status = active)"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "account:r-empty": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "r-empty",
+     "kind": "person",
+     "status": "active",
+     "approvers": []
+    },
+    "account:r-none-active": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "r-none-active",
+     "kind": "person",
+     "status": "active",
+     "approvers": [
+      "person:ana"
+     ]
+    },
+    "account:r-one-active": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "r-one-active",
+     "kind": "person",
+     "status": "active",
+     "approvers": [
+      "person:ana",
+      "person:bo"
+     ]
+    },
+    "account:r-unresolved": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "r-unresolved",
+     "kind": "person",
+     "status": "active",
+     "approvers": [
+      "person:ana",
+      "person:zed"
+     ]
+    },
+    "person:ana": {
+     "$type": "org.example.people.person",
+     "version": 1,
+     "id": "ana",
+     "name": "Ana Example",
+     "status": "terminated",
+     "end_date": "2026-11-20"
+    },
+    "person:bo": {
+     "$type": "org.example.people.person",
+     "version": 1,
+     "id": "bo",
+     "name": "Bo Example",
+     "status": "active"
+    },
+    "person:cy": {
+     "$type": "org.example.people.person",
+     "version": 1,
+     "id": "cy",
+     "name": "Cy Example",
+     "status": "terminated",
+     "end_date": "2026-12-01"
+    },
+    "person:ed": {
+     "$type": "org.example.people.person",
+     "version": 1,
+     "id": "ed",
+     "name": "Ed Example",
+     "status": "terminated",
+     "end_date": "2026-10-01"
+    },
+    "person:fay": {
+     "$type": "org.example.people.person",
+     "version": 1,
+     "id": "fay",
+     "name": "Fay Example",
+     "status": "terminated"
+    }
+   },
+   "expect": [
+    {
+     "record": "account:r-empty",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "account:r-none-active",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "account:r-one-active",
+     "result": "in"
+    },
+    {
+     "record": "account:r-unresolved",
+     "result": "unknown",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "a-field-through-a-reference",
+   "filter": {
+    "type": "org.example.access.account",
+    "where": [
+     "disabled_at not_after person -> end_date + 1 day"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "account:d-in-time": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "d-in-time",
+     "kind": "person",
+     "status": "suspended",
+     "person": "person:ana",
+     "disabled_at": "2026-11-22T07:00:00Z"
+    },
+    "account:d-late": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "d-late",
+     "kind": "person",
+     "status": "suspended",
+     "person": "person:ana",
+     "disabled_at": "2026-11-22T09:00:00Z"
+    },
+    "account:d-no-end": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "d-no-end",
+     "kind": "person",
+     "status": "suspended",
+     "person": "person:fay",
+     "disabled_at": "2026-11-22T09:00:00Z"
+    },
+    "account:d-no-person": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "d-no-person",
+     "kind": "person",
+     "status": "suspended",
+     "disabled_at": "2026-11-22T09:00:00Z"
+    },
+    "account:d-not-disabled": {
+     "$type": "org.example.access.account",
+     "version": 1,
+     "id": "d-not-disabled",
+     "kind": "person",
+     "status": "active",
+     "person": "person:ana"
+    },
+    "person:ana": {
+     "$type": "org.example.people.person",
+     "version": 1,
+     "id": "ana",
+     "name": "Ana Example",
+     "status": "terminated",
+     "end_date": "2026-11-20"
+    },
+    "person:bo": {
+     "$type": "org.example.people.person",
+     "version": 1,
+     "id": "bo",
+     "name": "Bo Example",
+     "status": "active"
+    },
+    "person:cy": {
+     "$type": "org.example.people.person",
+     "version": 1,
+     "id": "cy",
+     "name": "Cy Example",
+     "status": "terminated",
+     "end_date": "2026-12-01"
+    },
+    "person:ed": {
+     "$type": "org.example.people.person",
+     "version": 1,
+     "id": "ed",
+     "name": "Ed Example",
+     "status": "terminated",
+     "end_date": "2026-10-01"
+    },
+    "person:fay": {
+     "$type": "org.example.people.person",
+     "version": 1,
+     "id": "fay",
+     "name": "Fay Example",
+     "status": "terminated"
+    }
+   },
+   "expect": [
+    {
+     "record": "account:d-in-time",
+     "result": "in"
+    },
+    {
+     "record": "account:d-late",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "account:d-no-end",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "account:d-no-person",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "account:d-not-disabled",
+     "result": "unknown",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "records-of-another-version",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "status = active"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:v1-active": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "v1-active",
+     "status": "active"
+    },
+    "system:v2-renamed": {
+     "$type": "org.example.systems.system",
+     "version": 2,
+     "id": "v2-renamed",
+     "state": "active"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:v1-active",
+     "result": "in"
+    },
+    {
+     "record": "system:v2-renamed",
+     "result": "unknown",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "check-mfa-control-scope",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "status = active",
+     "production = true",
+     "exposure in (internet-facing, authenticated)",
+     "level in (confidential, restricted)",
+     "auth.mfa = required"
+    ]
+   },
+   "schemas": [
+    {
+     "$id": "https://example.org/schemas/org.example.systems.system/v1.json",
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "$type": {
+       "const": "org.example.systems.system"
+      },
+      "auth": {
+       "properties": {
+        "mfa": {
+         "examples": [
+          "required",
+          "optional",
+          "none"
+         ],
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "category": {
+       "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+       "type": "string"
+      },
+      "contact_email": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/email",
+       "x-data": [
+        "user.contact.email.work"
+       ]
+      },
+      "contacts": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": [
+         "person",
+         "team"
+        ]
+       },
+       "type": "array"
+      },
+      "data_categories": {
+       "items": {
+        "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+        "type": "string",
+        "x-taxonomy": {
+         "id": "org.example.data",
+         "list": "categories",
+         "version": 1
+        }
+       },
+       "type": "array"
+      },
+      "exposure": {
+       "enum": [
+        "internet-facing",
+        "authenticated",
+        "internal"
+       ],
+       "type": "string"
+      },
+      "id": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/slug"
+      },
+      "identifiers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/identifier"
+       },
+       "type": "array"
+      },
+      "last_seen_at": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/datetime"
+      },
+      "level": {
+       "examples": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+       ],
+       "type": "string"
+      },
+      "maintainers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": "person"
+       },
+       "type": "array"
+      },
+      "name": {
+       "type": "string"
+      },
+      "notes": {
+       "description": "In Markdown.",
+       "type": "string"
+      },
+      "open_findings": {
+       "minimum": 0,
+       "type": "integer"
+      },
+      "owner": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+       "ref": "person"
+      },
+      "production": {
+       "type": "boolean"
+      },
+      "started_on": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date"
+      },
+      "status": {
+       "examples": [
+        "active",
+        "retired"
+       ],
+       "type": "string"
+      },
+      "tags": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "version": {
+       "const": 1
+      }
+     },
+     "required": [
+      "$type",
+      "version",
+      "id",
+      "name",
+      "status"
+     ],
+     "title": "system",
+     "type": "object",
+     "x-filterable": [
+      "status",
+      "production",
+      "exposure",
+      "level",
+      "auth.mfa",
+      "data_categories",
+      "category",
+      "tags",
+      "started_on",
+      "last_seen_at",
+      "open_findings",
+      "identifiers[].system"
+     ]
+    }
+   ],
+   "expect": {
+    "problems": [],
+    "warnings": []
+   }
+  },
+  {
+   "name": "check-no-type",
+   "filter": {
+    "type": "org.example.nothing",
+    "where": [
+     "status = active"
+    ]
+   },
+   "schemas": [
+    {
+     "$id": "https://example.org/schemas/org.example.systems.system/v1.json",
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "$type": {
+       "const": "org.example.systems.system"
+      },
+      "auth": {
+       "properties": {
+        "mfa": {
+         "examples": [
+          "required",
+          "optional",
+          "none"
+         ],
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "category": {
+       "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+       "type": "string"
+      },
+      "contact_email": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/email",
+       "x-data": [
+        "user.contact.email.work"
+       ]
+      },
+      "contacts": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": [
+         "person",
+         "team"
+        ]
+       },
+       "type": "array"
+      },
+      "data_categories": {
+       "items": {
+        "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+        "type": "string",
+        "x-taxonomy": {
+         "id": "org.example.data",
+         "list": "categories",
+         "version": 1
+        }
+       },
+       "type": "array"
+      },
+      "exposure": {
+       "enum": [
+        "internet-facing",
+        "authenticated",
+        "internal"
+       ],
+       "type": "string"
+      },
+      "id": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/slug"
+      },
+      "identifiers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/identifier"
+       },
+       "type": "array"
+      },
+      "last_seen_at": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/datetime"
+      },
+      "level": {
+       "examples": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+       ],
+       "type": "string"
+      },
+      "maintainers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": "person"
+       },
+       "type": "array"
+      },
+      "name": {
+       "type": "string"
+      },
+      "notes": {
+       "description": "In Markdown.",
+       "type": "string"
+      },
+      "open_findings": {
+       "minimum": 0,
+       "type": "integer"
+      },
+      "owner": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+       "ref": "person"
+      },
+      "production": {
+       "type": "boolean"
+      },
+      "started_on": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date"
+      },
+      "status": {
+       "examples": [
+        "active",
+        "retired"
+       ],
+       "type": "string"
+      },
+      "tags": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "version": {
+       "const": 1
+      }
+     },
+     "required": [
+      "$type",
+      "version",
+      "id",
+      "name",
+      "status"
+     ],
+     "title": "system",
+     "type": "object",
+     "x-filterable": [
+      "status",
+      "production",
+      "exposure",
+      "level",
+      "auth.mfa",
+      "data_categories",
+      "category",
+      "tags",
+      "started_on",
+      "last_seen_at",
+      "open_findings",
+      "identifiers[].system"
+     ]
+    }
+   ],
+   "expect": {
+    "problems": [
+     {
+      "condition": null,
+      "message": "no type org.example.nothing"
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "name": "check-bad-conditions",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "status =",
+     "level in (confidential, restricted",
+     "status = 'active'",
+     "started_on before today - 30 fortnights",
+     "status = null",
+     "owner -> (status = active, team -> (status = active))",
+     "started_on before today - 10000 days",
+     "status in(active)",
+     "any_of (status = active)",
+     "started_on before 2026-02-30",
+     "started_on before \"7\"",
+     "maintainers[] -> (status = active) -> (status = active)"
+    ]
+   },
+   "schemas": [
+    {
+     "$id": "https://example.org/schemas/org.example.systems.system/v1.json",
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "$type": {
+       "const": "org.example.systems.system"
+      },
+      "auth": {
+       "properties": {
+        "mfa": {
+         "examples": [
+          "required",
+          "optional",
+          "none"
+         ],
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "category": {
+       "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+       "type": "string"
+      },
+      "contact_email": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/email",
+       "x-data": [
+        "user.contact.email.work"
+       ]
+      },
+      "contacts": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": [
+         "person",
+         "team"
+        ]
+       },
+       "type": "array"
+      },
+      "data_categories": {
+       "items": {
+        "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+        "type": "string",
+        "x-taxonomy": {
+         "id": "org.example.data",
+         "list": "categories",
+         "version": 1
+        }
+       },
+       "type": "array"
+      },
+      "exposure": {
+       "enum": [
+        "internet-facing",
+        "authenticated",
+        "internal"
+       ],
+       "type": "string"
+      },
+      "id": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/slug"
+      },
+      "identifiers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/identifier"
+       },
+       "type": "array"
+      },
+      "last_seen_at": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/datetime"
+      },
+      "level": {
+       "examples": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+       ],
+       "type": "string"
+      },
+      "maintainers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": "person"
+       },
+       "type": "array"
+      },
+      "name": {
+       "type": "string"
+      },
+      "notes": {
+       "description": "In Markdown.",
+       "type": "string"
+      },
+      "open_findings": {
+       "minimum": 0,
+       "type": "integer"
+      },
+      "owner": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+       "ref": "person"
+      },
+      "production": {
+       "type": "boolean"
+      },
+      "started_on": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date"
+      },
+      "status": {
+       "examples": [
+        "active",
+        "retired"
+       ],
+       "type": "string"
+      },
+      "tags": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "version": {
+       "const": 1
+      }
+     },
+     "required": [
+      "$type",
+      "version",
+      "id",
+      "name",
+      "status"
+     ],
+     "title": "system",
+     "type": "object",
+     "x-filterable": [
+      "status",
+      "production",
+      "exposure",
+      "level",
+      "auth.mfa",
+      "data_categories",
+      "category",
+      "tags",
+      "started_on",
+      "last_seen_at",
+      "open_findings",
+      "identifiers[].system"
+     ]
+    },
+    {
+     "$id": "https://example.org/schemas/org.example.people.person/v1.json",
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "$type": {
+       "const": "org.example.people.person"
+      },
+      "email": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/email",
+       "x-data": [
+        "user.contact.email.work"
+       ]
+      },
+      "end_date": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date",
+       "x-data": [
+        "user.workplace"
+       ]
+      },
+      "id": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/slug"
+      },
+      "name": {
+       "type": "string",
+       "x-data": [
+        "user.name"
+       ]
+      },
+      "start_date": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date",
+       "x-data": [
+        "user.workplace"
+       ]
+      },
+      "status": {
+       "examples": [
+        "active",
+        "terminated"
+       ],
+       "type": "string"
+      },
+      "team": {
+       "type": "string"
+      },
+      "version": {
+       "const": 1
+      }
+     },
+     "required": [
+      "$type",
+      "version",
+      "id",
+      "name",
+      "status"
+     ],
+     "title": "person",
+     "type": "object",
+     "x-filterable": [
+      "status",
+      "team",
+      "start_date",
+      "end_date"
+     ]
+    }
+   ],
+   "expect": {
+    "problems": [
+     {
+      "condition": 0,
+      "message": "bad condition"
+     },
+     {
+      "condition": 1,
+      "message": "bad condition"
+     },
+     {
+      "condition": 2,
+      "message": "bad condition"
+     },
+     {
+      "condition": 3,
+      "message": "bad condition"
+     },
+     {
+      "condition": 4,
+      "message": "bad condition"
+     },
+     {
+      "condition": 5,
+      "message": "bad condition"
+     },
+     {
+      "condition": 6,
+      "message": "bad condition"
+     },
+     {
+      "condition": 7,
+      "message": "bad condition"
+     },
+     {
+      "condition": 8,
+      "message": "bad condition"
+     },
+     {
+      "condition": 9,
+      "message": "bad condition"
+     },
+     {
+      "condition": 10,
+      "message": "bad condition"
+     },
+     {
+      "condition": 11,
+      "message": "bad condition"
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "name": "check-fields",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "statsu = active",
+     "auth.mfaa = required",
+     "notes[] = x",
+     "identifiers[].kind = github",
+     "auth.mfa = required",
+     "notes",
+     "contact_email"
+    ]
+   },
+   "schemas": [
+    {
+     "$id": "https://example.org/schemas/org.example.systems.system/v1.json",
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "$type": {
+       "const": "org.example.systems.system"
+      },
+      "auth": {
+       "properties": {
+        "mfa": {
+         "examples": [
+          "required",
+          "optional",
+          "none"
+         ],
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "category": {
+       "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+       "type": "string"
+      },
+      "contact_email": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/email",
+       "x-data": [
+        "user.contact.email.work"
+       ]
+      },
+      "contacts": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": [
+         "person",
+         "team"
+        ]
+       },
+       "type": "array"
+      },
+      "data_categories": {
+       "items": {
+        "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+        "type": "string",
+        "x-taxonomy": {
+         "id": "org.example.data",
+         "list": "categories",
+         "version": 1
+        }
+       },
+       "type": "array"
+      },
+      "exposure": {
+       "enum": [
+        "internet-facing",
+        "authenticated",
+        "internal"
+       ],
+       "type": "string"
+      },
+      "id": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/slug"
+      },
+      "identifiers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/identifier"
+       },
+       "type": "array"
+      },
+      "last_seen_at": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/datetime"
+      },
+      "level": {
+       "examples": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+       ],
+       "type": "string"
+      },
+      "maintainers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": "person"
+       },
+       "type": "array"
+      },
+      "name": {
+       "type": "string"
+      },
+      "notes": {
+       "description": "In Markdown.",
+       "type": "string"
+      },
+      "open_findings": {
+       "minimum": 0,
+       "type": "integer"
+      },
+      "owner": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+       "ref": "person"
+      },
+      "production": {
+       "type": "boolean"
+      },
+      "started_on": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date"
+      },
+      "status": {
+       "examples": [
+        "active",
+        "retired"
+       ],
+       "type": "string"
+      },
+      "tags": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "version": {
+       "const": 1
+      }
+     },
+     "required": [
+      "$type",
+      "version",
+      "id",
+      "name",
+      "status"
+     ],
+     "title": "system",
+     "type": "object",
+     "x-filterable": [
+      "status",
+      "production",
+      "exposure",
+      "level",
+      "auth.mfa",
+      "data_categories",
+      "category",
+      "tags",
+      "started_on",
+      "last_seen_at",
+      "open_findings",
+      "identifiers[].system"
+     ]
+    }
+   ],
+   "expect": {
+    "problems": [
+     {
+      "condition": 0,
+      "message": "no field statsu"
+     },
+     {
+      "condition": 1,
+      "message": "no field mfaa"
+     },
+     {
+      "condition": 2,
+      "message": "notes isn't a list"
+     },
+     {
+      "condition": 3,
+      "message": "no field kind"
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "name": "check-filterable",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "notes = draft",
+     "contact_email = \"ana@example.com\"",
+     "owner -> (name = Ana)",
+     "owner -> (status = active)",
+     "identifiers[].system = okta",
+     "identifiers[].id = acme/api",
+     "started_on before owner -> start_date"
+    ]
+   },
+   "schemas": [
+    {
+     "$id": "https://example.org/schemas/org.example.systems.system/v1.json",
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "$type": {
+       "const": "org.example.systems.system"
+      },
+      "auth": {
+       "properties": {
+        "mfa": {
+         "examples": [
+          "required",
+          "optional",
+          "none"
+         ],
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "category": {
+       "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+       "type": "string"
+      },
+      "contact_email": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/email",
+       "x-data": [
+        "user.contact.email.work"
+       ]
+      },
+      "contacts": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": [
+         "person",
+         "team"
+        ]
+       },
+       "type": "array"
+      },
+      "data_categories": {
+       "items": {
+        "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+        "type": "string",
+        "x-taxonomy": {
+         "id": "org.example.data",
+         "list": "categories",
+         "version": 1
+        }
+       },
+       "type": "array"
+      },
+      "exposure": {
+       "enum": [
+        "internet-facing",
+        "authenticated",
+        "internal"
+       ],
+       "type": "string"
+      },
+      "id": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/slug"
+      },
+      "identifiers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/identifier"
+       },
+       "type": "array"
+      },
+      "last_seen_at": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/datetime"
+      },
+      "level": {
+       "examples": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+       ],
+       "type": "string"
+      },
+      "maintainers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": "person"
+       },
+       "type": "array"
+      },
+      "name": {
+       "type": "string"
+      },
+      "notes": {
+       "description": "In Markdown.",
+       "type": "string"
+      },
+      "open_findings": {
+       "minimum": 0,
+       "type": "integer"
+      },
+      "owner": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+       "ref": "person"
+      },
+      "production": {
+       "type": "boolean"
+      },
+      "started_on": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date"
+      },
+      "status": {
+       "examples": [
+        "active",
+        "retired"
+       ],
+       "type": "string"
+      },
+      "tags": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "version": {
+       "const": 1
+      }
+     },
+     "required": [
+      "$type",
+      "version",
+      "id",
+      "name",
+      "status"
+     ],
+     "title": "system",
+     "type": "object",
+     "x-filterable": [
+      "status",
+      "production",
+      "exposure",
+      "level",
+      "auth.mfa",
+      "data_categories",
+      "category",
+      "tags",
+      "started_on",
+      "last_seen_at",
+      "open_findings",
+      "identifiers[].system"
+     ]
+    },
+    {
+     "$id": "https://example.org/schemas/org.example.people.person/v1.json",
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "$type": {
+       "const": "org.example.people.person"
+      },
+      "email": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/email",
+       "x-data": [
+        "user.contact.email.work"
+       ]
+      },
+      "end_date": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date",
+       "x-data": [
+        "user.workplace"
+       ]
+      },
+      "id": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/slug"
+      },
+      "name": {
+       "type": "string",
+       "x-data": [
+        "user.name"
+       ]
+      },
+      "start_date": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date",
+       "x-data": [
+        "user.workplace"
+       ]
+      },
+      "status": {
+       "examples": [
+        "active",
+        "terminated"
+       ],
+       "type": "string"
+      },
+      "team": {
+       "type": "string"
+      },
+      "version": {
+       "const": 1
+      }
+     },
+     "required": [
+      "$type",
+      "version",
+      "id",
+      "name",
+      "status"
+     ],
+     "title": "person",
+     "type": "object",
+     "x-filterable": [
+      "status",
+      "team",
+      "start_date",
+      "end_date"
+     ]
+    }
+   ],
+   "expect": {
+    "problems": [
+     {
+      "condition": 0,
+      "message": "notes isn't filterable"
+     },
+     {
+      "condition": 1,
+      "message": "contact_email isn't filterable"
+     },
+     {
+      "condition": 2,
+      "message": "name isn't filterable"
+     },
+     {
+      "condition": 5,
+      "message": "identifiers[].id isn't filterable"
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "name": "check-values",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "production = yes",
+     "exposure = public",
+     "level = secret",
+     "category = User.Financial",
+     "open_findings in (1, many)",
+     "status in (active, archived)",
+     "production = false"
+    ]
+   },
+   "schemas": [
+    {
+     "$id": "https://example.org/schemas/org.example.systems.system/v1.json",
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "$type": {
+       "const": "org.example.systems.system"
+      },
+      "auth": {
+       "properties": {
+        "mfa": {
+         "examples": [
+          "required",
+          "optional",
+          "none"
+         ],
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "category": {
+       "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+       "type": "string"
+      },
+      "contact_email": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/email",
+       "x-data": [
+        "user.contact.email.work"
+       ]
+      },
+      "contacts": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": [
+         "person",
+         "team"
+        ]
+       },
+       "type": "array"
+      },
+      "data_categories": {
+       "items": {
+        "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+        "type": "string",
+        "x-taxonomy": {
+         "id": "org.example.data",
+         "list": "categories",
+         "version": 1
+        }
+       },
+       "type": "array"
+      },
+      "exposure": {
+       "enum": [
+        "internet-facing",
+        "authenticated",
+        "internal"
+       ],
+       "type": "string"
+      },
+      "id": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/slug"
+      },
+      "identifiers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/identifier"
+       },
+       "type": "array"
+      },
+      "last_seen_at": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/datetime"
+      },
+      "level": {
+       "examples": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+       ],
+       "type": "string"
+      },
+      "maintainers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": "person"
+       },
+       "type": "array"
+      },
+      "name": {
+       "type": "string"
+      },
+      "notes": {
+       "description": "In Markdown.",
+       "type": "string"
+      },
+      "open_findings": {
+       "minimum": 0,
+       "type": "integer"
+      },
+      "owner": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+       "ref": "person"
+      },
+      "production": {
+       "type": "boolean"
+      },
+      "started_on": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date"
+      },
+      "status": {
+       "examples": [
+        "active",
+        "retired"
+       ],
+       "type": "string"
+      },
+      "tags": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "version": {
+       "const": 1
+      }
+     },
+     "required": [
+      "$type",
+      "version",
+      "id",
+      "name",
+      "status"
+     ],
+     "title": "system",
+     "type": "object",
+     "x-filterable": [
+      "status",
+      "production",
+      "exposure",
+      "level",
+      "auth.mfa",
+      "data_categories",
+      "category",
+      "tags",
+      "started_on",
+      "last_seen_at",
+      "open_findings",
+      "identifiers[].system"
+     ]
+    }
+   ],
+   "expect": {
+    "problems": [
+     {
+      "condition": 0,
+      "message": "yes can't be production"
+     },
+     {
+      "condition": 1,
+      "message": "public can't be exposure"
+     },
+     {
+      "condition": 3,
+      "message": "User.Financial can't be category"
+     },
+     {
+      "condition": 4,
+      "message": "many can't be open_findings"
+     }
+    ],
+    "warnings": [
+     {
+      "condition": 2,
+      "message": "secret isn't a known level"
+     },
+     {
+      "condition": 5,
+      "message": "archived isn't a known status"
+     }
+    ]
+   }
+  },
+  {
+   "name": "check-contains-and-under",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "tags contains pci",
+     "level contains confidential",
+     "data_categories under user.financial",
+     "data_categories under user.medical",
+     "category under user",
+     "tags contains any (pci, sox)"
+    ]
+   },
+   "schemas": [
+    {
+     "$id": "https://example.org/schemas/org.example.systems.system/v1.json",
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "$type": {
+       "const": "org.example.systems.system"
+      },
+      "auth": {
+       "properties": {
+        "mfa": {
+         "examples": [
+          "required",
+          "optional",
+          "none"
+         ],
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "category": {
+       "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+       "type": "string"
+      },
+      "contact_email": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/email",
+       "x-data": [
+        "user.contact.email.work"
+       ]
+      },
+      "contacts": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": [
+         "person",
+         "team"
+        ]
+       },
+       "type": "array"
+      },
+      "data_categories": {
+       "items": {
+        "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+        "type": "string",
+        "x-taxonomy": {
+         "id": "org.example.data",
+         "list": "categories",
+         "version": 1
+        }
+       },
+       "type": "array"
+      },
+      "exposure": {
+       "enum": [
+        "internet-facing",
+        "authenticated",
+        "internal"
+       ],
+       "type": "string"
+      },
+      "id": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/slug"
+      },
+      "identifiers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/identifier"
+       },
+       "type": "array"
+      },
+      "last_seen_at": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/datetime"
+      },
+      "level": {
+       "examples": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+       ],
+       "type": "string"
+      },
+      "maintainers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": "person"
+       },
+       "type": "array"
+      },
+      "name": {
+       "type": "string"
+      },
+      "notes": {
+       "description": "In Markdown.",
+       "type": "string"
+      },
+      "open_findings": {
+       "minimum": 0,
+       "type": "integer"
+      },
+      "owner": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+       "ref": "person"
+      },
+      "production": {
+       "type": "boolean"
+      },
+      "started_on": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date"
+      },
+      "status": {
+       "examples": [
+        "active",
+        "retired"
+       ],
+       "type": "string"
+      },
+      "tags": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "version": {
+       "const": 1
+      }
+     },
+     "required": [
+      "$type",
+      "version",
+      "id",
+      "name",
+      "status"
+     ],
+     "title": "system",
+     "type": "object",
+     "x-filterable": [
+      "status",
+      "production",
+      "exposure",
+      "level",
+      "auth.mfa",
+      "data_categories",
+      "category",
+      "tags",
+      "started_on",
+      "last_seen_at",
+      "open_findings",
+      "identifiers[].system"
+     ]
+    }
+   ],
+   "taxonomies": {
+    "org.example.data@1": {
+     "id": "org.example.data",
+     "version": 1,
+     "categories": [
+      {
+       "key": "user"
+      },
+      {
+       "key": "user.contact"
+      },
+      {
+       "key": "user.contact.email"
+      },
+      {
+       "key": "user.financial"
+      },
+      {
+       "key": "user.financial.credit_card"
+      }
+     ]
+    }
+   },
+   "expect": {
+    "problems": [
+     {
+      "condition": 1,
+      "message": "contains needs a list: level"
+     },
+     {
+      "condition": 3,
+      "message": "user.medical isn't in org.example.data@1 categories"
+     },
+     {
+      "condition": 4,
+      "message": "under needs a taxonomy field: category"
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "name": "check-no-taxonomy",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "data_categories under user"
+    ]
+   },
+   "schemas": [
+    {
+     "$id": "https://example.org/schemas/org.example.systems.system/v1.json",
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "$type": {
+       "const": "org.example.systems.system"
+      },
+      "auth": {
+       "properties": {
+        "mfa": {
+         "examples": [
+          "required",
+          "optional",
+          "none"
+         ],
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "category": {
+       "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+       "type": "string"
+      },
+      "contact_email": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/email",
+       "x-data": [
+        "user.contact.email.work"
+       ]
+      },
+      "contacts": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": [
+         "person",
+         "team"
+        ]
+       },
+       "type": "array"
+      },
+      "data_categories": {
+       "items": {
+        "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+        "type": "string",
+        "x-taxonomy": {
+         "id": "org.example.data",
+         "list": "categories",
+         "version": 1
+        }
+       },
+       "type": "array"
+      },
+      "exposure": {
+       "enum": [
+        "internet-facing",
+        "authenticated",
+        "internal"
+       ],
+       "type": "string"
+      },
+      "id": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/slug"
+      },
+      "identifiers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/identifier"
+       },
+       "type": "array"
+      },
+      "last_seen_at": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/datetime"
+      },
+      "level": {
+       "examples": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+       ],
+       "type": "string"
+      },
+      "maintainers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": "person"
+       },
+       "type": "array"
+      },
+      "name": {
+       "type": "string"
+      },
+      "notes": {
+       "description": "In Markdown.",
+       "type": "string"
+      },
+      "open_findings": {
+       "minimum": 0,
+       "type": "integer"
+      },
+      "owner": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+       "ref": "person"
+      },
+      "production": {
+       "type": "boolean"
+      },
+      "started_on": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date"
+      },
+      "status": {
+       "examples": [
+        "active",
+        "retired"
+       ],
+       "type": "string"
+      },
+      "tags": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "version": {
+       "const": 1
+      }
+     },
+     "required": [
+      "$type",
+      "version",
+      "id",
+      "name",
+      "status"
+     ],
+     "title": "system",
+     "type": "object",
+     "x-filterable": [
+      "status",
+      "production",
+      "exposure",
+      "level",
+      "auth.mfa",
+      "data_categories",
+      "category",
+      "tags",
+      "started_on",
+      "last_seen_at",
+      "open_findings",
+      "identifiers[].system"
+     ]
+    }
+   ],
+   "expect": {
+    "problems": [
+     {
+      "condition": 0,
+      "message": "no taxonomy org.example.data@1"
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "name": "check-comparisons",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "level before today",
+     "open_findings after today",
+     "started_on before today + 4 hours",
+     "last_seen_at before started_on + 4 hours",
+     "last_seen_at not_before today - 7 days",
+     "started_on not_after 2026-01-01",
+     "open_findings after 2026-01-01",
+     "started_on before last_seen_at"
+    ]
+   },
+   "schemas": [
+    {
+     "$id": "https://example.org/schemas/org.example.systems.system/v1.json",
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "$type": {
+       "const": "org.example.systems.system"
+      },
+      "auth": {
+       "properties": {
+        "mfa": {
+         "examples": [
+          "required",
+          "optional",
+          "none"
+         ],
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "category": {
+       "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+       "type": "string"
+      },
+      "contact_email": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/email",
+       "x-data": [
+        "user.contact.email.work"
+       ]
+      },
+      "contacts": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": [
+         "person",
+         "team"
+        ]
+       },
+       "type": "array"
+      },
+      "data_categories": {
+       "items": {
+        "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+        "type": "string",
+        "x-taxonomy": {
+         "id": "org.example.data",
+         "list": "categories",
+         "version": 1
+        }
+       },
+       "type": "array"
+      },
+      "exposure": {
+       "enum": [
+        "internet-facing",
+        "authenticated",
+        "internal"
+       ],
+       "type": "string"
+      },
+      "id": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/slug"
+      },
+      "identifiers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/identifier"
+       },
+       "type": "array"
+      },
+      "last_seen_at": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/datetime"
+      },
+      "level": {
+       "examples": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+       ],
+       "type": "string"
+      },
+      "maintainers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": "person"
+       },
+       "type": "array"
+      },
+      "name": {
+       "type": "string"
+      },
+      "notes": {
+       "description": "In Markdown.",
+       "type": "string"
+      },
+      "open_findings": {
+       "minimum": 0,
+       "type": "integer"
+      },
+      "owner": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+       "ref": "person"
+      },
+      "production": {
+       "type": "boolean"
+      },
+      "started_on": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date"
+      },
+      "status": {
+       "examples": [
+        "active",
+        "retired"
+       ],
+       "type": "string"
+      },
+      "tags": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "version": {
+       "const": 1
+      }
+     },
+     "required": [
+      "$type",
+      "version",
+      "id",
+      "name",
+      "status"
+     ],
+     "title": "system",
+     "type": "object",
+     "x-filterable": [
+      "status",
+      "production",
+      "exposure",
+      "level",
+      "auth.mfa",
+      "data_categories",
+      "category",
+      "tags",
+      "started_on",
+      "last_seen_at",
+      "open_findings",
+      "identifiers[].system"
+     ]
+    }
+   ],
+   "expect": {
+    "problems": [
+     {
+      "condition": 0,
+      "message": "before needs numbers, dates or datetimes: level"
+     },
+     {
+      "condition": 1,
+      "message": "after compares a number with a date"
+     },
+     {
+      "condition": 2,
+      "message": "hours and minutes need datetimes: started_on"
+     },
+     {
+      "condition": 3,
+      "message": "hours and minutes need datetimes: started_on"
+     },
+     {
+      "condition": 6,
+      "message": "after compares a number with a date"
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "name": "check-references",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "owner -> (status = active)",
+     "maintainers[] -> (status = active)",
+     "contacts[] -> (status = active)",
+     "status -> (status = active)",
+     "maintainers -> (status = active)",
+     "started_on before owner -> start_date"
+    ]
+   },
+   "schemas": [
+    {
+     "$id": "https://example.org/schemas/org.example.systems.system/v1.json",
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "$type": {
+       "const": "org.example.systems.system"
+      },
+      "auth": {
+       "properties": {
+        "mfa": {
+         "examples": [
+          "required",
+          "optional",
+          "none"
+         ],
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "category": {
+       "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+       "type": "string"
+      },
+      "contact_email": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/email",
+       "x-data": [
+        "user.contact.email.work"
+       ]
+      },
+      "contacts": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": [
+         "person",
+         "team"
+        ]
+       },
+       "type": "array"
+      },
+      "data_categories": {
+       "items": {
+        "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+        "type": "string",
+        "x-taxonomy": {
+         "id": "org.example.data",
+         "list": "categories",
+         "version": 1
+        }
+       },
+       "type": "array"
+      },
+      "exposure": {
+       "enum": [
+        "internet-facing",
+        "authenticated",
+        "internal"
+       ],
+       "type": "string"
+      },
+      "id": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/slug"
+      },
+      "identifiers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/identifier"
+       },
+       "type": "array"
+      },
+      "last_seen_at": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/datetime"
+      },
+      "level": {
+       "examples": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+       ],
+       "type": "string"
+      },
+      "maintainers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": "person"
+       },
+       "type": "array"
+      },
+      "name": {
+       "type": "string"
+      },
+      "notes": {
+       "description": "In Markdown.",
+       "type": "string"
+      },
+      "open_findings": {
+       "minimum": 0,
+       "type": "integer"
+      },
+      "owner": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+       "ref": "person"
+      },
+      "production": {
+       "type": "boolean"
+      },
+      "started_on": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date"
+      },
+      "status": {
+       "examples": [
+        "active",
+        "retired"
+       ],
+       "type": "string"
+      },
+      "tags": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "version": {
+       "const": 1
+      }
+     },
+     "required": [
+      "$type",
+      "version",
+      "id",
+      "name",
+      "status"
+     ],
+     "title": "system",
+     "type": "object",
+     "x-filterable": [
+      "status",
+      "production",
+      "exposure",
+      "level",
+      "auth.mfa",
+      "data_categories",
+      "category",
+      "tags",
+      "started_on",
+      "last_seen_at",
+      "open_findings",
+      "identifiers[].system"
+     ]
+    },
+    {
+     "$id": "https://example.org/schemas/org.example.people.person/v1.json",
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "$type": {
+       "const": "org.example.people.person"
+      },
+      "email": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/email",
+       "x-data": [
+        "user.contact.email.work"
+       ]
+      },
+      "end_date": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date",
+       "x-data": [
+        "user.workplace"
+       ]
+      },
+      "id": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/slug"
+      },
+      "name": {
+       "type": "string",
+       "x-data": [
+        "user.name"
+       ]
+      },
+      "start_date": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date",
+       "x-data": [
+        "user.workplace"
+       ]
+      },
+      "status": {
+       "examples": [
+        "active",
+        "terminated"
+       ],
+       "type": "string"
+      },
+      "team": {
+       "type": "string"
+      },
+      "version": {
+       "const": 1
+      }
+     },
+     "required": [
+      "$type",
+      "version",
+      "id",
+      "name",
+      "status"
+     ],
+     "title": "person",
+     "type": "object",
+     "x-filterable": [
+      "status",
+      "team",
+      "start_date",
+      "end_date"
+     ]
+    }
+   ],
+   "expect": {
+    "problems": [
+     {
+      "condition": 2,
+      "message": "-> needs a reference to one kind: contacts[]"
+     },
+     {
+      "condition": 3,
+      "message": "-> needs a reference to one kind: status"
+     },
+     {
+      "condition": 4,
+      "message": "-> needs a reference to one kind: maintainers"
+     }
+    ],
+    "warnings": []
+   }
+  },
+  {
+   "name": "check-no-type-for-a-kind",
+   "filter": {
+    "type": "org.example.access.account",
+    "where": [
+     "kind = person",
+     "person -> (status = terminated)"
+    ]
+   },
+   "schemas": [
+    {
+     "$id": "https://example.org/schemas/org.example.access.account/v1.json",
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "$type": {
+       "const": "org.example.access.account"
+      },
+      "approvers": {
+       "items": {
+        "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+        "ref": "person"
+       },
+       "type": "array"
+      },
+      "disabled_at": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/datetime"
+      },
+      "id": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/slug"
+      },
+      "kind": {
+       "examples": [
+        "person",
+        "service"
+       ],
+       "type": "string"
+      },
+      "person": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/refString",
+       "ref": "person"
+      },
+      "person_match": {
+       "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/personMatch"
+      },
+      "status": {
+       "examples": [
+        "active",
+        "suspended",
+        "deleted"
+       ],
+       "type": "string"
+      },
+      "version": {
+       "const": 1
+      }
+     },
+     "required": [
+      "$type",
+      "version",
+      "id",
+      "kind",
+      "status"
+     ],
+     "title": "account",
+     "type": "object",
+     "x-filterable": [
+      "kind",
+      "status",
+      "disabled_at"
+     ]
+    }
+   ],
+   "expect": {
+    "problems": [
+     {
+      "condition": 1,
+      "message": "no type for person"
+     }
+    ],
+    "warnings": []
+   }
+  }
+ ]
+}

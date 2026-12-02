@@ -78,6 +78,28 @@
       "pattern": "^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+([0-9]*[a-z]([a-z0-9-]*[a-z0-9])?|[0-9]+-[a-z0-9-]*[a-z0-9])\\/[a-z0-9]+(-[a-z0-9]+)*$",
       "type": "string"
     },
+    "filter": {
+      "description": "Picks records of one type - those for which every condition in where holds (filters.md in the Legible Records spec).",
+      "properties": {
+        "type": {
+          "description": "The records' $type, a type identifier such as org.example.systems.system.",
+          "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$",
+          "type": "string"
+        },
+        "where": {
+          "description": "The conditions, each in the grammar of filters.md, such as status = active. Every one must hold. With none, every record of the type is picked.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "type": "object"
+    },
     "identifier": {
       "description": "Something's id in one system, such as a repository in GitHub or a person in Okta. Matched exactly, both halves together.",
       "properties": {

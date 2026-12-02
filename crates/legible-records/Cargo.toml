@@ -29,6 +29,7 @@ jsonschema = { workspace = true, optional = true }
 age = { version = "0.11", features = ["armor"], optional = true }
 ed25519-dalek.workspace = true
 time.workspace = true
+jiff.workspace = true
 getrandom.workspace = true
 zeroize.workspace = true
 # Rustls, with the platform's certificate verifier so that a reader trusts

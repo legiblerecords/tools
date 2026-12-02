@@ -18,6 +18,13 @@
 //! - `net`: reading feeds and key sets over HTTPS and S3 (feature `net`);
 //! - [`sign`]: Ed25519 keys, contexts and signature files;
 //! - [`time`]: RFC 3339 instants;
+//! - [`filter`]: filters, which pick records of a type, evaluated as of a
+//!   day in the organization's zone (checking one against its type's schema
+//!   needs feature `validate`);
+//! - [`selection`]: selections, a filter's run kept as a record, made and
+//!   rerun;
+//! - [`schema_path`]: paths into an expanded schema's properties, as
+//!   filters and `x-filterable` write them;
 //! - [`short_form`]: the schema language, expanding short-form schemas to
 //!   JSON Schema 2020-12 and generating them back;
 //! - [`yaml`]: the restricted YAML the short form is written in;
@@ -32,6 +39,7 @@ pub mod bundle;
 pub mod code;
 pub mod compat;
 pub mod feed;
+pub mod filter;
 pub mod intent;
 pub mod keys;
 pub mod lint;
@@ -40,6 +48,8 @@ pub mod net;
 pub mod record;
 pub mod record_set;
 pub mod rules;
+pub mod schema_path;
+pub mod selection;
 pub mod short_form;
 pub mod sign;
 pub mod time;

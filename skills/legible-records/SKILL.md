@@ -54,6 +54,19 @@ legible bundle sign out.zip -k acme.key.json -o out.signed.zip   # only with the
 - Signing needs the publisher's own key, which you normally won't have. Without one, the bundle goes unsigned: say so, and leave signing to whoever holds the key.
 - To encrypt for email or another channel you don't trust, the npm command packs to `out.zip.age` with `--passphrase`, which prints a new passphrase. With the Rust tool, pipe through [age](https://age-encryption.org) to the reader's recipient: `legible bundle pack … -o - | age -r age1… > out.zip.age`. Send a passphrase by another channel, and never put one on a command line.
 
+### Filters
+
+To pick records of a type, such as the systems in a control's scope, write a filter and let `legible` run it. Don't pick them by hand or with your own script:
+
+```sh
+legible filter check $S --base $B -f scope.json      # exit 0: the filter fits its type
+legible filter run $S --base $B -f scope.json --zone America/Los_Angeles --as-of 2026-12-02 out.zip
+```
+
+- Give the organization's `--zone`, and an `--as-of` day so the result can be run again.
+- `unknown` means the records don't say. Report unknown records as gaps. Don't count them as out.
+- To keep a run, such as a control's scope for a review, write it with `legible selection make … --pin -o scope.json` and pack the selection with the records. `legible selection rerun scope.json <records>` later shows what has changed since. Don't edit a selection by hand.
+
 ### Read what verify says
 
 | It prints | It means |

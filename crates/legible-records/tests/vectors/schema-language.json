@@ -3242,6 +3242,302 @@
    },
    "name": "generate-labels-in-mapping-type",
    "schema": "t"
+  },
+  {
+   "name": "filterable",
+   "schema": "t",
+   "short": "fields:\n  status: enum(active, retired)\n  auth?:\n    fields:\n      mfa?: enum(required, optional)\n  identifiers?:\n    items:\n      fields:\n        system: string\n        id: string\nfilterable: [status, auth.mfa, \"identifiers[].system\"]\n",
+   "expect": {
+    "body": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "auth": {
+       "properties": {
+        "mfa": {
+         "enum": [
+          "required",
+          "optional"
+         ],
+         "type": "string"
+        }
+       },
+       "type": "object"
+      },
+      "identifiers": {
+       "items": {
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "system": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "id",
+         "system"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "status": {
+       "enum": [
+        "active",
+        "retired"
+       ],
+       "type": "string"
+      }
+     },
+     "required": [
+      "status"
+     ],
+     "type": "object",
+     "x-filterable": [
+      "status",
+      "auth.mfa",
+      "identifiers[].system"
+     ]
+    }
+   }
+  },
+  {
+   "name": "taxonomy",
+   "schema": "t",
+   "short": "fields:\n  level: taxonomy(org.example.data@1, levels)?\n  data_categories?: taxonomy(org.example.data@1, categories)[] -- Kinds of data it holds.\n",
+   "expect": {
+    "body": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "data_categories": {
+       "description": "Kinds of data it holds.",
+       "items": {
+        "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+        "type": "string",
+        "x-taxonomy": {
+         "id": "org.example.data",
+         "version": 1,
+         "list": "categories"
+        }
+       },
+       "type": "array"
+      },
+      "level": {
+       "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+       "type": [
+        "string",
+        "null"
+       ],
+       "x-taxonomy": {
+        "id": "org.example.data",
+        "version": 1,
+        "list": "levels"
+       }
+      }
+     },
+     "required": [
+      "level"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "name": "taxonomy-with-a-label",
+   "schema": "t",
+   "short": "fields:\n  categories: taxonomy(org.example.data@12, categories)[] @system.operations\n",
+   "expect": {
+    "body": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "properties": {
+      "categories": {
+       "items": {
+        "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+        "type": "string",
+        "x-taxonomy": {
+         "id": "org.example.data",
+         "version": 12,
+         "list": "categories"
+        }
+       },
+       "type": "array",
+       "x-data": [
+        "system.operations"
+       ]
+      }
+     },
+     "required": [
+      "categories"
+     ],
+     "type": "object"
+    }
+   }
+  },
+  {
+   "name": "error-filterable-without-fields",
+   "schema": "t",
+   "short": "title: t\nfilterable: [a]\n",
+   "expect": {
+    "problems": [
+     {
+      "line": 2,
+      "path": "filterable",
+      "message": "filterable without fields"
+     }
+    ]
+   }
+  },
+  {
+   "name": "error-filterable-not-a-list",
+   "schema": "t",
+   "short": "fields:\n  a: string\nfilterable: a\n",
+   "expect": {
+    "problems": [
+     {
+      "line": 3,
+      "path": "filterable",
+      "message": "filterable is a list of paths"
+     }
+    ]
+   }
+  },
+  {
+   "name": "error-filterable-paths",
+   "schema": "t",
+   "short": "fields:\n  a: string\n  b?: string[]\n  c?:\n    fields:\n      d?: string\nfilterable: [a, x, \"a[]\", c.e, \"b[\", a, \"b[]\"]\n",
+   "expect": {
+    "problems": [
+     {
+      "line": 7,
+      "path": "filterable[1]",
+      "message": "no field x in `x`"
+     },
+     {
+      "line": 7,
+      "path": "filterable[2]",
+      "message": "a isn't a list in `a[]`"
+     },
+     {
+      "line": 7,
+      "path": "filterable[3]",
+      "message": "no field e in `c.e`"
+     },
+     {
+      "line": 7,
+      "path": "filterable[4]",
+      "message": "bad path in `b[`"
+     },
+     {
+      "line": 7,
+      "path": "filterable[5]",
+      "message": "listed twice in `a`"
+     }
+    ]
+   }
+  },
+  {
+   "name": "error-taxonomy",
+   "schema": "t",
+   "short": "fields:\n  a: taxonomy(org.example.data, categories)\n  b: taxonomy(org.example.data@0, categories)\n  c: taxonomy(data@1, categories)\n  d: taxonomy(org.example.data@1)\n",
+   "expect": {
+    "problems": [
+     {
+      "line": 2,
+      "path": "fields.a",
+      "message": "taxonomy needs id@version, list in `taxonomy(org.example.data, categories)`"
+     },
+     {
+      "line": 3,
+      "path": "fields.b",
+      "message": "taxonomy needs id@version, list in `taxonomy(org.example.data@0, categories)`"
+     },
+     {
+      "line": 4,
+      "path": "fields.c",
+      "message": "taxonomy needs id@version, list in `taxonomy(data@1, categories)`"
+     },
+     {
+      "line": 5,
+      "path": "fields.d",
+      "message": "taxonomy needs id@version, list in `taxonomy(org.example.data@1)`"
+     }
+    ]
+   }
+  },
+  {
+   "name": "generate-filterable-and-taxonomy",
+   "schema": "t",
+   "body": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "t",
+    "type": "object",
+    "properties": {
+     "data_categories": {
+      "items": {
+       "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+       "type": "string",
+       "x-taxonomy": {
+        "id": "org.example.data",
+        "version": 1,
+        "list": "categories"
+       }
+      },
+      "type": "array"
+     },
+     "level": {
+      "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-taxonomy": {
+       "id": "org.example.data",
+       "version": 1,
+       "list": "levels"
+      }
+     },
+     "status": {
+      "enum": [
+       "active",
+       "retired"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "status"
+    ],
+    "x-filterable": [
+     "status",
+     "data_categories"
+    ]
+   },
+   "expect": {
+    "short": "title: t\nfields:\n  status: enum(active, retired)\n  data_categories?: taxonomy(org.example.data@1, categories)[]\n  level?: taxonomy(org.example.data@1, levels)?\nfilterable: [status, data_categories]\n"
+   }
+  },
+  {
+   "name": "generate-filterable-that-doesnt-expand-is-json",
+   "schema": "t",
+   "body": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "t",
+    "type": "object",
+    "properties": {
+     "a": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "a"
+    ],
+    "x-filterable": [
+     "b"
+    ]
+   },
+   "expect": {
+    "short": "title: t\nfields:\n  a: string\njson:\n  x-filterable: [b]\n"
+   }
   }
  ],
  "description": "Schema language: `short` expanded for the schema named `schema`, with `options` when given (defaults otherwise), gives `expect.body` or `expect.problems`; `body` generates `expect.short`. Bodies are compared as JSON values."

@@ -47,6 +47,10 @@ pub fn format(i: Instant) -> String {
 }
 
 impl Instant {
+    pub(crate) fn offset_date_time(self) -> OffsetDateTime {
+        self.0
+    }
+
     /// This instant dropped to a whole number of milliseconds, which is the
     /// precision [`format`] writes.
     pub fn truncated_to_millis(self) -> Instant {
