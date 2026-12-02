@@ -12,6 +12,8 @@
 //! - [`code`]: the outcome codes readers return;
 //! - [`feed`]: feed indexes, connection files, reader state and reading a
 //!   feed;
+//! - [`intent`]: intents, checking their signatures, their ops' bodies
+//!   and a producer's log;
 //! - [`keys`]: key sets, endorsement and what a reader trusts;
 //! - `net`: reading feeds and key sets over HTTPS and S3 (feature `net`);
 //! - [`sign`]: Ed25519 keys, contexts and signature files;
@@ -30,6 +32,7 @@ pub mod bundle;
 pub mod code;
 pub mod compat;
 pub mod feed;
+pub mod intent;
 pub mod keys;
 pub mod lint;
 #[cfg(feature = "net")]
