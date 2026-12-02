@@ -25,6 +25,7 @@
 //! Secrets come from the environment variables the connection names, and
 //! no error carries a secret, a token or a presigned URL's signature.
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use ureq::config::RedirectAuthHeaders;
@@ -181,6 +182,7 @@ fn agent_with(url: &str, max_redirects: u32) -> Result<Agent, String> {
     };
     let tls = TlsConfig::builder()
         .root_certs(RootCerts::PlatformVerifier)
+        .unversioned_rustls_crypto_provider(tls_provider())
         .build();
     Ok(Agent::config_builder()
         .proxy(proxy)
@@ -197,6 +199,15 @@ fn agent_with(url: &str, max_redirects: u32) -> Result<Agent, String> {
         .timeout_per_read(Some(Duration::from_secs(60)))
         .build()
         .into())
+}
+
+/// The TLS provider every agent uses: aws-lc-rs, which offers the hybrid
+/// X25519MLKEM768 first and falls back to X25519 or P-256 for a server
+/// without it. With ring, ureq's default, a feed fetched today could be
+/// recorded and decrypted once X25519 and P-256 fall, which the NSA's
+/// advisory of 1 December 2026 suggests is nearer than planned.
+fn tls_provider() -> Arc<rustls::crypto::CryptoProvider> {
+    Arc::new(rustls::crypto::aws_lc_rs::default_provider())
 }
 
 /// `text` with any URL's query cut off, so that a presigned URL's
@@ -627,5 +638,29 @@ impl KeySource for HttpsKeySource {
         };
         let sig = self.file(&base, "keys.sig")?;
         Ok(Some((keys, sig)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rustls::NamedGroup;
+
+    #[test]
+    fn agents_offer_x25519mlkem768_first() {
+        let agent = agent("https://feeds.example.test/feed.json").unwrap();
+        let provider = agent
+            .config()
+            .tls_config()
+            .unversioned_rustls_crypto_provider()
+            .clone()
+            .expect("the agent is given a provider");
+        let groups: Vec<NamedGroup> = provider.kx_groups.iter().map(|g| g.name()).collect();
+        assert_eq!(
+            groups.first(),
+            Some(&NamedGroup::X25519MLKEM768),
+            "{groups:?}"
+        );
+        assert!(groups.contains(&NamedGroup::X25519), "{groups:?}");
     }
 }
