@@ -2681,3 +2681,193 @@ fn a_command_of_legibles_own_is_never_handed_on() {
     assert_eq!(out.status.code(), Some(0));
     assert!(String::from_utf8_lossy(&out.stdout).contains("Make signing keys"));
 }
+
+/// A record, its body file under `dir/files/<sha256>` (its canonical line and
+/// `\n`), and an intent putting it, signed with `key`, at `dir/<name>`.
+fn write_intent(dir: &Temp, key: &str, name: &str, seq: u64, prev: Option<&str>) -> PathBuf {
+    use legible_records::bundle::sha256_hex;
+    use legible_records::record::content_sha256;
+    use legible_records::record_set::canonical_line;
+    let record = serde_json::json!({
+        "$type": "tech.monorail.people.roster", "version": 1, "id": "current",
+        "people": [{"person_match": {"emails": ["ana@acme.example"]}}]
+    });
+    let body = canonical_line(&record);
+    let body_sha = sha256_hex(&body);
+    std::fs::create_dir_all(dir.path("files")).unwrap();
+    std::fs::write(dir.path("files").join(&body_sha), &body).unwrap();
+    let mut log = serde_json::json!({"seq": seq, "generation": "g1"});
+    if let Some(prev) = prev {
+        log["prev"] = serde_json::json!(prev);
+    }
+    let intent = serde_json::json!({
+        "$type": "org.legiblerecords.intent", "version": 1,
+        "id": format!("01je4m7x2q9v8k3t6r5b0n000{seq}"), "name": "roster.save",
+        "at": format!("2026-12-01T15:04:0{seq}.000Z"),
+        "actor": {"person": {"emails": ["ana@acme.example"], "name": "Ana Lima"}},
+        "ops": [{"op": "put",
+                 "record": {"type": "tech.monorail.people.roster", "key": "current", "sha256": content_sha256(&record)},
+                 "body": {"sha256": body_sha, "name": "current.json", "media_type": "application/json"}}],
+        "log": log,
+        "produced_by": {"app": "outpost/policies"}
+    });
+    let unsigned = dir.path(&format!("{name}.unsigned.json"));
+    std::fs::write(&unsigned, serde_json::to_vec(&intent).unwrap()).unwrap();
+    let signed = dir.path(name);
+    let result = legible(&[
+        arg("intent"),
+        arg("sign"),
+        &unsigned,
+        arg("-k"),
+        &dir.path(key),
+        arg("-o"),
+        &signed,
+    ]);
+    assert!(result.status.success(), "{result:?}");
+    signed
+}
+
+#[test]
+fn intent_sign_then_verify() {
+    let dir = Temp::new("intent-verify");
+    let entry = keys_new(&dir, "acme.key", "acme.example", "2026-11");
+    let pin = pin_of(&entry, "acme.example");
+    let intent = write_intent(&dir, "acme.key", "one.json", 1, None);
+    let files = dir.path("files");
+
+    let ok = legible(&[
+        arg("intent"),
+        arg("verify"),
+        &intent,
+        arg("--bodies"),
+        &files,
+        arg("--pin"),
+        arg(&pin),
+    ]);
+    let out = text(&ok.stdout);
+    assert!(ok.status.success(), "{ok:?}");
+    assert!(
+        out.contains("signature: verified (acme.example 2026-11)"),
+        "{out}"
+    );
+    assert!(
+        out.contains("put tech.monorail.people.roster:current: body valid"),
+        "{out}"
+    );
+
+    // Without bodies, a body is missing; without keys, the signature is unverified.
+    let bare = legible(&[arg("intent"), arg("verify"), &intent]);
+    let out = text(&bare.stdout);
+    assert!(bare.status.success(), "{bare:?}");
+    assert!(
+        out.contains("signature: unverified (no trusted keys given)"),
+        "{out}"
+    );
+    assert!(out.contains("body missing"), "{out}");
+
+    // A body that doesn't hash to the op's sha256 is bad_intent_body.
+    let body = std::fs::read_dir(&files)
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    let mut bytes = std::fs::read(&body).unwrap();
+    std::fs::write(dir.path("good-body"), &bytes).unwrap();
+    bytes.insert(1, b' ');
+    std::fs::write(&body, &bytes).unwrap();
+    let bad = legible(&[
+        arg("intent"),
+        arg("verify"),
+        &intent,
+        arg("--bodies"),
+        &files,
+        arg("--pin"),
+        arg(&pin),
+    ]);
+    assert_eq!(bad.status.code(), Some(1), "{bad:?}");
+    assert!(text(&bad.stdout).contains("bad_intent_body"), "{bad:?}");
+    std::fs::copy(dir.path("good-body"), &body).unwrap();
+
+    // A changed op breaks the signature.
+    let mut value: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&intent).unwrap()).unwrap();
+    value["ops"][0]["record"]["key"] = serde_json::json!("other");
+    let changed = dir.path("changed.json");
+    std::fs::write(&changed, serde_json::to_vec(&value).unwrap()).unwrap();
+    let broken = legible(&[
+        arg("intent"),
+        arg("verify"),
+        &changed,
+        arg("--pin"),
+        arg(&pin),
+    ]);
+    assert_eq!(broken.status.code(), Some(1), "{broken:?}");
+    assert!(
+        text(&broken.stdout).contains("signature: bad_signature"),
+        "{broken:?}"
+    );
+}
+
+#[test]
+fn intent_verify_follows_the_log() {
+    let dir = Temp::new("intent-log");
+    let entry = keys_new(&dir, "acme.key", "acme.example", "2026-11");
+    let pin = pin_of(&entry, "acme.example");
+    let first = write_intent(&dir, "acme.key", "one.json", 1, None);
+    let first_value: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&first).unwrap()).unwrap();
+    let first_hash = legible_records::record::content_sha256(&first_value);
+    let second = write_intent(&dir, "acme.key", "two.json", 2, Some(&first_hash));
+    let skipped = write_intent(&dir, "acme.key", "four.json", 4, Some(&first_hash));
+
+    let ok = legible(&[
+        arg("intent"),
+        arg("verify"),
+        &second,
+        &first,
+        arg("--pin"),
+        arg(&pin),
+    ]);
+    assert!(ok.status.success(), "{ok:?}");
+    assert!(!text(&ok.stdout).contains("log:"), "{ok:?}");
+
+    let gap = legible(&[
+        arg("intent"),
+        arg("verify"),
+        &first,
+        &skipped,
+        arg("--pin"),
+        arg(&pin),
+    ]);
+    assert_eq!(gap.status.code(), Some(1), "{gap:?}");
+    assert!(
+        text(&gap.stdout).contains("log: log_gap (missing 2, 3)"),
+        "{gap:?}"
+    );
+}
+
+#[test]
+fn bundle_verify_checks_intents() {
+    let dir = Temp::new("intent-bundle");
+    let entry = keys_new(&dir, "acme.key", "acme.example", "2026-11");
+    let pin = pin_of(&entry, "acme.example");
+    let intent = write_intent(&dir, "acme.key", "one.json", 1, None);
+    let body = std::fs::read_dir(dir.path("files"))
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    let zip = dir.path("intents.zip");
+    let packed = legible(&[arg("bundle"), arg("pack"), &intent, &body, arg("-o"), &zip]);
+    assert!(packed.status.success(), "{packed:?}");
+    let verified = legible(&[arg("bundle"), arg("verify"), &zip, arg("--pin"), arg(&pin)]);
+    let out = text(&verified.stdout);
+    assert!(verified.status.success(), "{verified:?}");
+    assert!(
+        out.contains("signature: verified (acme.example 2026-11)"),
+        "{out}"
+    );
+    assert!(out.contains("body valid"), "{out}");
+}

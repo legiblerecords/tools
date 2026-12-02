@@ -233,3 +233,134 @@ impl LogReader {
         LogOutcome::Accepted { lost }
     }
 }
+
+/// What [`check_intents`] found about one op's body.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum BodyCheck {
+    /// The body's bytes have the op's content hash.
+    Valid,
+    /// `bad_intent_body`.
+    Bad,
+    /// The attachment the body names isn't there: a copy without bodies.
+    Missing,
+}
+
+/// One op of an intent, as [`check_intents`] reports it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OpReport {
+    pub op: String,
+    /// `<type>:<key>`.
+    pub record: String,
+    /// For an op with a body.
+    pub body: Option<BodyCheck>,
+    /// For a redact: how many versions, and why.
+    pub redacted: Option<(usize, String)>,
+}
+
+/// What [`check_intents`] found about one intent.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct IntentReport {
+    pub id: String,
+    pub name: String,
+    pub signature: Result<SignatureStatus, Code>,
+    pub ops: Vec<OpReport>,
+    /// Its place in its producer's log, read in order: `None` for an intent
+    /// without a `log`.
+    pub log: Option<LogOutcome>,
+}
+
+impl IntentReport {
+    /// Whether anything is wrong: a signature that didn't verify, a bad body,
+    /// or a log that was rewritten or skipped numbers. An unsigned intent and
+    /// a missing body are not problems.
+    pub fn ok(&self) -> bool {
+        self.signature.is_ok()
+            && self.ops.iter().all(|op| op.body != Some(BodyCheck::Bad))
+            && !matches!(self.log, Some(LogOutcome::Rewrite | LogOutcome::Gap { .. }))
+    }
+}
+
+/// Checks intents as a reader holding them would (intents.md): each one's
+/// signature against `trust`; each op's body, read from the attachment
+/// `file(sha256)` names, against the op's hash; and each producer's log,
+/// read in order of `at`, then `log.seq`. A producer is an intent's signing
+/// publisher and `produced_by.app`. Reports come back in the order given.
+pub fn check_intents(
+    intents: &[Value],
+    trust: &Trust,
+    file: impl Fn(&str) -> Option<Vec<u8>>,
+) -> Vec<IntentReport> {
+    let text = |value: Option<&Value>| value.and_then(Value::as_str).unwrap_or("").to_owned();
+    let mut reports: Vec<IntentReport> = intents
+        .iter()
+        .map(|intent| IntentReport {
+            id: text(intent.get("id")),
+            name: text(intent.get("name")),
+            signature: check_intent_signature(intent, trust),
+            ops: intent
+                .get("ops")
+                .and_then(Value::as_array)
+                .map(|ops| ops.iter().map(|op| op_report(op, &file)).collect())
+                .unwrap_or_default(),
+            log: None,
+        })
+        .collect();
+    // Each producer's log, in the order a reader applies it.
+    let mut producers: std::collections::BTreeMap<(String, String), Vec<usize>> =
+        std::collections::BTreeMap::new();
+    for (index, intent) in intents.iter().enumerate() {
+        if LogPlace::of(intent).is_none() {
+            continue;
+        }
+        let publisher = text(intent.get("sig").and_then(|sig| sig.get("publisher")));
+        let app = text(intent.get("produced_by").and_then(|p| p.get("app")));
+        producers.entry((publisher, app)).or_default().push(index);
+    }
+    for indexes in producers.values_mut() {
+        indexes.sort_by_key(|&i| {
+            let at = text(intents[i].get("at"));
+            let seq = LogPlace::of(&intents[i]).map(|p| p.seq).unwrap_or(0);
+            (at, seq)
+        });
+        let mut reader = LogReader::default();
+        for &i in indexes.iter() {
+            reports[i].log = Some(reader.read(&intents[i]));
+        }
+    }
+    reports
+}
+
+fn op_report(op: &Value, file: &impl Fn(&str) -> Option<Vec<u8>>) -> OpReport {
+    let text = |value: Option<&Value>| value.and_then(Value::as_str).unwrap_or("").to_owned();
+    let record = op.get("record");
+    let body = op.get("body").map(|body| {
+        let Some(sha256) = body.get("sha256").and_then(Value::as_str) else {
+            return BodyCheck::Bad;
+        };
+        match file(sha256) {
+            None => BodyCheck::Missing,
+            Some(bytes) if crate::bundle::sha256_hex(&bytes) != sha256 => BodyCheck::Bad,
+            Some(bytes) => match check_body(op, &bytes) {
+                Ok(()) => BodyCheck::Valid,
+                Err(_) => BodyCheck::Bad,
+            },
+        }
+    });
+    let redacted = (text(op.get("op")) == "redact").then(|| {
+        let count = op
+            .get("hashes")
+            .and_then(Value::as_array)
+            .map_or(0, Vec::len);
+        (count, text(op.get("reason")))
+    });
+    OpReport {
+        op: text(op.get("op")),
+        record: format!(
+            "{}:{}",
+            text(record.and_then(|r| r.get("type"))),
+            text(record.and_then(|r| r.get("key")))
+        ),
+        body,
+        redacted,
+    }
+}

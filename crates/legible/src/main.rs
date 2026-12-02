@@ -9,6 +9,7 @@ use std::process::ExitCode;
 use clap::{Args, Parser, Subcommand};
 use legible_records::bundle::{self, Input, Limits, SignatureStatus};
 use legible_records::code::Code;
+use legible_records::intent;
 use legible_records::keys::{parse_pin_text, KeySet, Trust};
 use legible_records::short_form::{self, Options};
 use legible_records::sign::{self, Context, SignatureFile, SigningKey};
@@ -84,6 +85,9 @@ enum Command {
     /// Work with single records.
     #[command(subcommand)]
     Record(RecordCommand),
+    /// Sign intents, and check them: signatures, bodies and each producer's log.
+    #[command(subcommand)]
+    Intent(IntentCommand),
     /// Feeds: publish a stream into a feed's directory, check a feed (stateless), or pull one,
     /// keeping what the reader remembers.
     #[command(subcommand)]
@@ -101,6 +105,36 @@ enum RecordCommand {
         /// Record files (.json), each one JSON object.
         #[arg(required = true)]
         files: Vec<PathBuf>,
+    },
+}
+
+#[derive(Subcommand)]
+enum IntentCommand {
+    /// Sign an intent (org.legiblerecords.intent) with a key, writing it with `sig` set.
+    /// The signature covers the intent without its ops' bodies.
+    Sign {
+        /// The intent (.json), one JSON object.
+        intent: PathBuf,
+        /// The secret key file from `keys new`.
+        #[arg(long, short = 'k')]
+        key: PathBuf,
+        /// Where to write the signed intent, or - for stdout.
+        #[arg(long, short = 'o')]
+        output: PathBuf,
+    },
+    /// Check intents as a reader holding them: each one's signature, each op's body
+    /// against its hash, and each producer's log (gaps, rewrites, a restored log's
+    /// lost intents). Redactions are listed. An unsigned intent is unverified, and a
+    /// body that isn't there is missing; neither is a problem.
+    Verify {
+        /// Intent files: .json holds one intent, .ndjson one per line.
+        #[arg(required = true)]
+        intents: Vec<PathBuf>,
+        /// The directory bodies are read from, as <dir>/<sha256> (a bundle's files/).
+        #[arg(long, value_name = "DIR")]
+        bodies: Option<PathBuf>,
+        #[command(flatten)]
+        trust: TrustArgs,
     },
 }
 
@@ -461,6 +495,7 @@ fn run(command: Command) -> Result<(), Stop> {
         }
         Command::Bundle(command) => run_bundle(command),
         Command::Keys(command) => run_keys(command),
+        Command::Intent(command) => run_intent(command),
         Command::Record(RecordCommand::Hash { files }) => {
             let mut clean = true;
             for file in &files {
@@ -722,7 +757,151 @@ fn verify_bundle(
     }
     let status = signature_status(opened, &trust, trust_args.given());
     println!("{}", signature_line(opened, &status));
-    outcome(report.problems.is_empty() && status.is_ok())
+    let intents = bundle_intents(opened);
+    let intents_ok = if intents.is_empty() {
+        true
+    } else {
+        let files = |sha256: &str| opened.files.get(&format!("files/{sha256}")).cloned();
+        let reports = intent::check_intents(&intents, &trust, files);
+        print_intent_reports(&reports, trust_args.given())
+    };
+    outcome(report.problems.is_empty() && status.is_ok() && intents_ok)
+}
+
+/// The intents a bundle holds: records of type org.legiblerecords.intent,
+/// in per-record files or record sets under records/.
+fn bundle_intents(opened: &bundle::Opened) -> Vec<Value> {
+    let is_intent =
+        |record: &Value| record.get("$type").and_then(Value::as_str) == Some(intent::INTENT_TYPE);
+    let mut intents = Vec::new();
+    for (name, bytes) in &opened.files {
+        if !name.starts_with("records/") {
+            continue;
+        }
+        if name.ends_with(".ndjson") {
+            for line in bytes.split(|b| *b == b'\n').filter(|line| !line.is_empty()) {
+                if let Ok(record) = serde_json::from_slice::<Value>(line) {
+                    if is_intent(&record) {
+                        intents.push(record);
+                    }
+                }
+            }
+        } else if name.ends_with(".json") {
+            if let Ok(record) = serde_json::from_slice::<Value>(bytes) {
+                if is_intent(&record) {
+                    intents.push(record);
+                }
+            }
+        }
+    }
+    intents
+}
+
+fn run_intent(command: IntentCommand) -> Result<(), Stop> {
+    match command {
+        IntentCommand::Sign {
+            intent,
+            key,
+            output,
+        } => {
+            let value = read_json(&intent)?;
+            let key = read_key(&key)?;
+            let signed = intent::sign_intent(&value, &key)
+                .map_err(|e| Stop::Failed(format!("{}: {e}", intent.display())))?;
+            write_output(&output, &bundle::canonical_record(&signed))
+        }
+        IntentCommand::Verify {
+            intents,
+            bodies,
+            trust,
+        } => {
+            let mut values = Vec::new();
+            for path in &intents {
+                if is_ndjson(path) {
+                    for (index, line) in read(path)?.lines().enumerate() {
+                        if line.trim().is_empty() {
+                            continue;
+                        }
+                        values.push(serde_json::from_str(line).map_err(|e| {
+                            Stop::Failed(format!("{}:{}: not JSON: {e}", path.display(), index + 1))
+                        })?);
+                    }
+                } else {
+                    values.push(read_json(path)?);
+                }
+            }
+            let given = trust.given();
+            let trust = trust.trust()?;
+            let files = |sha256: &str| {
+                let dir = bodies.as_ref()?;
+                // Only a hash names a file: nothing outside the directory is read.
+                if sha256.len() != 64 || !sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
+                    return None;
+                }
+                std::fs::read(dir.join(sha256)).ok()
+            };
+            let reports = intent::check_intents(&values, &trust, files);
+            outcome(print_intent_reports(&reports, given))
+        }
+    }
+}
+
+/// Prints one block per intent; returns whether every intent is ok.
+fn print_intent_reports(reports: &[intent::IntentReport], trust_given: bool) -> bool {
+    use intent::{BodyCheck, LogOutcome};
+    for report in reports {
+        let signature = match &report.signature {
+            Ok(SignatureStatus::Verified { publisher, key, .. }) => {
+                format!("verified ({publisher} {key})")
+            }
+            Ok(SignatureStatus::Unverified) => "unsigned".to_owned(),
+            Err(Code::UnknownKey) if !trust_given => {
+                "unverified (no trusted keys given)".to_owned()
+            }
+            Err(code) => code.as_str().to_owned(),
+        };
+        println!(
+            "intent {} {}: signature: {signature}",
+            report.id, report.name
+        );
+        for op in &report.ops {
+            let mut line = format!("  {} {}", op.op, op.record);
+            match op.body {
+                Some(BodyCheck::Valid) => line.push_str(": body valid"),
+                Some(BodyCheck::Bad) => line.push_str(": bad_intent_body"),
+                Some(BodyCheck::Missing) => line.push_str(": body missing"),
+                None => {}
+            }
+            if let Some((count, reason)) = &op.redacted {
+                let versions = if *count == 1 { "version" } else { "versions" };
+                line.push_str(&format!(": {count} {versions} redacted ({reason})"));
+            }
+            println!("{line}");
+        }
+        match &report.log {
+            Some(LogOutcome::Gap { missing }) => {
+                let missing: Vec<String> = missing.iter().map(u64::to_string).collect();
+                println!("  log: log_gap (missing {})", missing.join(", "));
+            }
+            Some(LogOutcome::Rewrite) => println!("  log: log_rewrite"),
+            Some(LogOutcome::Accepted { lost }) if !lost.is_empty() => {
+                let lost: Vec<String> = lost.iter().map(u64::to_string).collect();
+                println!("  log: new generation; lost {}", lost.join(", "));
+            }
+            _ => {}
+        }
+    }
+    let unverified_ok = |report: &intent::IntentReport| {
+        !trust_given && matches!(report.signature, Err(Code::UnknownKey))
+    };
+    reports.iter().all(|report| {
+        report.ok()
+            || (unverified_ok(report) && {
+                let mut without = report.clone();
+                without.signature = Ok(SignatureStatus::Unverified);
+                without.ok()
+            })
+    })
 }
 
 /// A bundle's signature against what the reader trusts. A signed bundle with
