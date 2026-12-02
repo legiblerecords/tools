@@ -1,4 +1,4 @@
-//! Ed25519 signatures over Legible Records files: the three contexts, keys,
+//! Ed25519 signatures over Legible Records files: the contexts, keys,
 //! and the signature file (`manifest.sig`, `feed.sig`, `keys.sig`).
 
 use crate::bundle::canonical_record;
@@ -14,6 +14,8 @@ pub enum Context {
     Manifest,
     Feed,
     Keys,
+    /// An intent's signed line (intents.md § Signing).
+    Intent,
 }
 
 impl Context {
@@ -23,6 +25,7 @@ impl Context {
             Context::Manifest => b"legible-records/v1 manifest\n",
             Context::Feed => b"legible-records/v1 feed\n",
             Context::Keys => b"legible-records/v1 keys\n",
+            Context::Intent => b"legible-records/v1 intent\n",
         }
     }
 }
