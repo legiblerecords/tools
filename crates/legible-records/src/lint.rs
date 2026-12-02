@@ -3,7 +3,8 @@
 
 use serde_json::{json, Map, Value};
 
-use crate::short_form::{is_type_identifier, rule_entry, rule_holder, NoMembers};
+use crate::schema_path::{self, Miss};
+use crate::short_form::{is_type_identifier, rule_entry, rule_holder, NoMembers, TAXONOMY_KEY};
 
 /// One place a schema leaves the published subset.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -151,6 +152,22 @@ impl Walk<'_> {
                 findings.push(finding(&here, "x-stamp must be actor, author or at"));
             }
         }
+        if let Some(mark) = object.get("x-taxonomy") {
+            if !is_taxonomy(object, mark) {
+                findings.push(finding(
+                    &child(pointer, "x-taxonomy"),
+                    "x-taxonomy is only as taxonomy(…) expands it: a string of the taxonomy's keys, with id, version and list",
+                ));
+            }
+        }
+        if let Some(paths) = object.get("x-filterable") {
+            let here = child(pointer, "x-filterable");
+            if pointer.is_empty() {
+                self.filterable(object, paths, &here, findings);
+            } else {
+                findings.push(finding(&here, "x-filterable is only for the schema itself"));
+            }
+        }
         if object.get("additionalProperties") == Some(&Value::Bool(false)) {
             findings.push(finding(
                 &child(pointer, "additionalProperties"),
@@ -179,6 +196,62 @@ impl Walk<'_> {
                     self.node(value, &format!("{here}/{index}"), in_member, findings);
                 }
             }
+        }
+    }
+
+    /// Checks the schema's `x-filterable` (spec/filters.md § Filterable
+    /// fields): distinct paths, each leading to a property, none to a field
+    /// that identifies a person.
+    fn filterable(
+        &self,
+        object: &Map<String, Value>,
+        paths: &Value,
+        here: &str,
+        findings: &mut Vec<Finding>,
+    ) {
+        let Some(paths) = paths.as_array() else {
+            findings.push(finding(here, "x-filterable must be a list of paths"));
+            return;
+        };
+        let empty = Map::new();
+        let properties = object
+            .get("properties")
+            .and_then(Value::as_object)
+            .unwrap_or(&empty);
+        let mut seen: Vec<&str> = Vec::new();
+        for (index, path) in paths.iter().enumerate() {
+            let at = format!("{here}/{index}");
+            let Some(text) = path.as_str() else {
+                findings.push(finding(&at, "x-filterable must be a list of paths"));
+                continue;
+            };
+            let problem = match schema_path::parse(text) {
+                None => Some(format!("x-filterable: bad path {text}")),
+                Some(_) if seen.contains(&text) => Some(format!("x-filterable lists {text} twice")),
+                Some(steps) => match schema_path::resolve(&steps, properties, self.defs) {
+                    Err(Miss::NoField(name)) => {
+                        Some(format!("x-filterable: no field {name} in {text}"))
+                    }
+                    Err(Miss::NotList(name)) => {
+                        Some(format!("x-filterable: {name} isn't a list in {text}"))
+                    }
+                    Ok(found) => found
+                        .steps
+                        .iter()
+                        .map(|(_, property)| *property)
+                        .chain([found.target])
+                        .find_map(identifying_label)
+                        .map(|label| {
+                            format!(
+                                "x-filterable can't list {text}: it identifies a person (@{label})"
+                            )
+                        }),
+                },
+            };
+            if let Some(message) = problem {
+                findings.push(finding(&at, &message));
+            }
+            seen.push(text);
         }
     }
 
@@ -232,6 +305,74 @@ impl Walk<'_> {
             self.node(entry, &at, true, findings);
         }
     }
+}
+
+/// Labels that identify a person, with the labels under them
+/// (spec/filters.md § Filterable fields).
+const IDENTIFYING: [&str; 3] = ["user.name", "user.unique_id", "user.contact"];
+
+/// The first of a property's data labels that identifies a person.
+fn identifying_label(property: &Value) -> Option<String> {
+    property
+        .get("x-data")?
+        .as_array()?
+        .iter()
+        .filter_map(Value::as_str)
+        .find(|label| {
+            IDENTIFYING.iter().any(|key| {
+                label == key
+                    || label
+                        .strip_prefix(key)
+                        .is_some_and(|rest| rest.starts_with('.'))
+            })
+        })
+        .map(str::to_owned)
+}
+
+/// Whether a node with `x-taxonomy` is what `taxonomy(…)` expands to, or
+/// its nullable form, apart from `description`, `examples` and `x-data`.
+fn is_taxonomy(object: &Map<String, Value>, mark: &Value) -> bool {
+    let string = json!("string");
+    let nullable = json!(["string", "null"]);
+    let Some(mark) = mark.as_object() else {
+        return false;
+    };
+    let id_ok = mark
+        .get("id")
+        .and_then(Value::as_str)
+        .is_some_and(is_type_identifier);
+    let version_ok = mark
+        .get("version")
+        .and_then(Value::as_u64)
+        .is_some_and(|v| v >= 1);
+    let list_ok = mark
+        .get("list")
+        .and_then(Value::as_str)
+        .is_some_and(|list| {
+            list.starts_with(|ch: char| ch.is_ascii_lowercase() || ch == '_')
+                && list
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+        });
+    let type_ok = object.get("type") == Some(&string) || object.get("type") == Some(&nullable);
+    let others_ok = object.keys().all(|key| {
+        [
+            "type",
+            "pattern",
+            "x-taxonomy",
+            "description",
+            "examples",
+            "x-data",
+        ]
+        .contains(&key.as_str())
+    });
+    mark.len() == 3
+        && id_ok
+        && version_ok
+        && list_ok
+        && type_ok
+        && others_ok
+        && object.get("pattern").and_then(Value::as_str) == Some(TAXONOMY_KEY)
 }
 
 fn child(pointer: &str, key: &str) -> String {
@@ -601,6 +742,72 @@ mod tests {
                 "/properties/m/allOf/1",
                 "rule member one_of(x, at): no field at"
             )])
+        );
+    }
+
+    #[test]
+    fn filterable_paths_lead_to_properties_that_dont_identify_people() {
+        let common = crate::COMMON_V1_ID;
+        let schema = published(json!({
+            "status": {"type": "string"},
+            "email": {"type": "string", "x-data": ["user.contact.email.work"]},
+            "start": {"type": "string", "x-data": ["user.workplace"]},
+            "owner": {"type": "object", "properties": {"name": {"type": "string", "x-data": ["user.name"]}}},
+            "identifiers": {"type": "array", "items": {"$ref": format!("{common}#/$defs/identifier")}}
+        }));
+        let mut schema = schema;
+        schema["x-filterable"] = json!([
+            "status",
+            "email",
+            "start",
+            "owner.name",
+            "identifiers[].system",
+            "nothing",
+            "status",
+            "a[",
+            "owner[]"
+        ]);
+        assert_eq!(
+            messages(&schema),
+            pairs(&[
+                ("/x-filterable/1", "x-filterable can't list email: it identifies a person (@user.contact.email.work)"),
+                ("/x-filterable/3", "x-filterable can't list owner.name: it identifies a person (@user.name)"),
+                ("/x-filterable/5", "x-filterable: no field nothing in nothing"),
+                ("/x-filterable/6", "x-filterable lists status twice"),
+                ("/x-filterable/7", "x-filterable: bad path a["),
+                ("/x-filterable/8", "x-filterable: owner isn't a list in owner[]"),
+            ])
+        );
+        let nested =
+            published(json!({"a": {"type": "object", "properties": {}, "x-filterable": []}}));
+        assert_eq!(
+            messages(&nested),
+            pairs(&[(
+                "/properties/a/x-filterable",
+                "x-filterable is only for the schema itself"
+            )])
+        );
+    }
+
+    #[test]
+    fn taxonomy_marks_only_as_expanded() {
+        let mark = json!({"id": "org.example.data", "version": 1, "list": "categories"});
+        let key = TAXONOMY_KEY;
+        let schema = published(json!({
+            "good": {"type": "array", "items": {"type": "string", "pattern": key, "x-taxonomy": mark}},
+            "nullable": {"type": ["string", "null"], "pattern": key, "x-taxonomy": mark, "description": "d"},
+            "no_pattern": {"type": "string", "x-taxonomy": mark},
+            "number": {"type": "integer", "pattern": key, "x-taxonomy": mark},
+            "bad_mark": {"type": "string", "pattern": key, "x-taxonomy": {"id": "data", "version": 1, "list": "categories"}}
+        }));
+        let why = "x-taxonomy is only as taxonomy(…) expands it: a string of the taxonomy's keys, with id, version and list";
+        assert_eq!(
+            messages(&schema),
+            pairs(&[
+                ("/properties/bad_mark/x-taxonomy", why),
+                ("/properties/no_pattern/x-taxonomy", why),
+                ("/properties/number/x-taxonomy", why),
+            ])
         );
     }
 

@@ -261,3 +261,61 @@ fn standard_messages(schema: &Value) -> Vec<String> {
     }
     out
 }
+
+#[test]
+fn filters() {
+    use legible_records::filter::{check, read_day, Filter, Zone};
+    use std::collections::BTreeMap;
+
+    let mut failures = Vec::new();
+    for case in load("filters.json") {
+        let name = case["name"].as_str().unwrap();
+        let got = if let Some(schemas) = case.get("schemas") {
+            let schemas = schemas.as_array().unwrap();
+            let taxonomies = case
+                .get("taxonomies")
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            let report = check(&case["filter"], schemas, &taxonomies);
+            let list = |items: &[legible_records::filter::Problem]| {
+                items
+                    .iter()
+                    .map(|p| json!({"condition": p.condition, "message": p.message}))
+                    .collect::<Vec<_>>()
+            };
+            json!({"problems": list(&report.problems), "warnings": list(&report.warnings)})
+        } else {
+            let filter =
+                Filter::from_json(&case["filter"]).unwrap_or_else(|e| panic!("{name}: {e}"));
+            let day = read_day(case["as_of"]["day"].as_str().unwrap()).unwrap();
+            let zone = Zone::named(case["as_of"]["zone"].as_str().unwrap()).unwrap();
+            let records: BTreeMap<String, Value> = case["records"]
+                .as_object()
+                .unwrap()
+                .iter()
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect();
+            Value::Array(
+                filter
+                    .evaluate(&records, day, &zone)
+                    .into_iter()
+                    .map(|d| {
+                        let mut out = json!({"record": d.record, "result": d.outcome.as_str()});
+                        if let Some(condition) = d.condition {
+                            out["condition"] = json!(condition);
+                        }
+                        out
+                    })
+                    .collect(),
+            )
+        };
+        if got != case["expect"] {
+            failures.push(format!(
+                "{name}:\n  expected {}\n  got      {got}",
+                case["expect"]
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}

@@ -21,6 +21,9 @@ flate2 = { version = "1", default-features = false, features = ["rust_backend"] 
 sha2 = "0.10"
 ed25519-dalek = { version = "2", default-features = false, features = ["std", "fast", "zeroize", "rand_core"] }
 time = { version = "0.3", features = ["parsing", "formatting"] }
+# Time zones, for the organization's day in filters: the IANA database
+# bundled, so every build and platform gives the same days.
+jiff = { version = "1", default-features = false, features = ["std", "tzdb-bundle-always"] }
 getrandom = "0.2"
 zeroize = "1"
 legible-records = { path = "crates/legible-records", version = "0.5.0", default-features = false }
