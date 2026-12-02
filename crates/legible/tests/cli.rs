@@ -2982,6 +2982,28 @@ fn filter_check_reports_problems_and_warnings() {
          filter: where[2] level = secret: secret can't be level\n\
          filter: where[0] status = archived: warning: archived isn't a known status\n"
     );
+    let out = legible(&[
+        arg("filter"),
+        arg("check"),
+        arg("--json"),
+        arg("-s"),
+        &dir.path("system.json"),
+        arg("--type"),
+        arg("org.example.systems.system"),
+        arg("-w"),
+        arg("status = archived"),
+        arg("-w"),
+        arg("notes = x"),
+    ]);
+    assert_eq!(out.status.code(), Some(1));
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(
+        report,
+        serde_json::json!({
+            "problems": [{"condition": 1, "message": "notes isn't filterable"}],
+            "warnings": [{"condition": 0, "message": "archived isn't a known status"}]
+        })
+    );
     let ok = legible(&[
         arg("filter"),
         arg("check"),

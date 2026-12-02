@@ -28,6 +28,11 @@ pub enum FilterCommand {
         /// A taxonomy (.json) its `under` conditions name; repeat for several.
         #[arg(long = "taxonomy", short = 't', value_name = "FILE")]
         taxonomies: Vec<PathBuf>,
+        /// Print one JSON object, {"problems": [...], "warnings": [...]}, each with
+        /// `condition` (its position in where, or null) and `message`, as the spec's
+        /// vectors write them.
+        #[arg(long)]
+        json: bool,
         #[command(flatten)]
         schema: SchemaArgs,
     },
@@ -121,11 +126,26 @@ pub fn run(command: FilterCommand) -> Result<(), Stop> {
             filter,
             schemas,
             taxonomies,
+            json,
             schema,
         } => {
             let (filter, name) = filter.load()?;
             let schemas = load_schemas(&schemas, &schema)?;
             let taxonomies = load_taxonomies(&taxonomies)?;
+            if json {
+                let report = filter::check(&filter, &schemas, &taxonomies);
+                let list = |items: &[filter::Problem]| {
+                    items
+                        .iter()
+                        .map(|p| json!({"condition": p.condition, "message": p.message}))
+                        .collect::<Vec<_>>()
+                };
+                println!(
+                    "{}",
+                    json!({"problems": list(&report.problems), "warnings": list(&report.warnings)})
+                );
+                return outcome(report.problems.is_empty());
+            }
             outcome(check(&filter, &name, &schemas, &taxonomies, false))
         }
         FilterCommand::Run {
