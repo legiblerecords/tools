@@ -39,6 +39,8 @@ A release is made by pushing a tag `v<version>` matching the workspace version i
 | `legible lint <schema>` | Checks a published type against the published subset |
 | `legible check-compat <old> <new>` | Lists changes that would break readers or writers of the old version |
 | `legible validate -s <schema> <record.json\|record.ndjson>…` | Validates records against their types, chosen by `$type` and `version`; a broken rule is reported by rule, with its own message |
+| `legible filter check -f <filter.json> -s <schema>… [-t <taxonomy.json>…]` | Checks a filter against its type: conditions that parse, fields the type has and lists as filterable, values those fields can hold; prints problems (exit 1) and warnings |
+| `legible filter run -f <filter.json> --zone <zone> [--as-of <day>] <bundle\|record files\|dir>…` | Runs a filter over records and prints each record of its type as in, out or unknown, with the condition that decided it; checks the filter first when given `-s` |
 | `legible record hash <record.json>…` | Prints each record's content hash, the SHA-256 of its canonical line without `produced_by` and `source`: what an external reference's `sha256` pins |
 | `legible bundle pack <file or dir>… -o <bundle.zip>` | Packs records and attachments into a bundle |
 | `legible bundle verify <bundle> [-i <identity>] [--pin …] [--key-set …]` | Checks a bundle's hashes, file list, references and signature; decrypts an encrypted one with `-i` |
@@ -59,6 +61,20 @@ legible expand appetite.yaml --base https://monorail.tech/schemas/ > appetite.js
 legible lint appetite.json --base https://monorail.tech/schemas/
 legible validate -s appetite.json decision.json
 ```
+
+### Filters
+
+A filter picks records of one type ([spec/filters.md](https://github.com/legiblerecords/spec/blob/main/spec/filters.md)). Give one as a file, either a filter (`{"type", "where"}`) or a named filter (`org.legiblerecords.filter`), or on the command line with `--type` and a `--where` per condition:
+
+```sh
+legible filter check -s system.json -t data-taxonomy.json \
+  --type org.example.systems.system -w "status = active" -w "data_categories under user.financial"
+legible filter run -f mfa-scope.json -s system.json --zone America/Los_Angeles --as-of 2026-12-02 evidence.zip
+```
+
+`run` prints a line per record of the filter's type, in `kind:key` order: `in`, `out` or `unknown`, the record, and for out and unknown the condition that decided it, such as `where[3]: level in (confidential, restricted)`. A count goes to stderr. `--json` prints one object per record instead (`record`, `result`, `condition`), as the spec's vectors write them. Records come from bundles (`-i` decrypts one), record files and directories. A record file's kind is its type's title, from its schema when given with `-s`, and its key is its `id`. Give the records `->` conditions reach as well.
+
+`--zone` is the organization's IANA time zone, and a datetime becomes a day only in it. `--as-of` is the day `today` means. Without it, `run` reads the clock once and uses today in `--zone`. Give it to get the same result again later. Nothing is fetched. Unknown is a result, not an error, so `run` exits 0 whatever the records' results are. A filter with problems is exit 1.
 
 ### Signing
 

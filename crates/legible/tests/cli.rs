@@ -2871,3 +2871,155 @@ fn bundle_verify_checks_intents() {
     );
     assert!(out.contains("body valid"), "{out}");
 }
+
+/// A system type with filterable fields, two records of it and a filter.
+fn filter_setup(dir: &Temp) {
+    let schema = serde_json::json!({
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": "https://example.org/schemas/org.example.systems.system/v1.json",
+        "title": "system",
+        "type": "object",
+        "properties": {
+            "$type": {"const": "org.example.systems.system"},
+            "version": {"const": 1},
+            "id": {"type": "string"},
+            "status": {"type": "string", "examples": ["active", "retired"]},
+            "level": {"type": "string", "enum": ["public", "confidential"]},
+            "notes": {"type": "string"}
+        },
+        "required": ["$type", "version", "id"],
+        "x-filterable": ["status", "level"]
+    });
+    std::fs::write(dir.path("system.json"), schema.to_string()).unwrap();
+    std::fs::create_dir_all(dir.path("records")).unwrap();
+    for (id, status, level) in [
+        ("a", "active", Some("confidential")),
+        ("b", "active", None),
+        ("c", "retired", Some("public")),
+    ] {
+        let mut record = serde_json::json!({"$type": "org.example.systems.system", "version": 1, "id": id, "status": status});
+        if let Some(level) = level {
+            record["level"] = level.into();
+        }
+        std::fs::write(dir.path(&format!("records/{id}.json")), record.to_string()).unwrap();
+    }
+    let filter = serde_json::json!({"type": "org.example.systems.system", "where": ["status = active", "level = confidential"]});
+    std::fs::write(dir.path("filter.json"), filter.to_string()).unwrap();
+}
+
+#[test]
+fn filter_run_prints_each_record_with_its_deciding_condition() {
+    let dir = Temp::new("filter-run");
+    filter_setup(&dir);
+    let out = legible(&[
+        arg("filter"),
+        arg("run"),
+        arg("-f"),
+        &dir.path("filter.json"),
+        arg("--zone"),
+        arg("UTC"),
+        arg("--as-of"),
+        arg("2026-12-02"),
+        arg("-s"),
+        &dir.path("system.json"),
+        &dir.path("records"),
+    ]);
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stderr));
+    assert_eq!(
+        text(&out.stdout),
+        "in       system:a\n\
+         unknown  system:b  where[1]: level = confidential\n\
+         out      system:c  where[0]: status = active\n"
+    );
+    assert!(
+        text(&out.stderr).contains("3 records, as of 2026-12-02 in UTC: 1 in, 1 out, 1 unknown")
+    );
+
+    let out = legible(&[
+        arg("filter"),
+        arg("run"),
+        arg("-f"),
+        &dir.path("filter.json"),
+        arg("--zone"),
+        arg("UTC"),
+        arg("--as-of"),
+        arg("2026-12-02"),
+        arg("--json"),
+        &dir.path("records"),
+    ]);
+    let lines: Vec<serde_json::Value> = text(&out.stdout)
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(
+        lines[1],
+        serde_json::json!({"record": "system:b", "result": "unknown", "condition": 1})
+    );
+}
+
+#[test]
+fn filter_check_reports_problems_and_warnings() {
+    let dir = Temp::new("filter-check");
+    filter_setup(&dir);
+    let out = legible(&[
+        arg("filter"),
+        arg("check"),
+        arg("-s"),
+        &dir.path("system.json"),
+        arg("--type"),
+        arg("org.example.systems.system"),
+        arg("-w"),
+        arg("status = archived"),
+        arg("-w"),
+        arg("notes = x"),
+        arg("-w"),
+        arg("level = secret"),
+    ]);
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(
+        text(&out.stdout),
+        "filter: where[1] notes = x: notes isn't filterable\n\
+         filter: where[2] level = secret: secret can't be level\n\
+         filter: where[0] status = archived: warning: archived isn't a known status\n"
+    );
+    let ok = legible(&[
+        arg("filter"),
+        arg("check"),
+        arg("-s"),
+        &dir.path("system.json"),
+        arg("-f"),
+        &dir.path("filter.json"),
+    ]);
+    assert_eq!(ok.status.code(), Some(0), "{}", text(&ok.stdout));
+}
+
+#[test]
+fn filter_run_refuses_a_filter_with_problems_and_a_bad_zone() {
+    let dir = Temp::new("filter-refuse");
+    filter_setup(&dir);
+    let out = legible(&[
+        arg("filter"),
+        arg("run"),
+        arg("--type"),
+        arg("org.example.systems.system"),
+        arg("-w"),
+        arg("notes = x"),
+        arg("--zone"),
+        arg("UTC"),
+        arg("-s"),
+        &dir.path("system.json"),
+        &dir.path("records"),
+    ]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(text(&out.stdout).contains("notes isn't filterable"));
+    let out = legible(&[
+        arg("filter"),
+        arg("run"),
+        arg("-f"),
+        &dir.path("filter.json"),
+        arg("--zone"),
+        arg("Mars/Base"),
+        &dir.path("records"),
+    ]);
+    assert_eq!(out.status.code(), Some(2));
+}

@@ -696,6 +696,12 @@ impl Zone {
             .map_err(|_| format!("{name} isn't an IANA time zone"))
     }
 
+    /// The organization's day at `now`, for a caller that reads the clock:
+    /// an as-of day for [`Filter::evaluate`].
+    pub fn day_at(&self, now: crate::time::Instant) -> Option<Date> {
+        self.day_of(now.offset_date_time())
+    }
+
     /// The day on which `moment` falls in this zone.
     pub fn day_of(&self, moment: OffsetDateTime) -> Option<Date> {
         let stamp = jiff::Timestamp::from_second(moment.unix_timestamp()).ok()?;
