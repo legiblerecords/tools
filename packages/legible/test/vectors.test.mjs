@@ -68,6 +68,64 @@ test("lint and checkCompat", () => {
   );
 });
 
+// The checking cases (spec/filters.md § Checking a filter). checkFilter takes
+// taxonomies as a list, keyed by their own id@version, as the CLI's -t does.
+test("filters.json: checkFilter", () => {
+  const failures = [];
+  let count = 0;
+  for (const c of vectors("filters.json")) {
+    if (!c.schemas) continue;
+    count++;
+    const got = legible.checkFilter(c.filter, c.schemas, Object.values(c.taxonomies ?? {}));
+    try {
+      assert.deepStrictEqual(got, c.expect);
+    } catch {
+      failures.push(`${c.name}: expected ${JSON.stringify(c.expect)} got ${JSON.stringify(got)}`);
+    }
+  }
+  assert.ok(count >= 10, `only ${count} checking cases`);
+  assert.deepEqual(failures, []);
+});
+
+test("checkFilter: named filters, taxonomies and values", () => {
+  const thing = legible.expand(
+    "type: org.example.thing\nversion: 1\nfields:\n  id: slug\n  count?: integer\n  code?: /^[A-Z]{2}$/\nfilterable: [count, code]\n",
+    "thing",
+    { base: "https://example.org/schemas/" },
+  ).body;
+  const check = (where) => legible.checkFilter({ type: "org.example.thing", where }, [thing]);
+  assert.deepEqual(check(["count = 1.0", "code = AB"]), { problems: [], warnings: [] });
+  assert.deepEqual(check(["count = 1.5", "code = ABC", "code = Ab"]).problems, [
+    { condition: 0, message: "1.5 can't be count" },
+    { condition: 1, message: "ABC can't be code" },
+    { condition: 2, message: "Ab can't be code" },
+  ]);
+  const named = { $type: "org.legiblerecords.filter", version: 1, id: "f", title: "F", filter: { type: "org.example.thing", where: ["cont = 1"] } };
+  assert.deepEqual(legible.checkFilter(named, [thing]).problems, [{ condition: 0, message: "no field cont" }]);
+  assert.throws(() => legible.checkFilter({ $type: "org.legiblerecords.filter" }, [thing]), /a named filter without a filter/);
+  assert.throws(() => legible.checkFilter({ type: "org.example.thing" }, thing), /schemas must be an array/);
+  assert.throws(() => legible.checkFilter({ type: "org.example.thing" }, [thing], [{ id: "x" }]), /taxonomies\[0\]: a taxonomy needs an id and a version/);
+  const taxonomy = { id: "org.example.data", version: 1, categories: [] };
+  assert.throws(() => legible.checkFilter({ type: "org.example.thing" }, [thing], [taxonomy, taxonomy]), /taxonomies\[1\]: a second org.example.data@1/);
+});
+
+test("checks.json: checkAddsUp", () => {
+  const failures = [];
+  let count = 0;
+  for (const c of vectors("checks.json")) {
+    if (Object.keys(c).sort().join() !== "check,expect,name") continue;
+    count++;
+    const got = legible.checkAddsUp(c.check);
+    try {
+      assert.deepStrictEqual(got, c.expect);
+    } catch {
+      failures.push(`${c.name}: expected ${JSON.stringify(c.expect)} got ${JSON.stringify(got)}`);
+    }
+  }
+  assert.ok(count >= 10, `only ${count} adding-up cases`);
+  assert.deepEqual(failures, []);
+});
+
 test("the web build loads the same module", async () => {
   const web = await import("../dist/legible_records_wasm.js");
   const bytes = readFileSync(new URL("../dist/legible_records_wasm_bg.wasm", import.meta.url));

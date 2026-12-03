@@ -148,6 +148,179 @@ pub fn check_compat(old: JsValue, new: JsValue) -> Result<JsValue, JsError> {
     to_js(&out)
 }
 
+/// Checks a filter against its type (spec/filters.md § Checking a filter).
+/// `filter` is `{ type, where }`, or a named filter
+/// (`org.legiblerecords.filter`), whose `filter` is checked. `schemas` are
+/// the expanded schemas of the filter's type and of each type its `->`
+/// conditions reach. `taxonomies`, optional, are the taxonomies its `under`
+/// conditions name, each a document with an `id` and a `version`. Returns
+/// `{ problems, warnings }`, each `[{ condition, message }]` with
+/// `condition` the position in `where` (`null` for the whole filter), as the
+/// spec's vectors write them. A filter with problems mustn't be written.
+#[wasm_bindgen(js_name = checkFilter)]
+pub fn check_filter(
+    filter: JsValue,
+    schemas: JsValue,
+    taxonomies: JsValue,
+) -> Result<JsValue, JsError> {
+    let mut filter = from_js(filter, "filter")?;
+    if filter.get("$type").and_then(Value::as_str) == Some("org.legiblerecords.filter") {
+        filter = filter
+            .get("filter")
+            .cloned()
+            .ok_or_else(|| JsError::new("filter: a named filter without a filter"))?;
+    }
+    if !filter.is_object() {
+        return Err(JsError::new("filter must be an object"));
+    }
+    let Value::Array(schemas) = from_js(schemas, "schemas")? else {
+        return Err(JsError::new("schemas must be an array of expanded schemas"));
+    };
+    let mut by_key = serde_json::Map::new();
+    if !(taxonomies.is_undefined() || taxonomies.is_null()) {
+        let Value::Array(list) = from_js(taxonomies, "taxonomies")? else {
+            return Err(JsError::new("taxonomies must be an array of taxonomies"));
+        };
+        for (i, taxonomy) in list.into_iter().enumerate() {
+            let id = taxonomy.get("id").and_then(Value::as_str);
+            let version = taxonomy.get("version").and_then(Value::as_u64);
+            let (Some(id), Some(version)) = (id, version) else {
+                return Err(JsError::new(&format!(
+                    "taxonomies[{i}]: a taxonomy needs an id and a version"
+                )));
+            };
+            let key = format!("{id}@{version}");
+            if by_key.insert(key.clone(), taxonomy).is_some() {
+                return Err(JsError::new(&format!("taxonomies[{i}]: a second {key}")));
+            }
+        }
+    }
+    let report = legible_records::filter::check_with(&filter, &schemas, &by_key, &holds);
+    let list = |items: &[legible_records::filter::Problem]| -> Vec<Value> {
+        items
+            .iter()
+            .map(|p| serde_json::json!({"condition": p.condition, "message": p.message}))
+            .collect()
+    };
+    to_js(&serde_json::json!({
+        "problems": list(&report.problems),
+        "warnings": list(&report.warnings),
+    }))
+}
+
+/// The filters inside a record, so that each can be given to `checkFilter`:
+/// each value where `schema`, the record's type's expanded schema, has a
+/// field that is `common.filter`. Returns `[{ pointer, filter }]`, with the
+/// filter's JSON Pointer in the record, in document order.
+#[wasm_bindgen(js_name = filtersIn)]
+pub fn filters_in(schema: JsValue, record: JsValue) -> Result<JsValue, JsError> {
+    let schema = from_js(schema, "schema")?;
+    let record = from_js(record, "record")?;
+    let found: Vec<Value> = legible_records::filter::filters_in(&schema, &record)
+        .into_iter()
+        .map(|(pointer, filter)| serde_json::json!({"pointer": pointer, "filter": filter}))
+        .collect();
+    to_js(&found)
+}
+
+/// Where a check (`org.legiblerecords.check`) doesn't add up: its counts,
+/// outcome and `changes_on` against its rows and findings (spec
+/// selections-and-checks.md § What must add up). Returns the problems'
+/// messages, in the spec's order; empty when it adds up. It reads only the
+/// check, not the records it judged.
+#[wasm_bindgen(js_name = checkAddsUp)]
+pub fn check_adds_up(check: JsValue) -> Result<JsValue, JsError> {
+    to_js(&legible_records::check::add_up(&from_js(check, "check")?))
+}
+
+/// Whether `value` meets `schema`: `{"allOf": [...]}`, each entry holding
+/// only `type`, `enum`, `const` and `pattern`, as `checkFilter` asks. JSON
+/// Schema's patterns are ECMAScript regular expressions, so a pattern is
+/// tested with the host's `RegExp`, with the `u` flag. Anything this can't
+/// read, such as a pattern `RegExp` refuses, holds, as the CLI's check does
+/// with a schema it can't compile.
+fn holds(schema: &Value, value: &Value) -> bool {
+    let Some(entries) = schema.get("allOf").and_then(Value::as_array) else {
+        return true;
+    };
+    entries.iter().all(|entry| {
+        let type_ok = match entry.get("type") {
+            Some(Value::String(name)) => is_type(value, name),
+            Some(Value::Array(names)) => names
+                .iter()
+                .any(|name| name.as_str().is_none_or(|name| is_type(value, name))),
+            _ => true,
+        };
+        let enum_ok = match entry.get("enum") {
+            Some(Value::Array(options)) => options.iter().any(|option| same(option, value)),
+            _ => true,
+        };
+        let const_ok = entry.get("const").is_none_or(|c| same(c, value));
+        let pattern_ok = match (entry.get("pattern"), value) {
+            (Some(Value::String(pattern)), Value::String(text)) => matches(pattern, text),
+            _ => true,
+        };
+        type_ok && enum_ok && const_ok && pattern_ok
+    })
+}
+
+/// JSON Schema's `type`: an integer is any number with no fraction, `1.0` too.
+fn is_type(value: &Value, name: &str) -> bool {
+    match name {
+        "null" => value.is_null(),
+        "boolean" => value.is_boolean(),
+        "object" => value.is_object(),
+        "array" => value.is_array(),
+        "string" => value.is_string(),
+        "number" => value.is_number(),
+        "integer" => {
+            value.is_i64()
+                || value.is_u64()
+                || value
+                    .as_f64()
+                    .is_some_and(|n| n.is_finite() && n.fract() == 0.0)
+        }
+        _ => true,
+    }
+}
+
+/// JSON Schema's equality, for `enum` and `const`: numbers by value, so `1`
+/// and `1.0` are the same; lists item by item; objects by their members.
+fn same(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(x), Value::Number(y)) => {
+            match (x.as_i64(), y.as_i64(), x.as_u64(), y.as_u64()) {
+                (Some(x), Some(y), _, _) => x == y,
+                (_, _, Some(x), Some(y)) => x == y,
+                _ => x.as_f64() == y.as_f64(),
+            }
+        }
+        (Value::Array(x), Value::Array(y)) => {
+            x.len() == y.len() && x.iter().zip(y).all(|(x, y)| same(x, y))
+        }
+        (Value::Object(x), Value::Object(y)) => {
+            x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| same(v, w)))
+        }
+        _ => a == b,
+    }
+}
+
+#[wasm_bindgen]
+extern "C" {
+    /// The host's `RegExp`, bound here so that a pattern it refuses comes
+    /// back as an error rather than a thrown exception.
+    #[wasm_bindgen(js_name = RegExp)]
+    type HostRegExp;
+    #[wasm_bindgen(constructor, catch, js_class = "RegExp")]
+    fn new(pattern: &str, flags: &str) -> Result<HostRegExp, JsValue>;
+    #[wasm_bindgen(method, js_class = "RegExp")]
+    fn test(this: &HostRegExp, text: &str) -> bool;
+}
+
+fn matches(pattern: &str, text: &str) -> bool {
+    HostRegExp::new(pattern, "u").map_or(true, |regexp| regexp.test(text))
+}
+
 /// Parses restricted YAML. Returns `{ ok: true, value }`, or
 /// `{ ok: false, error: { reason, line, col, message } }`.
 #[wasm_bindgen(js_name = parseYaml)]

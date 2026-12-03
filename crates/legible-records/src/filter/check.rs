@@ -27,7 +27,25 @@ pub struct Report {
 /// schemas of its type and of the types its `->` conditions reach, and
 /// `taxonomies`, from `<id>@<version>` to a taxonomy, for its `under`
 /// conditions.
+#[cfg(feature = "validate")]
 pub fn check(filter: &Value, schemas: &[Value], taxonomies: &Map<String, Value>) -> Report {
+    check_with(filter, schemas, taxonomies, &|schema, value| {
+        jsonschema::validator_for(schema).map_or(true, |v| v.is_valid(value))
+    })
+}
+
+/// [`check`], with `holds` deciding whether a value of `=` or `in` is one its
+/// field can hold. `holds` is given `{"allOf": [...]}`, each entry the
+/// `type`, `enum`, `const` and `pattern` of one schema in the field's chain,
+/// and the value; it answers true when it can't tell. For a host without
+/// the `validate` feature, such as the WebAssembly build, which checks
+/// patterns with the host's own regular expressions.
+pub fn check_with(
+    filter: &Value,
+    schemas: &[Value],
+    taxonomies: &Map<String, Value>,
+    holds: &dyn Fn(&Value, &Value) -> bool,
+) -> Report {
     let mut report = Report::default();
     let type_name = filter.get("type").and_then(Value::as_str).unwrap_or("");
     let Some(target) = schemas
@@ -46,6 +64,7 @@ pub fn check(filter: &Value, schemas: &[Value], taxonomies: &Map<String, Value>)
         let mut checker = Checker {
             schemas,
             taxonomies,
+            holds,
             warnings: Vec::new(),
         };
         let found = match text.as_str().map(parse) {
@@ -118,6 +137,7 @@ enum Kind {
 struct Checker<'v> {
     schemas: &'v [Value],
     taxonomies: &'v Map<String, Value>,
+    holds: &'v dyn Fn(&Value, &Value) -> bool,
     warnings: Vec<String>,
 }
 
@@ -181,8 +201,7 @@ impl<'v> Checker<'v> {
             }
         }
         let schema = json!({ "allOf": checks });
-        let holds = jsonschema::validator_for(&schema).map_or(true, |v| v.is_valid(value));
-        if !holds {
+        if !(self.holds)(&schema, value) {
             return Err(format!("{} can't be {path}", shown(value)));
         }
         if let Some(examples) = chain.iter().find_map(|node| known(node)) {

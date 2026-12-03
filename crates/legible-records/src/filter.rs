@@ -19,10 +19,10 @@ use serde_json::{Number, Value};
 use time::format_description::well_known::Rfc3339;
 use time::{Date, Duration, Month, OffsetDateTime};
 
-#[cfg(feature = "validate")]
 mod check;
 #[cfg(feature = "validate")]
-pub use check::{check, filters_in, Problem, Report};
+pub use check::check;
+pub use check::{check_with, filters_in, Problem, Report};
 
 // ---------- Conditions ----------
 
