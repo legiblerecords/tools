@@ -581,6 +581,95 @@
    ]
   },
   {
+   "name": "hyphens-belong-to-names",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "started_on before end-date"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:ended-before": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "ended-before",
+     "started_on": "2026-07-01",
+     "end-date": "2026-06-01"
+    },
+    "system:ends-later": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "ends-later",
+     "started_on": "2026-01-05",
+     "end-date": "2026-06-01"
+    },
+    "system:underscore-only": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "underscore-only",
+     "started_on": "2026-01-05",
+     "end_date": "2026-06-01"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:ended-before",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:ends-later",
+     "result": "in"
+    },
+    {
+     "record": "system:underscore-only",
+     "result": "unknown",
+     "condition": 0
+    }
+   ]
+  },
+  {
+   "name": "not-alone-is-a-field",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "not"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:has-not": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "has-not",
+     "not": "kept for the example"
+    },
+    "system:no-not": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "no-not"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:has-not",
+     "result": "in"
+    },
+    {
+     "record": "system:no-not",
+     "result": "out",
+     "condition": 0
+    }
+   ]
+  },
+  {
    "name": "contains",
    "filter": {
     "type": "org.example.systems.system",
@@ -1730,6 +1819,62 @@
    ]
   },
   {
+   "name": "today-is-the-as-of-day",
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "started_on before today",
+     "started_on not_before today_floor"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:after-the-floor": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "after-the-floor",
+     "started_on": "2026-12-01",
+     "today": "2026-11-01",
+     "today_floor": "2026-11-15"
+    },
+    "system:before-the-floor": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "before-the-floor",
+     "started_on": "2026-11-10",
+     "today": "2026-11-01",
+     "today_floor": "2026-11-15"
+    },
+    "system:not-yet": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "not-yet",
+     "started_on": "2026-12-05",
+     "today": "2026-12-31",
+     "today_floor": "2026-11-15"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:after-the-floor",
+     "result": "in"
+    },
+    {
+     "record": "system:before-the-floor",
+     "result": "out",
+     "condition": 1
+    },
+    {
+     "record": "system:not-yet",
+     "result": "out",
+     "condition": 0
+    }
+   ]
+  },
+  {
    "name": "two-fields-in-days",
    "filter": {
     "type": "org.example.findings.finding",
@@ -2766,7 +2911,11 @@
      "any_of (status = active)",
      "started_on before 2026-02-30",
      "started_on before \"7\"",
-     "maintainers[] -> (status = active) -> (status = active)"
+     "maintainers[] -> (status = active) -> (status = active)",
+     "started_on before today + 1day",
+     "started_on before last_seen_at-1 day",
+     "started_on before today-1 day",
+     "not = active"
     ]
    },
    "schemas": [
@@ -3033,6 +3182,22 @@
      },
      {
       "condition": 11,
+      "message": "bad condition"
+     },
+     {
+      "condition": 12,
+      "message": "bad condition"
+     },
+     {
+      "condition": 13,
+      "message": "bad condition"
+     },
+     {
+      "condition": 14,
+      "message": "bad condition"
+     },
+     {
+      "condition": 15,
       "message": "bad condition"
      }
     ],
