@@ -6,7 +6,7 @@ use legible_records::intent::{
     check_body, check_intent_signature, sign_intent, signed_line, LogOutcome, LogReader,
 };
 use legible_records::keys::{parse_pin, Trust};
-use legible_records::sign::{from_b64url, SigningKey};
+use legible_records::sign::{from_b64url, Alg, SigningKey};
 use serde_json::{json, Value};
 
 fn vectors() -> Value {
@@ -15,9 +15,9 @@ fn vectors() -> Value {
     serde_json::from_str(&text).expect("vectors are JSON")
 }
 
-fn trust(publisher: &str, id: &str, public_key: &str) -> Trust {
+fn trust(publisher: &str, id: &str, alg: &str, public_key: &str) -> Trust {
     Trust {
-        pins: vec![parse_pin(publisher, id, "ed25519", public_key).unwrap()],
+        pins: vec![parse_pin(publisher, id, alg, public_key).unwrap()],
         ..Trust::default()
     }
 }
@@ -39,9 +39,11 @@ fn signature_vectors() {
                 case["signed_line"]
             ));
         }
+        // The key the case's sig names, of the case's alg.
         let trust = trust(
             "acme.example",
-            "2026-11",
+            intent["sig"]["key"].as_str().unwrap_or("2026-11"),
+            case["alg"].as_str().unwrap(),
             case["public_key"].as_str().unwrap(),
         );
         let got = match check_intent_signature(intent, &trust) {
@@ -141,9 +143,9 @@ const TEST_SEED: [u8; 32] = [7; 32];
 
 #[test]
 fn sign_then_check() {
-    let key = SigningKey::from_seed("acme.example", "2026-11", TEST_SEED).unwrap();
+    let key = SigningKey::from_seed(Alg::MlDsa65, "acme.example", "2026-11", TEST_SEED).unwrap();
     let public = legible_records::sign::b64url(&key.public().key);
-    let trust = trust("acme.example", "2026-11", &public);
+    let trust = trust("acme.example", "2026-11", "ml-dsa-65", &public);
     let intent = json!({
         "$type": "org.legiblerecords.intent", "version": 1, "id": "01je4m7x2q9v8k3t6r5b0n1c2d",
         "name": "roster.save", "at": "2026-12-01T15:04:05.000Z",

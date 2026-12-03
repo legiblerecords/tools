@@ -585,8 +585,9 @@ function parsePin(text) {
   if (!/^[a-z0-9][a-z0-9.-]{0,63}$/.test(id)) {
     throw new Failed(`--pin ${text}: ${JSON.stringify(id)} is not a key id: ${shape}`);
   }
-  if (!/^[A-Za-z0-9_-]{43}$/.test(publicKey)) {
-    throw new Failed(`--pin ${text}: the public key isn't 32 bytes of base64url without padding`);
+  // An ml-dsa-65 key is 1,952 bytes (2,603 characters), an ed25519 key 32 (43).
+  if (!/^([A-Za-z0-9_-]{2603}|[A-Za-z0-9_-]{43})$/.test(publicKey)) {
+    throw new Failed(`--pin ${text}: the public key isn't an ml-dsa-65 key (1952 bytes) or an ed25519 key (32 bytes) in base64url without padding`);
   }
   try {
     return legible.parsePin(text);

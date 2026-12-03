@@ -73,7 +73,7 @@ pub fn sign_intent(intent: &Value, key: &SigningKey) -> Result<Value, String> {
     if !intent.is_object() {
         return Err("an intent must be a JSON object".to_owned());
     }
-    let file = sign(key, Context::Intent, &signed_line(intent));
+    let file = sign(key, Context::Intent, &signed_line(intent))?;
     let sig: Value = serde_json::from_slice(&file.to_bytes()).expect("a signature file is JSON");
     let mut signed = intent.clone();
     signed["sig"] = sig;

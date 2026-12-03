@@ -4,7 +4,7 @@ use legible_records::code::Code;
 use legible_records::keys::{
     decide_key_set, parse_pin, KeySet, KeySetDecision, KeyState, Lookup, Pin, Trust,
 };
-use legible_records::sign::{b64url, from_b64url};
+use legible_records::sign::{b64url, from_b64url, Alg};
 use legible_records::time;
 
 use serde_json::Value;
@@ -84,12 +84,17 @@ const SET: &str = r#"{"$type":"org.legiblerecords.keys","version":1,"publisher":
   {"id":"2026-11","alg":"ed25519","public_key":"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg","created_at":"2026-11-24T00:00:00Z"},
   {"id":"2030-01","alg":"ed448","public_key":"zRSzf5VulTGU_3-3Oz2B3MVh1hp1OAlLfD4aZD7l86o","created_at":"2026-11-24T00:00:00Z"}]}"#;
 
+/// A pin of `key`, whose length gives its alg.
 fn pin(id: &str, key: &str) -> Pin {
+    let public_key = from_b64url(key).unwrap();
     Pin {
         publisher: "acme.example".to_owned(),
         id: id.to_owned(),
-        alg: "ed25519".to_owned(),
-        public_key: from_b64url(key).unwrap().try_into().unwrap(),
+        alg: Alg::for_public_key_len(public_key.len())
+            .unwrap()
+            .as_str()
+            .to_owned(),
+        public_key,
     }
 }
 
@@ -180,10 +185,10 @@ fn parse_refuses_what_is_not_a_key_set() {
 fn endorsement_in_another_context_is_bad() {
     use legible_records::sign::{sign, Context, SigningKey};
     // Test-only seed.
-    let key = SigningKey::from_seed("acme.example", "2026-11", [7; 32]).unwrap();
+    let key = SigningKey::from_seed(Alg::MlDsa65, "acme.example", "2026-11", [7; 32]).unwrap();
     let public = b64url(&key.public().key);
     let set = format!(
-        r#"{{"$type":"org.legiblerecords.keys","version":1,"publisher":"acme.example","updated_at":"2026-11-24T00:00:00Z","keys":[{{"id":"2026-11","alg":"ed25519","public_key":"{public}","created_at":"2026-11-24T00:00:00Z"}},{{"id":"next","alg":"ed25519","public_key":"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg","created_at":"2026-11-24T00:00:00Z"}}]}}"#
+        r#"{{"$type":"org.legiblerecords.keys","version":1,"publisher":"acme.example","updated_at":"2026-11-24T00:00:00Z","keys":[{{"id":"2026-11","alg":"ml-dsa-65","public_key":"{public}","created_at":"2026-11-24T00:00:00Z"}},{{"id":"next","alg":"ed25519","public_key":"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg","created_at":"2026-11-24T00:00:00Z"}}]}}"#
     );
     let anchors = [pin("2026-11", &public)];
     let now = time::parse("2026-12-01T00:00:00Z").unwrap();
@@ -192,7 +197,7 @@ fn endorsement_in_another_context_is_bad() {
         (Context::Feed, Err(Code::BadEndorsement)),
         (Context::Keys, Ok(KeySetDecision::Accepted)),
     ] {
-        let sig = sign(&key, context, set.as_bytes()).to_bytes();
+        let sig = sign(&key, context, set.as_bytes()).unwrap().to_bytes();
         let verdict = decide_key_set(None, &anchors, set.as_bytes(), Some(&sig), now, None);
         assert_eq!(verdict.outcome, expect, "{context:?}");
     }
@@ -234,6 +239,50 @@ fn pins_parse_in_one_place() {
         "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
     )
     .is_err());
+}
+
+#[test]
+fn a_pin_without_an_alg_takes_the_one_its_length_names() {
+    use legible_records::keys::{parse_pin_any_alg, parse_pin_text};
+    use legible_records::sign::{Alg, SigningKey};
+    // Test-only seed.
+    let key = SigningKey::from_seed(Alg::MlDsa65, "acme.example", "2026-11", [7; 32]).unwrap();
+    let public = b64url(&key.public().key);
+    let pin = parse_pin_text(&format!("acme.example/2026-11={public}")).unwrap();
+    assert_eq!(pin.alg, "ml-dsa-65");
+    assert_eq!(pin.public_key, key.public().key);
+    // An ed25519 key's bytes named as ml-dsa-65, and the other way round,
+    // are refused: each alg has its own length.
+    let ed = "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg";
+    assert!(parse_pin("acme.example", "k", "ml-dsa-65", ed).is_err());
+    assert!(parse_pin("acme.example", "k", "ed25519", &public).is_err());
+    assert_eq!(
+        parse_pin_any_alg("acme.example", "k", None, ed)
+            .unwrap()
+            .alg,
+        "ed25519"
+    );
+    // A length that is neither alg's.
+    assert!(parse_pin_text(&format!("acme.example/k={}", b64url(&[1; 48]))).is_err());
+}
+
+#[test]
+fn a_key_of_an_unknown_alg_may_have_any_length_but_must_be_canonical() {
+    let long = b64url(&[3; 100]);
+    let set = SET.replace("zRSzf5VulTGU_3-3Oz2B3MVh1hp1OAlLfD4aZD7l86o", &long);
+    assert!(KeySet::parse(set.as_bytes()).is_ok());
+    // Not canonical: the last character's unused bits aren't zero.
+    let set = SET.replace(
+        "zRSzf5VulTGU_3-3Oz2B3MVh1hp1OAlLfD4aZD7l86o",
+        "zRSzf5VulTGU_3-3Oz2B3MVh1hp1OAlLfD4aZD7l86p",
+    );
+    assert_eq!(KeySet::parse(set.as_bytes()).unwrap_err(), Code::BadKeySet);
+    // A known alg's key must have its length.
+    let set = SET.replace(
+        "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+        &b64url(&[5; 33]),
+    );
+    assert_eq!(KeySet::parse(set.as_bytes()).unwrap_err(), Code::BadKeySet);
 }
 
 #[test]
@@ -299,21 +348,23 @@ fn keys_sig_by_an_aliased_anchor_is_no_endorsement() {
     use legible_records::sign::{sign, Context, SigningKey};
     // Test-only seed. P is pinned as "x"; the new set lists P as "y" and adds
     // a key, and keys.sig by P names "x".
-    let key = SigningKey::from_seed("acme.example", "x", [7; 32]).unwrap();
+    let key = SigningKey::from_seed(Alg::MlDsa65, "acme.example", "x", [7; 32]).unwrap();
     let public = b64url(&key.public().key);
     let set = format!(
-        r#"{{"$type":"org.legiblerecords.keys","version":1,"publisher":"acme.example","updated_at":"2026-11-24T00:00:00Z","keys":[{{"id":"y","alg":"ed25519","public_key":"{public}","created_at":"2026-11-24T00:00:00Z"}},{{"id":"next","alg":"ed25519","public_key":"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg","created_at":"2026-11-24T00:00:00Z"}}]}}"#
+        r#"{{"$type":"org.legiblerecords.keys","version":1,"publisher":"acme.example","updated_at":"2026-11-24T00:00:00Z","keys":[{{"id":"y","alg":"ml-dsa-65","public_key":"{public}","created_at":"2026-11-24T00:00:00Z"}},{{"id":"next","alg":"ed25519","public_key":"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg","created_at":"2026-11-24T00:00:00Z"}}]}}"#
     );
     let anchors = [pin("x", &public)];
     let now = time::parse("2026-12-01T00:00:00Z").unwrap();
-    let sig = sign(&key, Context::Keys, set.as_bytes()).to_bytes();
+    let sig = sign(&key, Context::Keys, set.as_bytes())
+        .unwrap()
+        .to_bytes();
     let verdict = decide_key_set(None, &anchors, set.as_bytes(), Some(&sig), now, None);
     assert_eq!(verdict.outcome, Ok(KeySetDecision::NeedsApproval));
 
     // The same alias in the held set: the new set lists P as "y" too.
     let held = KeySet::parse(
         format!(
-            r#"{{"$type":"org.legiblerecords.keys","version":1,"publisher":"acme.example","updated_at":"2026-11-23T00:00:00Z","keys":[{{"id":"y","alg":"ed25519","public_key":"{public}","created_at":"2026-11-23T00:00:00Z"}}]}}"#
+            r#"{{"$type":"org.legiblerecords.keys","version":1,"publisher":"acme.example","updated_at":"2026-11-23T00:00:00Z","keys":[{{"id":"y","alg":"ml-dsa-65","public_key":"{public}","created_at":"2026-11-23T00:00:00Z"}}]}}"#
         )
         .as_bytes(),
     )
@@ -323,7 +374,9 @@ fn keys_sig_by_an_aliased_anchor_is_no_endorsement() {
 
     // Not an alias: the same set under the pinned id is endorsed.
     let own = set.replace("\"id\":\"y\"", "\"id\":\"x\"");
-    let sig = sign(&key, Context::Keys, own.as_bytes()).to_bytes();
+    let sig = sign(&key, Context::Keys, own.as_bytes())
+        .unwrap()
+        .to_bytes();
     let verdict = decide_key_set(None, &anchors, own.as_bytes(), Some(&sig), now, None);
     assert_eq!(verdict.outcome, Ok(KeySetDecision::Accepted));
 }

@@ -1,0 +1,6 @@
+{
+  "expect": "bad_key_set",
+  "name": "ml-dsa-key-ed25519-length",
+  "pins": [],
+  "previous": null
+}

@@ -16,7 +16,7 @@
 //!   and a producer's log;
 //! - [`keys`]: key sets, endorsement and what a reader trusts;
 //! - `net`: reading feeds and key sets over HTTPS and S3 (feature `net`);
-//! - [`sign`]: Ed25519 keys, contexts and signature files;
+//! - [`sign`]: ML-DSA-65 and Ed25519 keys, contexts and signature files;
 //! - [`time`]: RFC 3339 instants;
 //! - [`filter`]: filters, which pick records of a type, evaluated as of a
 //!   day in the organization's zone (checking one against its type's schema

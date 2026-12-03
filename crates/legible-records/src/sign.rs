@@ -1,11 +1,75 @@
-//! Ed25519 signatures over Legible Records files: the contexts, keys,
-//! and the signature file (`manifest.sig`, `feed.sig`, `keys.sig`).
+//! Signatures over Legible Records files: the algorithms (ML-DSA-65, and
+//! Ed25519 for what was signed before), the contexts, keys, and the
+//! signature file (`manifest.sig`, `feed.sig`, `keys.sig`).
 
 use crate::bundle::canonical_record;
 use crate::code::Code;
-use ed25519_dalek::{Signature, Signer, VerifyingKey};
+use ed25519_dalek::Signer as _;
+use ml_dsa::signature::rand_core::{TryCryptoRng, TryRng};
+use ml_dsa::{EncodedVerifyingKey, MlDsa65};
 use serde_json::{json, Map, Value};
 use zeroize::Zeroizing;
+
+/// A signature algorithm (records.md § Algorithms). Writers sign with
+/// ML-DSA-65; Ed25519 is kept so that what was signed with it still
+/// verifies, but an Ed25519 key's `keys.sig` is no endorsement.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Alg {
+    /// ML-DSA-65 (FIPS 204), the pure variant, with an empty FIPS 204
+    /// context string: the Legible Records context goes in the message.
+    MlDsa65,
+    /// Ed25519 (RFC 8032).
+    Ed25519,
+}
+
+impl Alg {
+    /// The `alg` this text names, if it is one this reader knows.
+    pub fn parse(text: &str) -> Option<Alg> {
+        match text {
+            "ml-dsa-65" => Some(Alg::MlDsa65),
+            "ed25519" => Some(Alg::Ed25519),
+            _ => None,
+        }
+    }
+
+    /// The `alg` as the spec writes it.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Alg::MlDsa65 => "ml-dsa-65",
+            Alg::Ed25519 => "ed25519",
+        }
+    }
+
+    /// A public key's length in bytes: FIPS 204's encoding for ML-DSA-65.
+    pub fn public_key_len(self) -> usize {
+        match self {
+            Alg::MlDsa65 => 1952,
+            Alg::Ed25519 => 32,
+        }
+    }
+
+    /// A signature's length in bytes.
+    pub fn signature_len(self) -> usize {
+        match self {
+            Alg::MlDsa65 => 3309,
+            Alg::Ed25519 => 64,
+        }
+    }
+
+    /// The algorithm whose public keys are `len` bytes long. The lengths
+    /// differ, so a key written without its `alg` (`--pin`) names one.
+    pub fn for_public_key_len(len: usize) -> Option<Alg> {
+        [Alg::MlDsa65, Alg::Ed25519]
+            .into_iter()
+            .find(|alg| alg.public_key_len() == len)
+    }
+}
+
+impl std::fmt::Display for Alg {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
 
 /// What a signature is over. Each context has its own prefix, so a signature
 /// made for one kind of file can't be passed off as another.
@@ -30,12 +94,14 @@ impl Context {
     }
 }
 
-/// A public key and the publisher and id it belongs to.
+/// A public key, its algorithm, and the publisher and id it belongs to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PublicKey {
     pub publisher: String,
     pub id: String,
-    pub key: [u8; 32],
+    pub alg: Alg,
+    /// The key's bytes, of `alg`'s length.
+    pub key: Vec<u8>,
 }
 
 /// A private key and the publisher and id it belongs to.
@@ -43,8 +109,53 @@ pub struct PublicKey {
 pub struct SigningKey {
     pub publisher: String,
     pub id: String,
-    inner: ed25519_dalek::SigningKey,
+    inner: Secret,
 }
+
+/// The private half, kept as what its 32-byte seed expands to. Both are
+/// boxed, so the key's size doesn't depend on its alg.
+#[derive(Clone)]
+enum Secret {
+    MlDsa65(Box<ml_dsa::SigningKey<MlDsa65>>),
+    Ed25519(Box<ed25519_dalek::SigningKey>),
+}
+
+/// The system's random source, as ML-DSA's hedged signing takes it.
+struct SystemRandom;
+
+/// The system had no random bytes to give.
+#[derive(Debug)]
+struct NoRandom;
+
+impl std::fmt::Display for NoRandom {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("no random source")
+    }
+}
+
+impl std::error::Error for NoRandom {}
+
+impl TryRng for SystemRandom {
+    type Error = NoRandom;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
+        let mut bytes = [0u8; 4];
+        self.try_fill_bytes(&mut bytes)?;
+        Ok(u32::from_le_bytes(bytes))
+    }
+
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        let mut bytes = [0u8; 8];
+        self.try_fill_bytes(&mut bytes)?;
+        Ok(u64::from_le_bytes(bytes))
+    }
+
+    fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), Self::Error> {
+        getrandom::getrandom(dst).map_err(|_| NoRandom)
+    }
+}
+
+impl TryCryptoRng for SystemRandom {}
 
 /// Whether `s` is a key id: `^[a-z0-9][a-z0-9.-]{0,63}$`.
 pub fn is_key_id(s: &str) -> bool {
@@ -71,20 +182,46 @@ fn check_names(publisher: &str, id: &str) -> Result<(), String> {
 }
 
 impl SigningKey {
-    /// A new key from the system's random source.
+    /// A new ML-DSA-65 key from the system's random source: what a writer
+    /// signs with (records.md § Algorithms).
     pub fn generate(publisher: &str, id: &str) -> Result<SigningKey, String> {
-        let mut seed = [0u8; 32];
-        getrandom::getrandom(&mut seed).map_err(|e| format!("no random source: {e}"))?;
-        SigningKey::from_seed(publisher, id, seed)
+        let mut seed = Zeroizing::new([0u8; 32]);
+        getrandom::getrandom(seed.as_mut_slice()).map_err(|e| format!("no random source: {e}"))?;
+        SigningKey::from_seed(Alg::MlDsa65, publisher, id, *seed)
     }
 
-    /// A key from its 32-byte seed.
-    pub fn from_seed(publisher: &str, id: &str, seed: [u8; 32]) -> Result<SigningKey, String> {
+    /// A key from its 32-byte seed: FIPS 204's ξ for ML-DSA-65, RFC 8032's
+    /// private key for Ed25519.
+    pub fn from_seed(
+        alg: Alg,
+        publisher: &str,
+        id: &str,
+        seed: [u8; 32],
+    ) -> Result<SigningKey, String> {
         check_names(publisher, id)?;
+        let inner = match alg {
+            Alg::MlDsa65 => Secret::MlDsa65(Box::new(ml_dsa::SigningKey::from_seed(&seed.into()))),
+            Alg::Ed25519 => Secret::Ed25519(Box::new(ed25519_dalek::SigningKey::from_bytes(&seed))),
+        };
         Ok(SigningKey {
             publisher: publisher.to_owned(),
             id: id.to_owned(),
-            inner: ed25519_dalek::SigningKey::from_bytes(&seed),
+            inner,
+        })
+    }
+
+    /// The key's algorithm.
+    pub fn alg(&self) -> Alg {
+        match self.inner {
+            Secret::MlDsa65(_) => Alg::MlDsa65,
+            Secret::Ed25519(_) => Alg::Ed25519,
+        }
+    }
+
+    fn seed(&self) -> Zeroizing<[u8; 32]> {
+        Zeroizing::new(match &self.inner {
+            Secret::MlDsa65(key) => key.to_seed().into(),
+            Secret::Ed25519(key) => key.to_bytes(),
         })
     }
 
@@ -101,9 +238,8 @@ impl SigningKey {
         if field("$type")? != "legible-secret-key" {
             return Err("not a secret key file: $type isn't legible-secret-key".to_owned());
         }
-        if field("alg")? != "ed25519" {
-            return Err("not a secret key file: alg isn't ed25519".to_owned());
-        }
+        let alg = Alg::parse(field("alg")?)
+            .ok_or("not a secret key file: alg is neither ml-dsa-65 nor ed25519")?;
         let seed: [u8; 32] = Zeroizing::new(
             from_b64url(field("seed")?)
                 .map_err(|_| "not a secret key file: seed is not base64url without padding")?,
@@ -111,7 +247,7 @@ impl SigningKey {
         .as_slice()
         .try_into()
         .map_err(|_| "not a secret key file: seed isn't 32 bytes".to_owned())?;
-        SigningKey::from_seed(field("publisher")?, field("id")?, seed)
+        SigningKey::from_seed(alg, field("publisher")?, field("id")?, seed)
     }
 
     /// The secret key file: `{"$type": "legible-secret-key", ...}`.
@@ -120,17 +256,24 @@ impl SigningKey {
             "$type": "legible-secret-key",
             "publisher": self.publisher,
             "id": self.id,
-            "alg": "ed25519",
-            "seed": b64url(&self.inner.to_bytes()),
+            "alg": self.alg().as_str(),
+            "seed": b64url(self.seed().as_slice()),
         })))
     }
 
     /// The public half.
     pub fn public(&self) -> PublicKey {
+        let key = match &self.inner {
+            Secret::MlDsa65(key) => ml_dsa::Keypair::verifying_key(key.as_ref())
+                .encode()
+                .to_vec(),
+            Secret::Ed25519(key) => key.verifying_key().to_bytes().to_vec(),
+        };
         PublicKey {
             publisher: self.publisher.clone(),
             id: self.id.clone(),
-            key: self.inner.verifying_key().to_bytes(),
+            alg: self.alg(),
+            key,
         }
     }
 }
@@ -138,7 +281,7 @@ impl SigningKey {
 /// The JSON of `manifest.sig`, `feed.sig` and `keys.sig`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SignatureFile {
-    pub alg: String,
+    pub alg: Alg,
     pub publisher: String,
     pub key: String,
     pub signature: Vec<u8>,
@@ -148,7 +291,7 @@ impl SignatureFile {
     /// Reads a signature file, in the spec's order: a file that isn't JSON
     /// with the four string members is `bad_signature_file`; then another
     /// algorithm is `unknown_alg`; then a `signature` that isn't canonical
-    /// base64url of 64 bytes is `bad_signature_file`.
+    /// base64url of its `alg`'s length is `bad_signature_file`.
     pub fn parse(bytes: &[u8]) -> Result<SignatureFile, Code> {
         let value: Value = serde_json::from_slice(bytes).map_err(|_| Code::BadSignatureFile)?;
         let object = value.as_object().ok_or(Code::BadSignatureFile)?;
@@ -166,13 +309,11 @@ impl SignatureFile {
         let publisher = text("publisher")?;
         let key = text("key")?;
         let signature = text("signature")?;
-        // alg before the signature is decoded: another algorithm's signature
-        // can have another length.
-        if alg != "ed25519" {
-            return Err(Code::UnknownAlg);
-        }
+        // alg before the signature is decoded: each algorithm's signature
+        // has its own length.
+        let alg = Alg::parse(&alg).ok_or(Code::UnknownAlg)?;
         let signature = from_b64url(&signature).map_err(|_| Code::BadSignatureFile)?;
-        if signature.len() != 64 {
+        if signature.len() != alg.signature_len() {
             return Err(Code::BadSignatureFile);
         }
         Ok(SignatureFile {
@@ -186,7 +327,7 @@ impl SignatureFile {
     /// The file's bytes as a signer writes them.
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut object = Map::new();
-        object.insert("alg".to_owned(), json!(self.alg));
+        object.insert("alg".to_owned(), json!(self.alg.as_str()));
         object.insert("publisher".to_owned(), json!(self.publisher));
         object.insert("key".to_owned(), json!(self.key));
         object.insert("signature".to_owned(), json!(b64url(&self.signature)));
@@ -200,46 +341,86 @@ fn signed_bytes(context: Context, message: &[u8]) -> Vec<u8> {
     bytes
 }
 
-/// Signs the context prefix followed by `message`, the file's exact bytes.
-pub fn sign(key: &SigningKey, context: Context, message: &[u8]) -> SignatureFile {
-    let signature = key.inner.sign(&signed_bytes(context, message));
-    SignatureFile {
-        alg: "ed25519".to_owned(),
+/// Signs the context prefix followed by `message`, the file's exact bytes,
+/// with the key's algorithm. ML-DSA-65 signs hedged (FIPS 204's default,
+/// randomized with fresh bytes from the system), so two signatures over
+/// one message differ; both verify. Its own context string is empty: the
+/// Legible Records context is already in the message.
+pub fn sign(key: &SigningKey, context: Context, message: &[u8]) -> Result<SignatureFile, String> {
+    let bytes = signed_bytes(context, message);
+    let signature = match &key.inner {
+        Secret::MlDsa65(secret) => secret
+            .expanded_key()
+            .sign_randomized(&bytes, b"", &mut SystemRandom)
+            .map_err(|_| "couldn't sign: no random source".to_owned())?
+            .encode()
+            .to_vec(),
+        Secret::Ed25519(secret) => secret.sign(&bytes).to_bytes().to_vec(),
+    };
+    Ok(SignatureFile {
+        alg: key.alg(),
         publisher: key.publisher.clone(),
         key: key.id.clone(),
-        signature: signature.to_bytes().to_vec(),
-    }
+        signature,
+    })
 }
 
 /// Checks that `sig` names `key` and is a valid signature over the context
-/// prefix and `message`.
+/// prefix and `message`. A signature verifies only with a key of its own
+/// `alg`: one whose `alg` isn't the key's is `bad_signature`, as a
+/// signature by another key would be (records.md § Signed bundles).
 pub fn verify(
     key: &PublicKey,
     context: Context,
     message: &[u8],
     sig: &SignatureFile,
 ) -> Result<(), Code> {
-    if sig.alg != "ed25519" {
-        return Err(Code::UnknownAlg);
-    }
     if sig.publisher != key.publisher {
         return Err(Code::PublisherMismatch);
     }
     if sig.key != key.id {
         return Err(Code::UnknownKey);
     }
-    let verifying = VerifyingKey::from_bytes(&key.key).map_err(|_| Code::BadSignature)?;
-    let bytes: [u8; 64] = sig
-        .signature
-        .as_slice()
-        .try_into()
-        .map_err(|_| Code::BadSignatureFile)?;
-    verifying
-        .verify_strict(
-            &signed_bytes(context, message),
-            &Signature::from_bytes(&bytes),
-        )
-        .map_err(|_| Code::BadSignature)
+    if sig.alg != key.alg {
+        return Err(Code::BadSignature);
+    }
+    if sig.signature.len() != sig.alg.signature_len() {
+        return Err(Code::BadSignatureFile);
+    }
+    let bytes = signed_bytes(context, message);
+    let valid = match key.alg {
+        Alg::MlDsa65 => {
+            let encoded = EncodedVerifyingKey::<MlDsa65>::try_from(key.key.as_slice())
+                .map_err(|_| Code::BadSignature)?;
+            let verifying = ml_dsa::VerifyingKey::<MlDsa65>::decode(&encoded);
+            // A signature whose encoding FIPS 204 refuses (its hint, or z out
+            // of range) doesn't verify.
+            ml_dsa::Signature::<MlDsa65>::try_from(sig.signature.as_slice())
+                .is_ok_and(|signature| verifying.verify_with_context(&bytes, b"", &signature))
+        }
+        Alg::Ed25519 => {
+            let key: [u8; 32] = key
+                .key
+                .as_slice()
+                .try_into()
+                .map_err(|_| Code::BadSignature)?;
+            let signature: [u8; 64] = sig
+                .signature
+                .as_slice()
+                .try_into()
+                .map_err(|_| Code::BadSignatureFile)?;
+            ed25519_dalek::VerifyingKey::from_bytes(&key).is_ok_and(|verifying| {
+                verifying
+                    .verify_strict(&bytes, &ed25519_dalek::Signature::from_bytes(&signature))
+                    .is_ok()
+            })
+        }
+    };
+    if valid {
+        Ok(())
+    } else {
+        Err(Code::BadSignature)
+    }
 }
 
 /// Whether `s` is a publisher: what `common.domain` accepts. That is a

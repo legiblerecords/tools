@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use legible_records::bundle::{pack_with, PackOptions, SIGNATURE};
-use legible_records::sign::SigningKey;
+use legible_records::sign::{Alg, SigningKey};
 
 /// A directory under the system temp dir, removed on drop.
 struct Temp(PathBuf);
@@ -42,7 +42,7 @@ fn arg(text: &str) -> &Path {
 
 /// A signed bundle, written to `dir/signed.zip`. The key is test-only.
 fn write_signed(dir: &Temp) -> PathBuf {
-    let key = SigningKey::from_seed("acme.example", "2026-11", [7; 32]).unwrap();
+    let key = SigningKey::from_seed(Alg::MlDsa65, "acme.example", "2026-11", [7; 32]).unwrap();
     let inputs = [legible_records::bundle::Input {
         name: "mfa.json".to_owned(),
         bytes:
@@ -354,7 +354,7 @@ fn keys_new_writes_0600_and_refuses_overwrite() {
         .mode();
     assert_eq!(mode & 0o777, 0o600);
     assert_eq!(entry["id"], "2026-11");
-    assert_eq!(entry["alg"], "ed25519");
+    assert_eq!(entry["alg"], "ml-dsa-65");
     assert!(entry["created_at"].as_str().unwrap().ends_with('Z'));
     // The secret is in the file, never on stdout.
     let secret: serde_json::Value =
@@ -569,13 +569,54 @@ fn keys_sign_output_endorses() {
     let public = sign::PublicKey {
         publisher: "acme.example".to_owned(),
         id: "2026-11".to_owned(),
-        key: endorser.public_key,
+        alg: sign::Alg::MlDsa65,
+        key: endorser.public_key.clone(),
     };
     assert_eq!(sign::verify(&public, Context::Keys, &stored, &file), Ok(()));
     // It covers the keys file's bytes: another file doesn't verify.
     let mut other = stored.clone();
     other.push(b'\n');
     assert!(sign::verify(&public, Context::Keys, &other, &file).is_err());
+}
+
+#[test]
+fn keys_sign_with_an_ed25519_key_warns_that_it_endorses_nothing() {
+    use legible_records::sign::b64url;
+    let temp = Temp::new("endorse-ed25519");
+    // An ed25519 key from before ML-DSA, written as `keys new` once did.
+    // Test-only seed.
+    let old = SigningKey::from_seed(Alg::Ed25519, "acme.example", "2025-01", [9; 32]).unwrap();
+    std::fs::write(temp.path("old.json"), old.to_json().as_slice()).unwrap();
+    let new = keys_new(&temp, "new.json", "acme.example", "2026-11");
+    let set = serde_json::json!({
+        "$type": "org.legiblerecords.keys",
+        "version": 1,
+        "publisher": "acme.example",
+        "updated_at": "2026-11-24T00:00:00Z",
+        "keys": [
+            {"id": "2025-01", "alg": "ed25519", "public_key": b64url(&old.public().key),
+             "created_at": "2025-01-01T00:00:00Z"},
+            new,
+        ],
+    });
+    let keys = temp.path("keys.json");
+    std::fs::write(&keys, serde_json::to_vec(&set).unwrap()).unwrap();
+    let result = legible(&[
+        arg("keys"),
+        arg("sign"),
+        &keys,
+        arg("-k"),
+        &temp.path("old.json"),
+        arg("-o"),
+        &temp.path("keys.sig"),
+    ]);
+    // It still signs, but says readers won't take it as an endorsement.
+    assert!(result.status.success(), "{result:?}");
+    assert!(
+        text(&result.stderr).contains("is an ed25519 key"),
+        "{}",
+        text(&result.stderr)
+    );
 }
 
 #[test]
@@ -680,10 +721,8 @@ mod feed_publish {
     fn setup(name: &str) -> Setup {
         let temp = Temp::new(name);
         let entry = keys_new(&temp, "key.json", "acme.example", "2026-11");
-        let public = legible_records::sign::from_b64url(entry["public_key"].as_str().unwrap())
-            .unwrap()
-            .try_into()
-            .unwrap();
+        let public =
+            legible_records::sign::from_b64url(entry["public_key"].as_str().unwrap()).unwrap();
         let feed_dir = temp.path("feed");
         std::fs::write(
             temp.path("ack.json"),
@@ -698,7 +737,7 @@ mod feed_publish {
             pin: Pin {
                 publisher: "acme.example".to_owned(),
                 id: "2026-11".to_owned(),
-                alg: "ed25519".to_owned(),
+                alg: "ml-dsa-65".to_owned(),
                 public_key: public,
             },
         }
@@ -884,7 +923,8 @@ mod feed_publish {
             &legible_records::sign::SigningKey::from_json(&std::fs::read(&s.key).unwrap()).unwrap(),
             legible_records::sign::Context::Feed,
             &bytes,
-        );
+        )
+        .unwrap();
         std::fs::write(s.feed_dir.join("feed.sig"), sig.to_bytes()).unwrap();
 
         assert!(publish(&s, "a", &[arg("-k"), &s.key]).status.success());
@@ -1719,7 +1759,7 @@ mod feed_read {
     fn write_connection_pinning(s: &Setup, port: u16, pin: Option<String>) -> PathBuf {
         let keys = if let Some(public_key) = pin {
             serde_json::json!([{
-                "publisher": "acme.example", "id": "2026-11", "alg": "ed25519",
+                "publisher": "acme.example", "id": "2026-11", "alg": "ml-dsa-65",
                 "public_key": public_key,
             }])
         } else {

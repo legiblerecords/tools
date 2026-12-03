@@ -20,6 +20,11 @@ zip = { version = "9.8", default-features = false, features = ["deflate-flate2"]
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 sha2 = "0.10"
 ed25519-dalek = { version = "2", default-features = false, features = ["std", "fast", "zeroize", "rand_core"] }
+# ML-DSA-65 (FIPS 204), in pure Rust so it also builds for WebAssembly. No
+# pkcs8 and no getrandom of its own: keys are kept as their 32-byte seed, and
+# the randomness for hedged signing comes from the getrandom below
+# (rand_core is for handing it over). zeroize clears keys when dropped.
+ml-dsa = { version = "0.1.2", default-features = false, features = ["alloc", "rand_core", "zeroize"] }
 time = { version = "0.3", features = ["parsing", "formatting"] }
 # Time zones, for the organization's day in filters: the IANA database
 # bundled, so every build and platform gives the same days.

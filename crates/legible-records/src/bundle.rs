@@ -131,7 +131,7 @@ pub enum SignatureStatus {
     Verified {
         publisher: String,
         key: String,
-        public_key: [u8; 32],
+        public_key: Vec<u8>,
     },
     /// Not signed, and from no publisher the reader trusts.
     Unverified,
@@ -415,7 +415,9 @@ pub fn pack_with(
     let manifest_bytes = canonical_record(&manifest);
     let signature = options
         .signer
-        .map(|key| sign::sign(key, Context::Manifest, &manifest_bytes).to_bytes());
+        .map(|key| sign::sign(key, Context::Manifest, &manifest_bytes).map(|f| f.to_bytes()))
+        .transpose()
+        .map_err(|e| vec![e])?;
     let stored: BTreeMap<&str, &[u8]> = files
         .iter()
         .map(|(path, (bytes, _))| (path.as_str(), bytes.as_slice()))
@@ -528,7 +530,9 @@ pub fn add_signature(zip: &[u8], key: &SigningKey, limits: Limits) -> Result<Vec
     if opened.signature.is_some() {
         return Err(vec![format!("{SIGNATURE}: the bundle is already signed")]);
     }
-    let signature = sign::sign(key, Context::Manifest, &opened.manifest_bytes).to_bytes();
+    let signature = sign::sign(key, Context::Manifest, &opened.manifest_bytes)
+        .map_err(|e| vec![e])?
+        .to_bytes();
     let files: BTreeMap<&str, &[u8]> = opened
         .files
         .iter()
@@ -591,6 +595,7 @@ pub fn check_signed(
         Lookup::Found(key, state) => (key, state),
         Lookup::Unknown => return Err(Code::UnknownKey),
         Lookup::UnknownAlg => return Err(Code::UnknownAlg),
+        Lookup::Revoked => return Err(Code::RevokedKey),
     };
     if state == KeyState::Revoked {
         return Err(Code::RevokedKey);

@@ -324,9 +324,11 @@ fn parse_previous_key(text: &str) -> Result<PublicKey, Stop> {
         );
     }
     let pin = parse_pin_text(text).map_err(|e| Stop::Failed(format!("--previous-key: {e}")))?;
+    let alg = sign::Alg::parse(&pin.alg).expect("a pin's alg is one this reader knows");
     Ok(PublicKey {
         publisher: pin.publisher,
         id: pin.id,
+        alg,
         key: pin.public_key,
     })
 }
@@ -644,7 +646,9 @@ fn publish(args: PublishArgs) -> Result<(), Stop> {
     }
     let signature = key
         .as_ref()
-        .map(|key| sign::sign(key, Context::Feed, &stored_index).to_bytes());
+        .map(|key| sign::sign(key, Context::Feed, &stored_index).map(|f| f.to_bytes()))
+        .transpose()
+        .map_err(Stop::Failed)?;
 
     // Write: bundle, then index, then signature.
     std::fs::create_dir_all(args.dir.join("bundles"))
@@ -808,7 +812,7 @@ fn report_poll(
         KeySetOutcome::Pending(keys) => {
             println!("keys: {}", Code::NeedsApproval.as_str());
             for pin in keys {
-                if pin.alg == "ed25519" {
+                if legible_records::sign::Alg::parse(&pin.alg).is_some() {
                     println!(
                         "pending key: --approve {}/{}={}",
                         pin.publisher,

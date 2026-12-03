@@ -131,7 +131,9 @@ test("generateKey and signBundle", () => {
   const { secretKey, keySetEntry } = legible.generateKey("acme.example", "2026-11");
   assert.ok(secretKey instanceof Uint8Array);
   assert.equal(keySetEntry.id, "2026-11");
-  assert.equal(keySetEntry.alg, "ed25519");
+  assert.equal(keySetEntry.alg, "ml-dsa-65");
+  // 1,952 bytes in base64url without padding.
+  assert.equal(keySetEntry.public_key.length, 2603);
   assert.match(keySetEntry.created_at, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
   assert.throws(() => legible.generateKey("Not A Domain", "x"));
   const builder = new legible.BundleBuilder();
@@ -139,8 +141,11 @@ test("generateKey and signBundle", () => {
   const packed = builder.finish([], undefined);
   const signed = legible.signBundle(packed.zip(), secretKey);
   const opened = legible.Bundle.open(signed);
+  // A pin without alg takes the one its key's length names.
   const pins = [{ publisher: "acme.example", id: "2026-11", publicKey: keySetEntry.public_key }];
   assert.deepEqual(opened.verifySignature({ pins }), { status: "verified", publisher: "acme.example", key: "2026-11" });
+  const asEd25519 = [{ ...pins[0], alg: "ed25519" }];
+  assert.throws(() => opened.verifySignature({ pins: asEd25519 }), /public_key is not 32 bytes/);
   assert.throws(() => legible.signBundle(signed, secretKey), /already signed/);
 });
 
