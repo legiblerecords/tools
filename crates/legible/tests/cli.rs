@@ -601,7 +601,7 @@ fn verify_decrypts_with_identity() {
     use age::secrecy::ExposeSecret;
     let temp = Temp::new("age");
     let zip = write_signed(&temp);
-    let identity = age::x25519::Identity::generate();
+    let identity = age::pq::Identity::generate();
     let sealed = legible_records::age::encrypt(
         &std::fs::read(&zip).unwrap(),
         &[identity.to_public().to_string()],
@@ -641,7 +641,7 @@ fn verify_decrypts_with_identity() {
     assert!(text(&missing.stderr).contains("-i"), "{missing:?}");
 
     // With another identity: exit 1, and the secret isn't printed.
-    let other = age::x25519::Identity::generate();
+    let other = age::pq::Identity::generate();
     let other_file = temp.path("other.txt");
     std::fs::write(&other_file, other.to_string().expose_secret()).unwrap();
     let wrong = legible(&[
@@ -1327,10 +1327,28 @@ mod feed_publish {
         assert!(ok.status.success(), "{ok:?}");
     }
 
+    /// An X25519 recipient is still taken, with a warning; a post-quantum
+    /// one gets none (records.md § Encrypted bundles).
+    #[test]
+    #[allow(deprecated)]
+    fn x25519_recipient_warns() {
+        let s = setup("t8-age-warn");
+        let classic = age::x25519::Identity::generate().to_public().to_string();
+        let result = publish(&s, "main", &[arg("-k"), &s.key, arg("-r"), arg(&classic)]);
+        assert!(result.status.success(), "{result:?}");
+        assert!(text(&result.stderr).contains("post-quantum"), "{result:?}");
+
+        let s = setup("t8-age-nowarn");
+        let pq = age::pq::Identity::generate().to_public().to_string();
+        let result = publish(&s, "main", &[arg("-k"), &s.key, arg("-r"), arg(&pq)]);
+        assert!(result.status.success(), "{result:?}");
+        assert!(!text(&result.stderr).contains("warning"), "{result:?}");
+    }
+
     #[test]
     fn encrypted_publish_pulls_with_identity() {
         let s = setup("t8-age");
-        let identity = age::x25519::Identity::generate();
+        let identity = age::pq::Identity::generate();
         let identity_file = s.temp.path("identity.txt");
         std::fs::write(&identity_file, identity.to_string().expose_secret()).unwrap();
         let recipient = identity.to_public().to_string();
@@ -1404,7 +1422,7 @@ mod feed_publish {
     fn plain_feed_refuses_recipients() {
         let s = setup("t8-mode");
         assert!(publish(&s, "main", &[arg("-k"), &s.key]).status.success());
-        let identity = age::x25519::Identity::generate();
+        let identity = age::pq::Identity::generate();
         let recipient = identity.to_public().to_string();
         let result = publish(&s, "main", &[arg("-k"), &s.key, arg("-r"), arg(&recipient)]);
         assert_eq!(result.status.code(), Some(2), "{result:?}");
@@ -1752,7 +1770,7 @@ mod feed_read {
         static IDENTITY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
         IDENTITY
             .get_or_init(|| {
-                age::x25519::Identity::generate()
+                age::pq::Identity::generate()
                     .to_string()
                     .expose_secret()
                     .to_owned()
@@ -2272,7 +2290,7 @@ mod feed_read {
         // An encrypted feed, read with the identity from the environment, and
         // then with one that can't decrypt it: neither echoes a secret.
         let recipient = identity
-            .parse::<age::x25519::Identity>()
+            .parse::<age::pq::Identity>()
             .unwrap()
             .to_public()
             .to_string();
@@ -2308,7 +2326,7 @@ mod feed_read {
             text(&ok.stdout).contains("alpha: accepted (verified"),
             "{ok:?}"
         );
-        let other = age::x25519::Identity::generate();
+        let other = age::pq::Identity::generate();
         let wrong = Command::new(env!("CARGO_BIN_EXE_legible"))
             .args(["feed", "check"])
             .arg(&sealed_connection)

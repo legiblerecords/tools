@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
-import { generateIdentity, identityToRecipient } from "age-encryption";
+import { generateHybridIdentity, generateIdentity, identityToRecipient } from "age-encryption";
 
 const bin = fileURLToPath(new URL("../bin/legible.mjs", import.meta.url));
 
@@ -188,11 +188,13 @@ test("a generated passphrase is printed once, to stderr", () => {
 
 test("age recipients and identities", async () => {
   const dir = workspace();
-  const identity = await generateIdentity();
+  const identity = await generateHybridIdentity();
   const recipient = await identityToRecipient(identity);
+  assert.match(recipient, /^age1pq1/);
   writeFileSync(join(dir, "key.txt"), `# created: just now\n# public key: ${recipient}\n${identity}\n`);
   const packed = run(dir, ["bundle", "pack", "in", "-o", "b.age", "-r", recipient]);
   assert.equal(packed.status, 0, packed.stderr);
+  assert.doesNotMatch(packed.stderr, /warning/);
   const unpacked = run(dir, ["bundle", "unpack", "b.age", "-d", "out", "-i", "key.txt"]);
   assert.equal(unpacked.status, 0, unpacked.stdout + unpacked.stderr);
 
@@ -205,6 +207,19 @@ test("age recipients and identities", async () => {
   assert.equal(both.status, 2);
   const armorAlone = run(dir, ["bundle", "pack", "in", "-o", "x.zip", "--armor"]);
   assert.equal(armorAlone.status, 2);
+});
+
+test("an X25519 age recipient still works, with a warning", async () => {
+  const dir = workspace();
+  const identity = await generateIdentity();
+  const recipient = await identityToRecipient(identity);
+  writeFileSync(join(dir, "key.txt"), `${identity}\n`);
+  const packed = run(dir, ["bundle", "pack", "in", "-o", "b.age", "-r", recipient]);
+  assert.equal(packed.status, 0, packed.stderr);
+  assert.match(packed.stderr, /^warning: .*post-quantum/m);
+  assert.ok(!packed.stderr.includes(identity));
+  const unpacked = run(dir, ["bundle", "unpack", "b.age", "-d", "out", "-i", "key.txt"]);
+  assert.equal(unpacked.status, 0, unpacked.stdout + unpacked.stderr);
 });
 
 function packPlain(dir) {

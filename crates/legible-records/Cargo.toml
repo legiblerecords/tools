@@ -26,7 +26,7 @@ zip.workspace = true
 flate2.workspace = true
 sha2.workspace = true
 jsonschema = { workspace = true, optional = true }
-age = { version = "0.11", features = ["armor"], optional = true }
+age = { version = "0.13", features = ["armor"], optional = true }
 ed25519-dalek.workspace = true
 time.workspace = true
 jiff.workspace = true

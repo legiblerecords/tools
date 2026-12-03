@@ -14,8 +14,20 @@ pub fn is_encrypted(bytes: &[u8]) -> bool {
     bytes.starts_with(BINARY) || bytes.starts_with(ARMORED)
 }
 
-/// Encrypts `bytes` to the age recipients given (`age1...`), as a binary
-/// age file.
+/// The prefix of a post-quantum age recipient (ML-KEM-768 with X25519).
+const PQ_RECIPIENT: &str = "age1pq1";
+
+/// Whether `recipient` is a post-quantum age recipient (`age1pq1...`),
+/// which the spec asks for (records.md § Encrypted bundles), rather than an
+/// X25519 one (`age1...`), which a writer may warn about.
+pub fn is_post_quantum(recipient: &str) -> bool {
+    recipient.starts_with(PQ_RECIPIENT)
+}
+
+/// Encrypts `bytes` to the age recipients given, post-quantum (`age1pq1...`)
+/// or X25519 (`age1...`), as a binary age file. age refuses to mix the two
+/// kinds in one file, since the X25519 one would undo the other's
+/// protection.
 #[cfg(feature = "age")]
 pub fn encrypt(bytes: &[u8], recipients: &[String]) -> Result<Vec<u8>, String> {
     use std::io::Write;
@@ -24,13 +36,30 @@ pub fn encrypt(bytes: &[u8], recipients: &[String]) -> Result<Vec<u8>, String> {
     }
     let parsed = recipients
         .iter()
-        .map(|text| {
-            text.parse::<age::x25519::Recipient>()
-                .map_err(|e| format!("recipient {text:?}: {e}"))
+        .map(|text| -> Result<Box<dyn age::Recipient + Send>, String> {
+            if is_post_quantum(text) {
+                text.parse::<age::pq::Recipient>()
+                    .map(|r| Box::new(r) as _)
+                    .map_err(|e| format!("recipient {text:?}: {e}"))
+            } else {
+                // Deprecated by age for new recipients; still taken, so a
+                // feed set up with X25519 keys keeps working while its
+                // audience moves (the CLI warns).
+                #[allow(deprecated)]
+                text.parse::<age::x25519::Recipient>()
+                    .map(|r| Box::new(r) as _)
+                    .map_err(|e| format!("recipient {text:?}: {e}"))
+            }
         })
         .collect::<Result<Vec<_>, _>>()?;
+    if parsed.len() > 1
+        && recipients.iter().any(|r| is_post_quantum(r))
+        && recipients.iter().any(|r| !is_post_quantum(r))
+    {
+        return Err("post-quantum (age1pq1...) and X25519 (age1...) recipients can't share a file: give post-quantum ones only".to_owned());
+    }
     let encryptor =
-        age::Encryptor::with_recipients(parsed.iter().map(|r| r as &dyn age::Recipient))
+        age::Encryptor::with_recipients(parsed.iter().map(|r| r.as_ref() as &dyn age::Recipient))
             .map_err(|e| e.to_string())?;
     let mut out = Vec::new();
     let mut writer = encryptor.wrap_output(&mut out).map_err(|e| e.to_string())?;

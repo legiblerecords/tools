@@ -106,7 +106,7 @@ pub struct PublishArgs {
     /// The secret key (from `keys new`) that signs the bundle and the feed index.
     #[arg(long, short = 'k')]
     key: Option<PathBuf>,
-    /// An age recipient (age1...) to encrypt the bundle and the feed index to; repeat for
+    /// A post-quantum age recipient (age1pq1...) to encrypt the bundle and the feed index to; repeat for
     /// several. A feed that is encrypted needs them on every publish.
     #[arg(long, short = 'r', value_name = "RECIPIENT")]
     recipients: Vec<String>,
@@ -493,6 +493,15 @@ fn publish(args: PublishArgs) -> Result<(), Stop> {
             }
             _ => {}
         }
+    }
+    if args
+        .recipients
+        .iter()
+        .any(|r| !legible_records::age::is_post_quantum(r))
+    {
+        eprintln!(
+            "warning: -r is given an X25519 age recipient (age1...): what it encrypts could be kept now and opened once X25519 is broken. Ask its holder for a post-quantum one (age1pq1..., from a current age-keygen)."
+        );
     }
     if key.is_none() && args.dir.join("feed.sig").exists() {
         return fail(format!(

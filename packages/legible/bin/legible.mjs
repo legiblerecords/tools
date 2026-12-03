@@ -49,10 +49,12 @@ Schema options:
 Encryption (bundle pack), with age (https://age-encryption.org):
   --passphrase        encrypt with a passphrase: LEGIBLE_PASSPHRASE, or a new one
                       printed to stderr. Send it by a different channel than the bundle.
-  -r, --recipient <age1...>  encrypt to an age public key; repeat for several
+  -r, --recipient <age1pq1...>  encrypt to an age public key; repeat for several.
+                      Use post-quantum ones (age1pq1..., what a current age-keygen
+                      makes); an X25519 one (age1...) works, with a warning.
   --armor             write ASCII armor, for pasting into email
 Decryption (unpack, verify) is automatic: a passphrase from LEGIBLE_PASSPHRASE or a
-prompt, or -i <file> with age identities (AGE-SECRET-KEY-1...).
+prompt, or -i <file> with age identities (AGE-SECRET-KEY-PQ-1... or AGE-SECRET-KEY-1...).
 
 Exit status: 0 when everything passes, 1 when the input has problems, 2 when the
 tool couldn't run.
@@ -478,6 +480,10 @@ async function encrypt(bytes, values) {
     encrypter.setPassphrase(passphrase);
   }
   for (const recipient of values.recipient ?? []) {
+    // records.md § Encrypted bundles: post-quantum recipients, not X25519.
+    if (!/^age1(pq|tagpq)1/.test(recipient)) {
+      console.error(`warning: ${recipient.slice(0, 12)}... is not a post-quantum age recipient: what it encrypts could be kept now and opened once X25519 or P-256 is broken. Ask its holder for a post-quantum one (age1pq1..., from a current age-keygen).`);
+    }
     try {
       encrypter.addRecipient(recipient);
     } catch (e) {
