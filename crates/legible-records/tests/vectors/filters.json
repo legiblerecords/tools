@@ -1,8 +1,9 @@
 {
- "description": "Filters (spec/filters.md). An evaluation case gives `filter`, `as_of` (`day` and `zone`) and `records` (from kind:key to record), and expects a result for every record of the filter's type, in key order: `record`, `result` (in, out or unknown) and, unless it is in, `condition`, the position in `where` of the condition that decided it. A checking case gives `filter`, `schemas` (expanded bodies) and optionally `taxonomies` (from id@version to the taxonomy), and expects `problems` and `warnings`, each with `condition` (a position in `where`, or null) and `message`. Every type, record and taxonomy here is invented.",
+ "description": "Filters. The evaluation cases are spec/evaluating-filters.md's, and the checking cases spec/filters.md's. An evaluation case gives `filter`, `level` (the filter's level, 1 or 2), `as_of` (`day` and `zone`) and `records` (from kind:key to record), and expects a result for every record of the filter's type, in key order: `record`, `result` (in, out or unknown) and, unless it is in, `condition`, the position in `where` of the condition that decided it. A checking case gives `filter`, `schemas` (expanded bodies) and optionally `taxonomies` (from id@version to the taxonomy), and expects `problems` and `warnings`, each with `condition` (a position in `where`, or null) and `message`. Every type, record and taxonomy here is invented.",
  "cases": [
   {
    "name": "mfa-control-scope",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -129,6 +130,7 @@
   },
   {
    "name": "no-conditions-picks-every-record",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system"
    },
@@ -170,6 +172,7 @@
   },
   {
    "name": "given",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -282,6 +285,7 @@
   },
   {
    "name": "not-given",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -319,6 +323,7 @@
   },
   {
    "name": "equals-compares-json-types",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -389,6 +394,7 @@
   },
   {
    "name": "equals-numbers-by-value",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -459,6 +465,7 @@
   },
   {
    "name": "quoted-values",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -541,6 +548,7 @@
   },
   {
    "name": "spaces-between-tokens",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -582,6 +590,7 @@
   },
   {
    "name": "hyphens-belong-to-names",
+   "level": 2,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -634,6 +643,7 @@
   },
   {
    "name": "not-alone-is-a-field",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -671,6 +681,7 @@
   },
   {
    "name": "contains",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -746,6 +757,7 @@
   },
   {
    "name": "contains-any",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -788,6 +800,7 @@
   },
   {
    "name": "contains-the-word-any",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -830,6 +843,7 @@
   },
   {
    "name": "under-a-list-of-keys",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -934,6 +948,7 @@
   },
   {
    "name": "under-one-key",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -972,6 +987,7 @@
   },
   {
    "name": "not-keeps-unknown",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -1020,6 +1036,7 @@
   },
   {
    "name": "any-of-three-valued",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -1080,6 +1097,7 @@
   },
   {
    "name": "not-any-of-given",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -1118,6 +1136,7 @@
   },
   {
    "name": "given-is-never-unknown",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -1156,6 +1175,7 @@
   },
   {
    "name": "paths-into-objects",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -1241,6 +1261,7 @@
   },
   {
    "name": "paths-through-lists",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -1351,6 +1372,7 @@
   },
   {
    "name": "given-through-lists",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -1412,6 +1434,7 @@
   },
   {
    "name": "days-before-today",
+   "level": 2,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -1502,6 +1525,7 @@
   },
   {
    "name": "moments-fall-on-the-organizations-day",
+   "level": 2,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -1550,6 +1574,7 @@
   },
   {
    "name": "another-zone",
+   "level": 2,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -1588,6 +1613,7 @@
   },
   {
    "name": "calendar-months",
+   "level": 2,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -1636,6 +1662,7 @@
   },
   {
    "name": "calendar-years",
+   "level": 2,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -1674,6 +1701,7 @@
   },
   {
    "name": "weeks-ahead",
+   "level": 2,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -1712,6 +1740,7 @@
   },
   {
    "name": "literals",
+   "level": 2,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -1819,7 +1848,78 @@
    ]
   },
   {
+   "name": "numbers-against-a-literal",
+   "level": 1,
+   "filter": {
+    "type": "org.example.systems.system",
+    "where": [
+     "open_findings not_before 2"
+    ]
+   },
+   "as_of": {
+    "day": "2026-12-02",
+    "zone": "America/Los_Angeles"
+   },
+   "records": {
+    "system:x-few": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "x-few",
+     "open_findings": 1.5
+    },
+    "system:x-many": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "x-many",
+     "open_findings": 3
+    },
+    "system:x-number-as-text": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "x-number-as-text",
+     "open_findings": "3"
+    },
+    "system:x-on-the-line": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "x-on-the-line",
+     "open_findings": 2
+    },
+    "system:x-without": {
+     "$type": "org.example.systems.system",
+     "version": 1,
+     "id": "x-without"
+    }
+   },
+   "expect": [
+    {
+     "record": "system:x-few",
+     "result": "out",
+     "condition": 0
+    },
+    {
+     "record": "system:x-many",
+     "result": "in"
+    },
+    {
+     "record": "system:x-number-as-text",
+     "result": "unknown",
+     "condition": 0
+    },
+    {
+     "record": "system:x-on-the-line",
+     "result": "in"
+    },
+    {
+     "record": "system:x-without",
+     "result": "unknown",
+     "condition": 0
+    }
+   ]
+  },
+  {
    "name": "today-is-the-as-of-day",
+   "level": 2,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -1876,6 +1976,7 @@
   },
   {
    "name": "two-fields-in-days",
+   "level": 2,
    "filter": {
     "type": "org.example.findings.finding",
     "where": [
@@ -1949,6 +2050,7 @@
   },
   {
    "name": "two-fields-in-hours",
+   "level": 2,
    "filter": {
     "type": "org.example.findings.finding",
     "where": [
@@ -2001,6 +2103,7 @@
   },
   {
    "name": "two-moments-without-an-offset",
+   "level": 2,
    "filter": {
     "type": "org.example.findings.finding",
     "where": [
@@ -2041,6 +2144,7 @@
   },
   {
    "name": "two-numbers",
+   "level": 2,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -2081,6 +2185,7 @@
   },
   {
    "name": "offsets-on-numbers-are-unknown",
+   "level": 2,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -2110,6 +2215,7 @@
   },
   {
    "name": "accounts-of-people-who-left",
+   "level": 2,
    "filter": {
     "type": "org.example.access.account",
     "where": [
@@ -2284,6 +2390,7 @@
   },
   {
    "name": "a-list-of-references",
+   "level": 2,
    "filter": {
     "type": "org.example.access.account",
     "where": [
@@ -2398,6 +2505,7 @@
   },
   {
    "name": "a-field-through-a-reference",
+   "level": 2,
    "filter": {
     "type": "org.example.access.account",
     "where": [
@@ -2520,6 +2628,7 @@
   },
   {
    "name": "records-of-another-version",
+   "level": 1,
    "filter": {
     "type": "org.example.systems.system",
     "where": [
@@ -2915,7 +3024,8 @@
      "started_on before today + 1day",
      "started_on before last_seen_at-1 day",
      "started_on before today-1 day",
-     "not = active"
+     "not = active",
+     "started_on before today-1 dya"
     ]
    },
    "schemas": [
@@ -3190,14 +3300,18 @@
      },
      {
       "condition": 13,
-      "message": "bad condition"
+      "message": "bad condition: write spaces around - in an offset"
      },
      {
       "condition": 14,
-      "message": "bad condition"
+      "message": "bad condition: write spaces around - in an offset"
      },
      {
       "condition": 15,
+      "message": "bad condition"
+     },
+     {
+      "condition": 16,
       "message": "bad condition"
      }
     ],
