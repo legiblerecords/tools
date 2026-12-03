@@ -352,7 +352,12 @@ function writeOutput(file, bytes) {
   }
 }
 
-/** A file, or every regular file under a directory, sorted. Symbolic links are skipped. */
+/**
+ * A file, or every regular file under a directory, sorted. Symbolic links are
+ * skipped, and so are hidden entries in a directory (a name that starts with
+ * `.`: a Finder .DS_Store, an editor's swap file, a .git folder); a file given
+ * by name is read whatever its name.
+ */
 function collect(path) {
   let stat;
   try {
@@ -361,7 +366,10 @@ function collect(path) {
     throw new Failed(`${path}: ${message(e)}`);
   }
   if (stat.isDirectory()) {
-    return readdirSync(path).sort().flatMap((entry) => collect(join(path, entry)));
+    return readdirSync(path)
+      .filter((entry) => !entry.startsWith("."))
+      .sort()
+      .flatMap((entry) => collect(join(path, entry)));
   }
   return stat.isFile() ? [path] : [];
 }
