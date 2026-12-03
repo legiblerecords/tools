@@ -1,2 +1,2 @@
-Copied from https://github.com/legiblerecords/spec, vectors/, at commit ed3048c (legiblerecords/spec#36: checks, and verifying selections, on main with legiblerecords/spec#33: filters and selections).
+Copied from https://github.com/legiblerecords/spec, vectors/: filters.json at commit f99deae (main, with legiblerecords/spec#37: how filter names and keywords tokenize), and checks.json and selections.json at commit 23c3623 (legiblerecords/spec#36: checks, and verifying selections, merged with that main).
 Update them together with the spec.
