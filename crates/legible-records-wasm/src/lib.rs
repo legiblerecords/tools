@@ -223,6 +223,16 @@ pub fn filters_in(schema: JsValue, record: JsValue) -> Result<JsValue, JsError> 
     to_js(&found)
 }
 
+/// Where a check (`org.legiblerecords.check`) doesn't add up: its counts,
+/// outcome and `changes_on` against its rows and findings (spec
+/// selections-and-checks.md § What must add up). Returns the problems'
+/// messages, in the spec's order; empty when it adds up. It reads only the
+/// check, not the records it judged.
+#[wasm_bindgen(js_name = checkAddsUp)]
+pub fn check_adds_up(check: JsValue) -> Result<JsValue, JsError> {
+    to_js(&legible_records::check::add_up(&from_js(check, "check")?))
+}
+
 /// Whether `value` meets `schema`: `{"allOf": [...]}`, each entry holding
 /// only `type`, `enum`, `const` and `pattern`, as `checkFilter` asks. JSON
 /// Schema's patterns are ECMAScript regular expressions, so a pattern is

@@ -186,6 +186,24 @@ test("validate checks the filters a record holds", () => {
   assert.match(twice.stderr, /data\.json: a second org\.example\.data@1/);
 });
 
+test("validate checks that a check adds up", () => {
+  const dir = mkdtempSync(join(tmpdir(), "legible-"));
+  const schema = fileURLToPath(new URL("../../../crates/legible/src/check-v1.json", import.meta.url));
+  const cases = JSON.parse(
+    readFileSync(new URL("../../../crates/legible-records/tests/vectors/checks.json", import.meta.url)),
+  ).cases;
+  const check = cases.find((c) => c.name === "adds-up").check;
+  // The vector's check, stamped as a made one is.
+  const made = { ...check, at: "2026-12-02T00:00:00Z" };
+  writeFileSync(join(dir, "good.json"), JSON.stringify(made));
+  writeFileSync(join(dir, "bad.json"), JSON.stringify({ ...made, outcome: made.outcome === "met" ? "not_met" : "met" }));
+  const good = run(dir, ["validate", "-s", schema, "good.json"]);
+  assert.equal(good.status, 0, good.stdout + good.stderr);
+  const bad = run(dir, ["validate", "-s", schema, "bad.json"]);
+  assert.equal(bad.status, 1, bad.stdout + bad.stderr);
+  assert.match(bad.stdout, /^bad\.json: outcome is (met|not_met), the records give \w+\n$/);
+});
+
 test("pack, verify and unpack a plain bundle", () => {
   const dir = workspace();
   const packed = run(dir, ["bundle", "pack", "in", "-o", "b.zip", "-s", "control.yaml", ...BASE]);

@@ -485,6 +485,13 @@ async function validate(schemas, files, taxonomies = []) {
       continue;
     }
     if (!checkFilters(at, schema, record, schemas, taxonomies)) ok = false;
+    // A check must add up, whoever made it (spec/selections-and-checks.md § What must add up).
+    if (record.$type === "org.legiblerecords.check") {
+      for (const problem of legible.checkAddsUp(record)) {
+        ok = false;
+        console.log(`${at}: ${problem}`);
+      }
+    }
   }
   if (!ok) throw new Problems();
 }

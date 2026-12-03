@@ -109,6 +109,23 @@ test("checkFilter: named filters, taxonomies and values", () => {
   assert.throws(() => legible.checkFilter({ type: "org.example.thing" }, [thing], [taxonomy, taxonomy]), /taxonomies\[1\]: a second org.example.data@1/);
 });
 
+test("checks.json: checkAddsUp", () => {
+  const failures = [];
+  let count = 0;
+  for (const c of vectors("checks.json")) {
+    if (Object.keys(c).sort().join() !== "check,expect,name") continue;
+    count++;
+    const got = legible.checkAddsUp(c.check);
+    try {
+      assert.deepStrictEqual(got, c.expect);
+    } catch {
+      failures.push(`${c.name}: expected ${JSON.stringify(c.expect)} got ${JSON.stringify(got)}`);
+    }
+  }
+  assert.ok(count >= 10, `only ${count} adding-up cases`);
+  assert.deepEqual(failures, []);
+});
+
 test("the web build loads the same module", async () => {
   const web = await import("../dist/legible_records_wasm.js");
   const bytes = readFileSync(new URL("../dist/legible_records_wasm_bg.wasm", import.meta.url));
