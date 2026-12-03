@@ -3151,3 +3151,136 @@ fn selection_make_refuses_an_id_that_isnt_a_slug() {
     assert_eq!(out.status.code(), Some(1));
     assert!(text(&out.stdout).contains("/id"), "{}", text(&out.stdout));
 }
+
+fn check_make(dir: &Temp, expects: &str, out: &str) -> Output {
+    let filter =
+        serde_json::json!({"type": "org.example.systems.system", "where": ["status = active"]});
+    std::fs::write(dir.path("scope.json"), filter.to_string()).unwrap();
+    std::fs::write(dir.path("expects.json"), expects).unwrap();
+    legible(&[
+        arg("check"),
+        arg("make"),
+        arg("--scope"),
+        &dir.path("scope.json"),
+        arg("--expects"),
+        &dir.path("expects.json"),
+        arg("--id"),
+        arg("confidential-2026-12-02"),
+        arg("--zone"),
+        arg("UTC"),
+        arg("--as-of"),
+        arg("2026-12-02"),
+        arg("-o"),
+        &dir.path(out),
+        &dir.path("records"),
+    ])
+}
+
+#[test]
+fn check_make_then_rerun() {
+    let dir = Temp::new("check");
+    filter_setup(&dir);
+    let expects = r#"{"type": "org.example.systems.system", "where": ["level = confidential"]}"#;
+    let out = check_make(&dir, expects, "check.json");
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}{}",
+        text(&out.stdout),
+        text(&out.stderr)
+    );
+    assert_eq!(
+        text(&out.stderr),
+        "confidential-2026-12-02: unknown: 2 in (1 met, 0 not met, 1 met unknown), 0 unknown, 1 out, as of 2026-12-02 in UTC\n"
+    );
+    let made: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(dir.path("check.json")).unwrap()).unwrap();
+    assert_eq!(
+        made["records"],
+        serde_json::json!([
+            {"record": "system:a", "applies": "in", "met": "yes"},
+            {"record": "system:b", "applies": "in", "met": "unknown", "scope": 0,
+             "reason": {"condition": "level = confidential"}}
+        ])
+    );
+    assert_eq!(made["judged_by"], serde_json::json!({"conditions": true}));
+    assert!(made["at"].is_string() && made.get("by").is_none());
+
+    let same = legible(&[
+        arg("check"),
+        arg("rerun"),
+        &dir.path("check.json"),
+        &dir.path("records"),
+    ]);
+    assert_eq!(same.status.code(), Some(0), "{}", text(&same.stdout));
+
+    let mut b: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(dir.path("records/b.json")).unwrap()).unwrap();
+    b["level"] = "public".into();
+    std::fs::write(dir.path("records/b.json"), b.to_string()).unwrap();
+    let changed = legible(&[
+        arg("check"),
+        arg("rerun"),
+        &dir.path("check.json"),
+        &dir.path("records"),
+    ]);
+    assert_eq!(changed.status.code(), Some(1));
+    assert_eq!(
+        text(&changed.stdout),
+        "system:b: met was unknown, is no\ncheck: outcome was unknown, is not_met\n"
+    );
+}
+
+#[test]
+fn check_make_refuses_expects_of_a_type_no_entry_has() {
+    let dir = Temp::new("check-type");
+    filter_setup(&dir);
+    let expects = r#"{"type": "org.example.people.person", "where": ["status = active"]}"#;
+    let out = check_make(&dir, expects, "check.json");
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(
+        text(&out.stdout),
+        "check: no scope entry is of org.example.people.person\n"
+    );
+}
+
+#[test]
+fn validate_checks_filters_inside_records_and_that_a_check_adds_up() {
+    let dir = Temp::new("check-validate");
+    filter_setup(&dir);
+    let expects = r#"{"type": "org.example.systems.system", "where": ["level = confidential"]}"#;
+    let out = check_make(&dir, expects, "check.json");
+    assert_eq!(out.status.code(), Some(0), "{}", text(&out.stdout));
+    let schema = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/check-v1.json");
+    let validate = |record: &str| {
+        legible(&[
+            arg("validate"),
+            arg("-s"),
+            &schema,
+            arg("-s"),
+            &dir.path("system.json"),
+            &dir.path(record),
+        ])
+    };
+    let good = validate("check.json");
+    assert_eq!(good.status.code(), Some(0), "{}", text(&good.stdout));
+
+    let mut made: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(dir.path("check.json")).unwrap()).unwrap();
+    made["outcome"] = "met".into();
+    made["scope"][0]["expects"][0]["where"][0] = "owner = ana".into();
+    std::fs::write(dir.path("bad.json"), made.to_string()).unwrap();
+    let bad = validate("bad.json");
+    assert_eq!(bad.status.code(), Some(1));
+    let stdout = text(&bad.stdout);
+    let lines: Vec<&str> = stdout.lines().collect();
+    assert_eq!(lines.len(), 2, "{stdout}");
+    assert!(
+        lines[0].contains("/scope/0/expects/0: where[0] owner = ana: "),
+        "{stdout}"
+    );
+    assert!(
+        lines[1].ends_with(": outcome is met, the records give unknown"),
+        "{stdout}"
+    );
+}

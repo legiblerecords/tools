@@ -1,0 +1,5214 @@
+{
+  "description": "Checks (spec/filters.md § Checks). A making case gives `scope` (entries each a `filter`, a `named_filter` or a `selection` record), `expects` (filters), `as_of`, `records` (from kind:key to record), the check's `id`, and optionally `of` (the record it is a check of) and `records_out`; it expects the check without its stamped `at` and `by`, or `{error}` when no check is written. A rerunning case gives `check` and `records`, and expects the findings in order, each with `record` (absent for the whole check) and `message`, or `{error}` when the check can't be rerun. An adding-up case gives `check` and expects the problems' messages in order (§ What must add up). Every type and record here is invented.",
+  "cases": [
+    {
+      "name": "make-from-a-filter",
+      "scope": [
+        {
+          "filter": {
+            "type": "org.example.systems.system",
+            "where": [
+              "status = active",
+              "production = true",
+              "exposure in (internet-facing, authenticated)",
+              "level in (confidential, restricted)"
+            ]
+          }
+        }
+      ],
+      "expects": [
+        {
+          "type": "org.example.systems.system",
+          "where": [
+            "auth.mfa = required"
+          ]
+        }
+      ],
+      "as_of": {
+        "day": "2026-12-02",
+        "zone": "America/Los_Angeles"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "auth": {
+            "mfa": "required"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        }
+      },
+      "id": "mfa-2026-12-02",
+      "of": {
+        "$type": "org.example.controls.control",
+        "version": 1,
+        "id": "mfa-on-sensitive-systems",
+        "title": "MFA on systems holding sensitive data"
+      },
+      "expect": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met"
+      }
+    },
+    {
+      "name": "make-from-a-named-filter",
+      "scope": [
+        {
+          "named_filter": {
+            "$type": "org.legiblerecords.filter",
+            "version": 1,
+            "id": "mfa-scope",
+            "title": "Production systems holding confidential data, reachable from outside",
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            }
+          }
+        }
+      ],
+      "expects": [
+        {
+          "type": "org.example.systems.system",
+          "where": [
+            "auth.mfa = required"
+          ]
+        }
+      ],
+      "as_of": {
+        "day": "2026-12-02",
+        "zone": "America/Los_Angeles"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "auth": {
+            "mfa": "required"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        }
+      },
+      "id": "mfa-2026-12-02",
+      "expect": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "filter_from": {
+              "type": "org.legiblerecords.filter",
+              "key": "mfa-scope",
+              "sha256": "80cbe61e361bfac465e0052ba9a212b9b23a95876c6f24cbf87a15593d566952"
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met"
+      }
+    },
+    {
+      "name": "make-from-a-selection",
+      "scope": [
+        {
+          "selection": {
+            "$type": "org.legiblerecords.selection",
+            "version": 1,
+            "id": "mfa-scope-2026-12-02",
+            "type": "org.example.systems.system",
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "as_of": {
+              "day": "2026-12-02",
+              "zone": "America/Los_Angeles"
+            },
+            "members": [
+              {
+                "key": "billing-db-prod"
+              },
+              {
+                "key": "hr-suite"
+              }
+            ],
+            "unknown": [
+              {
+                "key": "analytics-warehouse",
+                "condition": "level in (confidential, restricted)"
+              }
+            ],
+            "at": "2026-12-02T17:14:00Z"
+          }
+        }
+      ],
+      "expects": [
+        {
+          "type": "org.example.systems.system",
+          "where": [
+            "auth.mfa = required"
+          ]
+        }
+      ],
+      "as_of": {
+        "day": "2026-12-02",
+        "zone": "America/Los_Angeles"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "auth": {
+            "mfa": "required"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        },
+        "selection:mfa-scope-2026-12-02": {
+          "$type": "org.legiblerecords.selection",
+          "version": 1,
+          "id": "mfa-scope-2026-12-02",
+          "type": "org.example.systems.system",
+          "filter": {
+            "type": "org.example.systems.system",
+            "where": [
+              "status = active",
+              "production = true",
+              "exposure in (internet-facing, authenticated)",
+              "level in (confidential, restricted)"
+            ]
+          },
+          "as_of": {
+            "day": "2026-12-02",
+            "zone": "America/Los_Angeles"
+          },
+          "members": [
+            {
+              "key": "billing-db-prod"
+            },
+            {
+              "key": "hr-suite"
+            }
+          ],
+          "unknown": [
+            {
+              "key": "analytics-warehouse",
+              "condition": "level in (confidential, restricted)"
+            }
+          ],
+          "at": "2026-12-02T17:14:00Z"
+        }
+      },
+      "id": "mfa-2026-12-02",
+      "expect": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "selection": {
+              "type": "org.legiblerecords.selection",
+              "key": "mfa-scope-2026-12-02",
+              "sha256": "0734b79fbdf7c3be3030cb51dfac9c16846bc496189375606b6c3cfaed4874fd"
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met"
+      }
+    },
+    {
+      "name": "make-listing-records-out",
+      "scope": [
+        {
+          "filter": {
+            "type": "org.example.systems.system",
+            "where": [
+              "status = active",
+              "production = true",
+              "exposure in (internet-facing, authenticated)",
+              "level in (confidential, restricted)"
+            ]
+          }
+        }
+      ],
+      "expects": [
+        {
+          "type": "org.example.systems.system",
+          "where": [
+            "auth.mfa = required"
+          ]
+        }
+      ],
+      "as_of": {
+        "day": "2026-12-02",
+        "zone": "America/Los_Angeles"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "auth": {
+            "mfa": "required"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        }
+      },
+      "id": "mfa-2026-12-02",
+      "records_out": true,
+      "expect": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:build-runner",
+            "applies": "out",
+            "scope": 0,
+            "reason": {
+              "condition": "exposure in (internet-facing, authenticated)"
+            }
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          },
+          {
+            "record": "system:legacy-ftp",
+            "applies": "out",
+            "scope": 0,
+            "reason": {
+              "condition": "status = active"
+            }
+          },
+          {
+            "record": "system:marketing-site",
+            "applies": "out",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:staging-api",
+            "applies": "out",
+            "scope": 0,
+            "reason": {
+              "condition": "production = true"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "records_out": true
+      }
+    },
+    {
+      "name": "make-without-expects",
+      "scope": [
+        {
+          "filter": {
+            "type": "org.example.systems.system",
+            "where": [
+              "status = active",
+              "production = true",
+              "exposure in (internet-facing, authenticated)",
+              "level in (confidential, restricted)"
+            ]
+          }
+        }
+      ],
+      "expects": [],
+      "as_of": {
+        "day": "2026-12-02",
+        "zone": "America/Los_Angeles"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "auth": {
+            "mfa": "required"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        }
+      },
+      "id": "mfa-2026-12-02",
+      "expect": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            }
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "yes"
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 2,
+          "not_met": 0,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "unknown"
+      }
+    },
+    {
+      "name": "make-with-met-unknown",
+      "scope": [
+        {
+          "filter": {
+            "type": "org.example.systems.system",
+            "where": [
+              "status = active",
+              "production = true"
+            ]
+          }
+        }
+      ],
+      "expects": [
+        {
+          "type": "org.example.systems.system",
+          "where": [
+            "exposure in (internet-facing, authenticated)",
+            "auth.mfa = required"
+          ]
+        }
+      ],
+      "as_of": {
+        "day": "2026-12-02",
+        "zone": "America/Los_Angeles"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "auth": {
+            "mfa": "required"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        }
+      },
+      "id": "mfa-2026-12-02",
+      "expect": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "exposure in (internet-facing, authenticated)",
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "in",
+            "met": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:build-runner",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "exposure in (internet-facing, authenticated)"
+            }
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          },
+          {
+            "record": "system:marketing-site",
+            "applies": "in",
+            "met": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 5,
+          "out": 2,
+          "unknown": 0,
+          "met": 1,
+          "not_met": 2,
+          "met_unknown": 2,
+          "excepted": 0
+        },
+        "outcome": "not_met"
+      }
+    },
+    {
+      "name": "make-from-two-entries-of-one-type",
+      "scope": [
+        {
+          "filter": {
+            "type": "org.example.systems.system",
+            "where": [
+              "exposure = internet-facing"
+            ]
+          }
+        },
+        {
+          "filter": {
+            "type": "org.example.systems.system",
+            "where": [
+              "level in (confidential, restricted)"
+            ]
+          }
+        }
+      ],
+      "expects": [
+        {
+          "type": "org.example.systems.system",
+          "where": [
+            "auth.mfa = required"
+          ]
+        }
+      ],
+      "as_of": {
+        "day": "2026-12-02",
+        "zone": "America/Los_Angeles"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "auth": {
+            "mfa": "required"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        }
+      },
+      "id": "mfa-2026-12-02",
+      "expect": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "exposure = internet-facing"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          },
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 1,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:build-runner",
+            "applies": "in",
+            "met": "unknown",
+            "scope": 1,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 1,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          },
+          {
+            "record": "system:legacy-ftp",
+            "applies": "in",
+            "met": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          },
+          {
+            "record": "system:marketing-site",
+            "applies": "in",
+            "met": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          },
+          {
+            "record": "system:staging-api",
+            "applies": "unknown",
+            "scope": 1,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          }
+        ],
+        "counts": {
+          "in": 5,
+          "out": 0,
+          "unknown": 2,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 3,
+          "excepted": 0
+        },
+        "outcome": "not_met"
+      }
+    },
+    {
+      "name": "make-over-two-types",
+      "scope": [
+        {
+          "filter": {
+            "type": "org.example.systems.system",
+            "where": [
+              "status = active",
+              "production = true",
+              "exposure in (internet-facing, authenticated)",
+              "level in (confidential, restricted)"
+            ]
+          }
+        },
+        {
+          "filter": {
+            "type": "org.example.people.person",
+            "where": [
+              "status = active"
+            ]
+          }
+        }
+      ],
+      "expects": [
+        {
+          "type": "org.example.systems.system",
+          "where": [
+            "auth.mfa = required"
+          ]
+        },
+        {
+          "type": "org.example.people.person",
+          "where": [
+            "mfa = true"
+          ]
+        }
+      ],
+      "as_of": {
+        "day": "2026-12-02",
+        "zone": "America/Los_Angeles"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "auth": {
+            "mfa": "required"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        }
+      },
+      "id": "mfa-2026-12-02",
+      "expect": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          },
+          {
+            "filter": {
+              "type": "org.example.people.person",
+              "where": [
+                "status = active"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.people.person",
+                "where": [
+                  "mfa = true"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "person:ana",
+            "applies": "in",
+            "met": "no",
+            "scope": 1,
+            "reason": {
+              "condition": "mfa = true"
+            }
+          },
+          {
+            "record": "person:bo",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 4,
+          "out": 5,
+          "unknown": 1,
+          "met": 2,
+          "not_met": 2,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met"
+      }
+    },
+    {
+      "name": "make-with-several-expects",
+      "scope": [
+        {
+          "filter": {
+            "type": "org.example.systems.system",
+            "where": [
+              "status = active",
+              "production = true",
+              "exposure in (internet-facing, authenticated)",
+              "level in (confidential, restricted)"
+            ]
+          }
+        }
+      ],
+      "expects": [
+        {
+          "type": "org.example.systems.system",
+          "where": [
+            "level = restricted"
+          ]
+        },
+        {
+          "type": "org.example.systems.system",
+          "where": [
+            "auth.mfa = required"
+          ]
+        }
+      ],
+      "as_of": {
+        "day": "2026-12-02",
+        "zone": "America/Los_Angeles"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "auth": {
+            "mfa": "required"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        }
+      },
+      "id": "mfa-2026-12-02",
+      "expect": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "level = restricted"
+                ]
+              },
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "level = restricted"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met"
+      }
+    },
+    {
+      "name": "make-with-expects-of-a-type-no-entry-has",
+      "scope": [
+        {
+          "filter": {
+            "type": "org.example.systems.system",
+            "where": [
+              "status = active",
+              "production = true",
+              "exposure in (internet-facing, authenticated)",
+              "level in (confidential, restricted)"
+            ]
+          }
+        }
+      ],
+      "expects": [
+        {
+          "type": "org.example.people.person",
+          "where": [
+            "mfa = true"
+          ]
+        }
+      ],
+      "as_of": {
+        "day": "2026-12-02",
+        "zone": "America/Los_Angeles"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "auth": {
+            "mfa": "required"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        }
+      },
+      "id": "mfa-2026-12-02",
+      "expect": {
+        "error": "no scope entry is of org.example.people.person"
+      }
+    },
+    {
+      "name": "rerun-unchanged",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "auth": {
+            "mfa": "required"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        }
+      },
+      "expect": []
+    },
+    {
+      "name": "rerun-after-changes",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "required"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "required"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        }
+      },
+      "expect": [
+        {
+          "record": "system:analytics-warehouse",
+          "message": "was unknown, is in"
+        },
+        {
+          "record": "system:billing-db-prod",
+          "message": "no record"
+        },
+        {
+          "record": "system:build-runner",
+          "message": "was out, is in"
+        },
+        {
+          "record": "system:hr-suite",
+          "message": "met was no, is yes"
+        },
+        {
+          "message": "outcome was not_met, is unknown"
+        }
+      ]
+    },
+    {
+      "name": "rerun-records-no-longer-in",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "auth": {
+            "mfa": "required"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "retired",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        }
+      },
+      "expect": [
+        {
+          "record": "system:billing-db-prod",
+          "message": "was in, is unknown"
+        },
+        {
+          "record": "system:hr-suite",
+          "message": "was in, is out"
+        },
+        {
+          "message": "outcome was not_met, is unknown"
+        }
+      ]
+    },
+    {
+      "name": "rerun-met-to-not-met",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "auth": {
+            "mfa": "optional"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        }
+      },
+      "expect": [
+        {
+          "record": "system:billing-db-prod",
+          "message": "met was yes, is no"
+        }
+      ]
+    },
+    {
+      "name": "rerun-met-to-unknown",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        }
+      },
+      "expect": [
+        {
+          "record": "system:billing-db-prod",
+          "message": "met was yes, is unknown"
+        }
+      ]
+    },
+    {
+      "name": "rerun-unknown-at-another-condition",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "level": "confidential"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "auth": {
+            "mfa": "required"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        }
+      },
+      "expect": [
+        {
+          "record": "system:analytics-warehouse",
+          "message": "at another condition: exposure in (internet-facing, authenticated)"
+        }
+      ]
+    },
+    {
+      "name": "rerun-keeps-an-exception",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            },
+            "excepted_by": {
+              "type": "org.example.controls.exception",
+              "key": "hr-suite-mfa-waiver"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 1
+        },
+        "outcome": "unknown",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "auth": {
+            "mfa": "required"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        }
+      },
+      "expect": []
+    },
+    {
+      "name": "rerun-with-an-exception-to-met",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            },
+            "excepted_by": {
+              "type": "org.example.controls.exception",
+              "key": "hr-suite-mfa-waiver"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 1
+        },
+        "outcome": "unknown",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "public"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "auth": {
+            "mfa": "required"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        }
+      },
+      "expect": [
+        {
+          "record": "system:analytics-warehouse",
+          "message": "was unknown, is out"
+        },
+        {
+          "message": "outcome was unknown, is met"
+        }
+      ]
+    },
+    {
+      "name": "rerun-a-producers-check",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "producer": {
+            "name": "Example Scanner"
+          }
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "auth": {
+            "mfa": "required"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        }
+      },
+      "expect": {
+        "error": "a check judged by a program or a producer can't be rerun by conditions"
+      }
+    },
+    {
+      "name": "rerun-from-a-selection",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "selection": {
+              "type": "org.legiblerecords.selection",
+              "key": "mfa-scope-2026-12-02",
+              "sha256": "0734b79fbdf7c3be3030cb51dfac9c16846bc496189375606b6c3cfaed4874fd"
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "auth": {
+            "mfa": "required"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        },
+        "selection:mfa-scope-2026-12-02": {
+          "$type": "org.legiblerecords.selection",
+          "version": 1,
+          "id": "mfa-scope-2026-12-02",
+          "type": "org.example.systems.system",
+          "filter": {
+            "type": "org.example.systems.system",
+            "where": [
+              "status = active",
+              "production = true",
+              "exposure in (internet-facing, authenticated)",
+              "level in (confidential, restricted)"
+            ]
+          },
+          "as_of": {
+            "day": "2026-12-02",
+            "zone": "America/Los_Angeles"
+          },
+          "members": [
+            {
+              "key": "billing-db-prod"
+            },
+            {
+              "key": "hr-suite"
+            }
+          ],
+          "unknown": [
+            {
+              "key": "analytics-warehouse",
+              "condition": "level in (confidential, restricted)"
+            }
+          ],
+          "at": "2026-12-02T17:14:00Z"
+        }
+      },
+      "expect": []
+    },
+    {
+      "name": "rerun-from-a-changed-selection",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "selection": {
+              "type": "org.legiblerecords.selection",
+              "key": "mfa-scope-2026-12-02",
+              "sha256": "0734b79fbdf7c3be3030cb51dfac9c16846bc496189375606b6c3cfaed4874fd"
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "records": {
+        "system:analytics-warehouse": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "analytics-warehouse",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated"
+        },
+        "system:billing-db-prod": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "billing-db-prod",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "restricted",
+          "auth": {
+            "mfa": "required"
+          },
+          "produced_by": {
+            "app": "example-inventory",
+            "version": "4.2.0"
+          }
+        },
+        "system:build-runner": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "build-runner",
+          "status": "active",
+          "production": true,
+          "exposure": "internal",
+          "level": "confidential"
+        },
+        "system:hr-suite": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "hr-suite",
+          "status": "active",
+          "production": true,
+          "exposure": "authenticated",
+          "level": "confidential",
+          "auth": {
+            "mfa": "optional"
+          }
+        },
+        "system:legacy-ftp": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "legacy-ftp",
+          "status": "retired",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "confidential"
+        },
+        "system:marketing-site": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "marketing-site",
+          "status": "active",
+          "production": true,
+          "exposure": "internet-facing",
+          "level": "public"
+        },
+        "system:staging-api": {
+          "$type": "org.example.systems.system",
+          "version": 1,
+          "id": "staging-api",
+          "production": false,
+          "exposure": "authenticated"
+        },
+        "person:ana": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "ana",
+          "name": "Ana Example",
+          "status": "active",
+          "mfa": false
+        },
+        "person:bo": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "bo",
+          "name": "Bo Example",
+          "status": "active",
+          "mfa": true
+        },
+        "person:cy": {
+          "$type": "org.example.people.person",
+          "version": 1,
+          "id": "cy",
+          "name": "Cy Example",
+          "status": "left"
+        },
+        "selection:mfa-scope-2026-12-02": {
+          "$type": "org.legiblerecords.selection",
+          "version": 1,
+          "id": "mfa-scope-2026-12-02",
+          "type": "org.example.systems.system",
+          "filter": {
+            "type": "org.example.systems.system",
+            "where": [
+              "status = active",
+              "production = true",
+              "exposure in (internet-facing, authenticated)",
+              "level in (confidential, restricted)"
+            ]
+          },
+          "as_of": {
+            "day": "2026-12-02",
+            "zone": "America/Los_Angeles"
+          },
+          "members": [
+            {
+              "key": "billing-db-prod"
+            }
+          ],
+          "unknown": [
+            {
+              "key": "analytics-warehouse",
+              "condition": "level in (confidential, restricted)"
+            }
+          ],
+          "at": "2026-12-02T17:14:00Z"
+        }
+      },
+      "expect": {
+        "error": "selection mfa-scope-2026-12-02 isn't among the records as the check pinned it"
+      }
+    },
+    {
+      "name": "adds-up",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "expect": []
+    },
+    {
+      "name": "adds-up-with-an-exception",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            },
+            "excepted_by": {
+              "type": "org.example.controls.exception",
+              "key": "hr-suite-mfa-waiver"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 1
+        },
+        "outcome": "unknown",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "expect": []
+    },
+    {
+      "name": "records-out-of-order",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "expect": [
+        "records aren't in kind:key order"
+      ]
+    },
+    {
+      "name": "a-record-out-without-records-out",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:build-runner",
+            "applies": "out",
+            "scope": 0,
+            "reason": {
+              "condition": "exposure in (internet-facing, authenticated)"
+            }
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "expect": [
+        "system:build-runner is out, and records_out isn't set"
+      ]
+    },
+    {
+      "name": "a-scope-past-the-last-entry",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 3,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "expect": [
+        "system:hr-suite: scope 3 is past the last entry"
+      ]
+    },
+    {
+      "name": "expects-of-another-type",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.people.person",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "expect": [
+        "scope 0: expects 0 is a filter of org.example.people.person, not org.example.systems.system"
+      ]
+    },
+    {
+      "name": "counts-that-dont-add-up",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:build-runner",
+            "applies": "out",
+            "scope": 0,
+            "reason": {
+              "condition": "exposure in (internet-facing, authenticated)"
+            }
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          },
+          {
+            "record": "system:legacy-ftp",
+            "applies": "out",
+            "scope": 0,
+            "reason": {
+              "condition": "status = active"
+            }
+          },
+          {
+            "record": "system:marketing-site",
+            "applies": "out",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:staging-api",
+            "applies": "out",
+            "scope": 0,
+            "reason": {
+              "condition": "production = true"
+            }
+          }
+        ],
+        "counts": {
+          "in": 3,
+          "out": 7,
+          "unknown": 0,
+          "met": 2,
+          "not_met": 0,
+          "met_unknown": 1,
+          "excepted": 1
+        },
+        "outcome": "not_met",
+        "records_out": true,
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "expect": [
+        "counts.in is 3, the records give 2",
+        "counts.out is 7, the records give 4",
+        "counts.unknown is 0, the records give 1",
+        "counts.met is 2, the records give 1",
+        "counts.not_met is 0, the records give 1",
+        "counts.met_unknown is 1, the records give 0",
+        "counts.excepted is 1, the records give 0"
+      ]
+    },
+    {
+      "name": "counts-out-unlisted-is-anything",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 40,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "expect": []
+    },
+    {
+      "name": "an-outcome-that-doesnt-follow",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "met",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "expect": [
+        "outcome is met, the records give not_met"
+      ]
+    },
+    {
+      "name": "an-exception-not-counted",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            },
+            "excepted_by": {
+              "type": "org.example.controls.exception",
+              "key": "hr-suite-mfa-waiver"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "expect": [
+        "counts.excepted is 0, the records give 1",
+        "outcome is not_met, the records give unknown"
+      ]
+    },
+    {
+      "name": "a-finding-not-met",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            }
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "yes"
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 2,
+          "not_met": 0,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "unknown",
+        "at": "2026-12-02T17:20:00Z",
+        "findings": [
+          {
+            "about": [
+              "system:billing-db-prod",
+              "system:hr-suite"
+            ],
+            "met": "no",
+            "text": "Two systems share one admin account; the rule is one each."
+          }
+        ]
+      },
+      "expect": [
+        "outcome is unknown, the records give not_met"
+      ]
+    },
+    {
+      "name": "changes-on-not-given",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes",
+            "changes_on": "2026-12-20"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            },
+            "changes_on": "2027-01-15"
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z"
+      },
+      "expect": [
+        "changes_on is none, the records give 2026-12-20"
+      ]
+    },
+    {
+      "name": "changes-on-without-rows",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "conditions": true
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required"
+            }
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z",
+        "changes_on": "2027-01-01"
+      },
+      "expect": [
+        "changes_on is 2027-01-01, the records give none"
+      ]
+    },
+    {
+      "name": "adds-up-from-a-producer",
+      "check": {
+        "$type": "org.legiblerecords.check",
+        "version": 1,
+        "id": "mfa-2026-12-02",
+        "of": {
+          "type": "org.example.controls.control",
+          "key": "mfa-on-sensitive-systems",
+          "sha256": "ef289a7cc6683d474b1a9e1960fb9b60bdff1cd8cd0672696ac77ab683d69f79"
+        },
+        "as_of": {
+          "day": "2026-12-02",
+          "zone": "America/Los_Angeles"
+        },
+        "scope": [
+          {
+            "filter": {
+              "type": "org.example.systems.system",
+              "where": [
+                "status = active",
+                "production = true",
+                "exposure in (internet-facing, authenticated)",
+                "level in (confidential, restricted)"
+              ]
+            },
+            "expects": [
+              {
+                "type": "org.example.systems.system",
+                "where": [
+                  "auth.mfa = required"
+                ]
+              }
+            ]
+          }
+        ],
+        "judged_by": {
+          "producer": {
+            "name": "Example Scanner",
+            "version": "2.1.0"
+          }
+        },
+        "records": [
+          {
+            "record": "system:analytics-warehouse",
+            "applies": "unknown",
+            "scope": 0,
+            "reason": {
+              "condition": "level in (confidential, restricted)"
+            }
+          },
+          {
+            "record": "system:billing-db-prod",
+            "applies": "in",
+            "met": "yes",
+            "changes_on": "2026-12-20"
+          },
+          {
+            "record": "system:hr-suite",
+            "applies": "in",
+            "met": "no",
+            "scope": 0,
+            "reason": {
+              "condition": "auth.mfa = required",
+              "text": "MFA is optional for this suite's admin console."
+            },
+            "changes_on": "2027-01-15"
+          }
+        ],
+        "counts": {
+          "in": 2,
+          "out": 4,
+          "unknown": 1,
+          "met": 1,
+          "not_met": 1,
+          "met_unknown": 0,
+          "excepted": 0
+        },
+        "outcome": "not_met",
+        "at": "2026-12-02T17:20:00Z",
+        "changes_on": "2026-12-20"
+      },
+      "expect": []
+    }
+  ]
+}
