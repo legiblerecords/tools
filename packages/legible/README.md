@@ -18,7 +18,7 @@ legible bundle pack evidence/ -o evidence.zip.age --passphrase
 # Or your own, from the environment, never from the command line.
 LEGIBLE_PASSPHRASE=... legible bundle pack evidence/ -o evidence.zip.age --passphrase --armor
 # Or to age public keys.
-legible bundle pack evidence/ -o evidence.zip.age -r age1...
+legible bundle pack evidence/ -o evidence.zip.age -r age1pq1...
 
 # Decrypting is automatic: LEGIBLE_PASSPHRASE, a prompt, or -i with an age identity file.
 legible bundle unpack evidence.zip.age -d evidence

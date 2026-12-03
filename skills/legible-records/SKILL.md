@@ -52,7 +52,7 @@ legible bundle sign out.zip -k acme.key.json -o out.signed.zip   # only with the
 - `validate` and `verify` never fetch anything. Give every schema with `-s`.
 - `pack` decides where each record goes in the bundle, from its type's title and its `id`, so lay out your input files however you like. It writes a kind with more than 1,000 records as one record set, `records/<kind>.ndjson`. Leave that to it.
 - Signing needs the publisher's own key, which you normally won't have. Without one, the bundle goes unsigned: say so, and leave signing to whoever holds the key.
-- To encrypt for email or another channel you don't trust, the npm command packs to `out.zip.age` with `--passphrase`, which prints a new passphrase. With the Rust tool, pipe through [age](https://age-encryption.org) to the reader's recipient: `legible bundle pack … -o - | age -r age1… > out.zip.age`. Send a passphrase by another channel, and never put one on a command line.
+- To encrypt for email or another channel you don't trust, the npm command packs to `out.zip.age` with `--passphrase`, which prints a new passphrase. With the Rust tool, pipe through [age](https://age-encryption.org) to the reader's recipient: `legible bundle pack … -o - | age -r age1pq1… > out.zip.age`, to a post-quantum recipient (`age1pq1…`), not an X25519 one (`age1…`). Send a passphrase by another channel, and never put one on a command line.
 
 ### Filters
 

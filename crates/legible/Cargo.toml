@@ -20,5 +20,5 @@ time.workspace = true
 
 [dev-dependencies]
 zip.workspace = true
-age = "0.11"
+age = "0.13"
 tiny_http = "0.12"

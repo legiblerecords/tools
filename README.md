@@ -128,8 +128,8 @@ npx @legiblerecords/legible bundle unpack evidence.zip.age -d evidence          
 With this tool, encrypt by piping through [age](https://age-encryption.org) to an age recipient, and decrypt with `-i`, which `verify` and `unpack` take directly:
 
 ```sh
-age-keygen -o reader.age.txt   # prints the recipient, age1...
-legible bundle pack evidence/ -o - | age -r age1... > evidence.zip.age
+age-keygen -o reader.age.txt   # prints the recipient: post-quantum, age1pq1..., with a current age
+legible bundle pack evidence/ -o - | age -r age1pq1... > evidence.zip.age
 legible bundle unpack evidence.zip.age -i reader.age.txt -d evidence
 ```
 

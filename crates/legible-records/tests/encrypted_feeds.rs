@@ -55,7 +55,7 @@ struct Identity {
 }
 
 fn new_identity() -> Identity {
-    let identity = age::x25519::Identity::generate();
+    let identity = age::pq::Identity::generate();
     Identity {
         secret: format!(
             "# invented, for tests\n{}\n",
@@ -122,7 +122,7 @@ fn encrypted_feed(recipient: &str, armored_index: bool) -> Mem {
 /// An armored age file holding `index` for `recipient`.
 fn armored_for(index: &[u8], recipient: &str) -> Vec<u8> {
     use std::io::Write;
-    let recipient: age::x25519::Recipient = recipient.parse().unwrap();
+    let recipient: age::pq::Recipient = recipient.parse().unwrap();
     let mut out = Vec::new();
     let armored =
         age::armor::ArmoredWriter::wrap_output(&mut out, age::armor::Format::AsciiArmor).unwrap();
@@ -386,4 +386,49 @@ fn encrypted_index_past_max_index_bytes_fails() {
         IndexOutcome::Failed(message) => assert!(message.contains("larger than"), "{message}"),
         other => panic!("{other:?}"),
     }
+}
+
+// ---- post-quantum recipients (records.md § Encrypted bundles) ----
+
+#[test]
+fn post_quantum_recipients_round_trip() {
+    let identity = new_identity();
+    assert!(identity.recipient.starts_with("age1pq1"));
+    assert!(legible_records::age::is_post_quantum(&identity.recipient));
+    let sealed = encrypt(b"invented", std::slice::from_ref(&identity.recipient)).unwrap();
+    assert!(is_encrypted(&sealed));
+    // The stanza says which kind of key it is for.
+    assert!(sealed.windows(14).any(|w| w == b"mlkem768x25519"));
+    assert_eq!(
+        decrypt(&sealed, &identity.secret, BIG).unwrap(),
+        b"invented"
+    );
+}
+
+/// A file made by the npm package's age library (typage), opened here: the
+/// two implementations agree on the post-quantum format. The identity is
+/// invented and in tests/data only for this.
+#[test]
+fn opens_a_post_quantum_file_made_by_typage() {
+    let file = include_bytes!("data/typage-pq.age");
+    let identity = include_str!("data/typage-pq.identity.txt");
+    let plain = decrypt(file, identity, BIG).unwrap();
+    assert!(plain.starts_with(b"Invented, made by the npm age library"));
+}
+
+/// X25519 files made before the rule still open, and X25519 recipients are
+/// still taken (the CLI warns), but never in a file with a post-quantum one.
+#[test]
+#[allow(deprecated)]
+fn x25519_still_opens_but_never_mixes() {
+    let classic = age::x25519::Identity::generate();
+    let classic_recipient = classic.to_public().to_string();
+    let classic_secret = classic.to_string().expose_secret().to_owned();
+    assert!(!legible_records::age::is_post_quantum(&classic_recipient));
+    let sealed = encrypt(b"invented", std::slice::from_ref(&classic_recipient)).unwrap();
+    assert_eq!(decrypt(&sealed, &classic_secret, BIG).unwrap(), b"invented");
+
+    let pq = new_identity();
+    let mixed = encrypt(b"invented", &[pq.recipient, classic_recipient]).unwrap_err();
+    assert!(mixed.contains("post-quantum"), "{mixed}");
 }
