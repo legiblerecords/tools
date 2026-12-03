@@ -378,3 +378,65 @@ fn shown(value: &Value) -> String {
         other => other.to_string(),
     }
 }
+
+/// The filters inside a record: each value where `schema`, the record's
+/// type's expanded schema, has a field that is `common.filter`, with its
+/// JSON Pointer. Fields are followed through `properties`, `items`, `allOf`
+/// and the schema's own `$defs`.
+pub fn filters_in<'r>(schema: &Value, record: &'r Value) -> Vec<(String, &'r Value)> {
+    let mut found = Vec::new();
+    walk(schema, schema, record, String::new(), &mut found, 0);
+    found
+}
+
+fn walk<'r>(
+    root: &Value,
+    node: &Value,
+    value: &'r Value,
+    at: String,
+    found: &mut Vec<(String, &'r Value)>,
+    depth: usize,
+) {
+    // Schemas nest a few levels; a deeper walk is a $defs loop.
+    if depth > 64 {
+        return;
+    }
+    if let Some(reference) = node.get("$ref").and_then(Value::as_str) {
+        if reference == format!("{}#/$defs/filter", crate::COMMON_V1_ID) {
+            found.push((at, value));
+            return;
+        }
+        if let Some(local) = reference.strip_prefix('#') {
+            if let Some(target) = root.pointer(local) {
+                walk(root, target, value, at.clone(), found, depth + 1);
+            }
+        }
+    }
+    for part in node
+        .get("allOf")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        walk(root, part, value, at.clone(), found, depth + 1);
+    }
+    match value {
+        Value::Object(fields) => {
+            let properties = node.get("properties").and_then(Value::as_object);
+            for (name, field) in properties.into_iter().flatten() {
+                if let Some(inner) = fields.get(name) {
+                    let pointer = format!("{at}/{}", name.replace('~', "~0").replace('/', "~1"));
+                    walk(root, field, inner, pointer, found, depth + 1);
+                }
+            }
+        }
+        Value::Array(items) => {
+            if let Some(item) = node.get("items") {
+                for (i, inner) in items.iter().enumerate() {
+                    walk(root, item, inner, format!("{at}/{i}"), found, depth + 1);
+                }
+            }
+        }
+        _ => {}
+    }
+}

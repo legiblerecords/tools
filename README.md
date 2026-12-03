@@ -38,11 +38,13 @@ A release is made by pushing a tag `v<version>` matching the workspace version i
 | `legible generate <schema.json>` | Writes a JSON Schema back as canonical short form |
 | `legible lint <schema>` | Checks a published type against the published subset |
 | `legible check-compat <old> <new>` | Lists changes that would break readers or writers of the old version |
-| `legible validate -s <schema> <record.json\|record.ndjson>…` | Validates records against their types, chosen by `$type` and `version`; a broken rule is reported by rule, with its own message |
+| `legible validate -s <schema> <record.json\|record.ndjson>…` | Validates records against their types, chosen by `$type` and `version`; a broken rule is reported by rule, with its own message. A filter inside a record is checked against its type when that schema is given, and a check must add up |
 | `legible filter check -f <filter.json> -s <schema>… [-t <taxonomy.json>…]` | Checks a filter against its type: conditions that parse, fields the type has and lists as filterable, values those fields can hold; prints problems (exit 1) and warnings |
 | `legible filter run -f <filter.json> --zone <zone> [--as-of <day>] <bundle\|record files\|dir>…` | Runs a filter over records and prints each record of its type as in, out or unknown, with the condition that decided it; checks the filter first when given `-s` |
 | `legible selection make -f <filter.json> --id <id> --zone <zone> [--as-of <day>] [--pin] <records>… -o <selection.json>` | Runs a filter and keeps the run as a selection record: members, unknown records with their conditions, the day and zone, and `filter_from` for a named filter |
-| `legible selection rerun <selection.json> <records>…` | Reruns a selection's filter as of its own day and zone, and lists what's different: records gone, pinned members changed, results moved (exit 1 when anything is) |
+| `legible selection verify <selection.json> <records>…` | Verifies a selection against the records it was made from: runs its filter again as of its own day and zone, and lists what's different: records gone, pinned members changed, results moved (exit 1 when anything is) |
+| `legible check run --scope <filter.json\|selection.json>… --expects <filter.json>… --id <id> --zone <zone> [--as-of <day>] [--of <record.json>] <records>… -o <check.json>` | Judges the records a scope picks against the filters they must meet, and keeps the judgement as a check record: each record in or unknown, whether it met them, the counts and the outcome |
+| `legible check verify <check.json> <records>…` | Verifies a check judged by conditions against the records it was made from: judges them again as of its own day and zone, and lists what's different: records gone, results and `met` moved, the outcome (exit 1 when anything is) |
 | `legible record hash <record.json>…` | Prints each record's content hash, the SHA-256 of its canonical line without `produced_by` and `source`: what an external reference's `sha256` pins |
 | `legible bundle pack <file or dir>… -o <bundle.zip>` | Packs records and attachments into a bundle |
 | `legible bundle verify <bundle> [-i <identity>] [--pin …] [--key-set …]` | Checks a bundle's hashes, file list, references and signature; decrypts an encrypted one with `-i` |
@@ -80,17 +82,33 @@ legible filter run -f mfa-scope.json -s system.json --zone America/Los_Angeles -
 
 ### Selections
 
-A selection keeps a filter's run as a record (`org.legiblerecords.selection`), so a reviewer can see what was in scope on a day, and check it later:
+A selection keeps a filter's run as a record (`org.legiblerecords.selection`), so a reviewer can see what was in scope on a day, and verify it against the records:
 
 ```sh
 legible selection make -f mfa-scope.json --id mfa-scope-2026-12-02 --zone America/Los_Angeles --as-of 2026-12-02 \
   --pin --reason "Systems the MFA control covers, for the December review." evidence.zip -o mfa-scope-2026-12-02.json
-legible selection rerun mfa-scope-2026-12-02.json evidence.zip
+legible selection verify mfa-scope-2026-12-02.json evidence.zip
 ```
 
 `make` takes the same filter, records, `-s` and `-t` as `filter run`, and checks the selection it writes against the type before writing it. A named filter given with `-f` is recorded in `filter_from`, with its content hash. `--pin` keeps each member's content hash. `at` is stamped from the clock. `by` is left out, since the tool can't vouch for who ran it.
 
-`rerun` evaluates the selection's filter again, as of the selection's own day and zone, and prints a line per difference, such as `hr-suite: was in, is out`, `billing-db-prod: no record` or `hr-suite: changed since it was selected`. `--json` prints them as one array. It exits 1 when anything is different, as `diff` does. A difference isn't a fault in the selection: it says the records have changed since, or aren't the ones it was made from.
+`verify` evaluates the selection's filter again, as of the selection's own day and zone, over the records given, and prints a line per difference, such as `hr-suite: was in, is out`, `billing-db-prod: no record` or `hr-suite: changed since it was selected`. `--json` prints them as one array. It exits 0 when the selection verifies, and 1 when anything is different, as `diff` does. A difference isn't a fault in the selection: it says the records have changed since, or aren't the ones it was made from. To see what is in scope today, make a new selection.
+
+### Checks
+
+A check judges records against what is expected, as of a day, and keeps the judgement as a record (`org.legiblerecords.check`): what was looked at, each record covered and whether it met the expectation, and the outcome, `met`, `not_met` or `unknown`. A control says what it covers and expects; a check says what the records showed:
+
+```sh
+legible check run --scope mfa-scope.json --expects mfa-required.json --of mfa-control.json \
+  --id mfa-2026-12-02 --zone America/Los_Angeles --as-of 2026-12-02 evidence.zip -o mfa-2026-12-02.json
+legible check verify mfa-2026-12-02.json evidence.zip
+```
+
+Each `--scope` is a filter, a named filter or a selection, in order. Each `--expects` filter goes to every scope entry of its type; a type no entry has is refused. A record is in when any entry has it in, and then `met` is `yes` when it meets every expects filter, `no` when it fails one, and `unknown` when the records don't say. Records that are out are only counted, unless `--records-out` lists them too. `--of` pins the record it is a check of, such as a control, by its content hash. `run` checks the filters against `-s` schemas first, and the check it writes against the type. `at` is stamped from the clock and `by` is left out, as for a selection. `run` exits 0 whatever the outcome. To see where things stand on another day, run a new check.
+
+`verify` is for anyone handed a check and the records it came from: it judges the records again, as of the check's own day and zone, and prints a line per difference, such as `system:hr-suite: met was no, is yes` or `check: outcome was not_met, is met`. A selection in the check's scope must be among the records, unchanged. A check judged by a program or a producer can't be verified by conditions. It exits 0 when the check verifies, and 1 when anything is different.
+
+`legible validate` checks that a check adds up: its counts, outcome and `changes_on` follow from its rows, whoever made it (spec/filters.md § What must add up).
 
 ### Signing
 

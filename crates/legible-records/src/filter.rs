@@ -22,7 +22,7 @@ use time::{Date, Duration, Month, OffsetDateTime};
 #[cfg(feature = "validate")]
 mod check;
 #[cfg(feature = "validate")]
-pub use check::{check, Problem, Report};
+pub use check::{check, filters_in, Problem, Report};
 
 // ---------- Conditions ----------
 

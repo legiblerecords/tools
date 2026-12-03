@@ -1,2 +1,2 @@
-Copied from https://github.com/legiblerecords/spec, vectors/, at commit c44ef1e (main: legiblerecords/spec#35, ML-DSA-65 signatures, after #37's filter cases).
+Copied from https://github.com/legiblerecords/spec, vectors/, at commit 12f3426 (main: #35 ML-DSA-65 signatures, #36 checks and verifying selections, #37 filter tokens).
 Update them together with the spec.
