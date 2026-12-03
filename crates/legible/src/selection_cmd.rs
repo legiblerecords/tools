@@ -1,6 +1,6 @@
 //! `legible selection`: keeping a filter's run as a selection record, and
-//! rerunning one against records (spec/filters.md § Making a selection,
-//! § Rerunning a selection).
+//! verifying one against records (spec/filters.md § Making a selection,
+//! § Verifying a selection).
 
 use std::path::PathBuf;
 
@@ -35,7 +35,7 @@ pub enum SelectionCommand {
         /// The day to evaluate on (YYYY-MM-DD). Defaults to today in --zone.
         #[arg(long = "as-of", value_name = "DAY")]
         as_of: Option<String>,
-        /// Pin each member: keep its content hash, so a rerun can tell when it changed.
+        /// Pin each member: keep its content hash, so verifying can tell when it changed.
         #[arg(long)]
         pin: bool,
         /// Why the selection was made, in a sentence.
@@ -60,10 +60,11 @@ pub enum SelectionCommand {
         #[command(flatten)]
         schema: SchemaArgs,
     },
-    /// Rerun a selection's filter, as of its own day and zone, over records, and list what
-    /// is different: records that are gone, pinned members that changed, and results that
-    /// moved. Exit 1 when anything is different, like diff.
-    Rerun {
+    /// Verify a selection against the records it was made from: run its filter again, as of
+    /// its own day and zone, and list what is different: records that are gone, pinned members
+    /// that changed, and results that moved. Exit 0 when it verifies, 1 when anything is
+    /// different, like diff.
+    Verify {
         /// The selection (.json).
         selection: PathBuf,
         /// Print the findings as one JSON array of {key, message}.
@@ -155,7 +156,7 @@ pub fn run(command: SelectionCommand) -> Result<(), Stop> {
             );
             Ok(())
         }
-        SelectionCommand::Rerun {
+        SelectionCommand::Verify {
             selection: path,
             json,
             schemas,
@@ -166,7 +167,7 @@ pub fn run(command: SelectionCommand) -> Result<(), Stop> {
             let kept = read_json(&path)?;
             let schemas = load_schemas(&schemas, &schema)?;
             let records = load_records(&inputs, identity.as_deref(), &schemas)?;
-            let findings = selection::rerun(&kept, &records)
+            let findings = selection::verify(&kept, &records)
                 .map_err(|e| Stop::Failed(format!("{}: {e}", path.display())))?;
             if json {
                 let list: Vec<Value> = findings

@@ -323,7 +323,7 @@ fn filters() {
 #[test]
 fn selections() {
     use legible_records::filter::{read_day, Zone};
-    use legible_records::selection::{make, rerun, Source};
+    use legible_records::selection::{make, verify, Source};
     use std::collections::BTreeMap;
 
     let mut failures = Vec::new();
@@ -336,7 +336,7 @@ fn selections() {
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect();
         let got = if let Some(selection) = case.get("selection") {
-            match rerun(selection, &records) {
+            match verify(selection, &records) {
                 Ok(findings) => Value::Array(
                     findings
                         .iter()

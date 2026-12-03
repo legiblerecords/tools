@@ -1,5 +1,5 @@
 {
- "description": "Selections (spec/filters.md § Making a selection, § Rerunning a selection). A making case gives `filter` or `named_filter` (an org.legiblerecords.filter record), `as_of`, `records` (from kind:key to record), the selection's `id`, and `pin`, and expects the selection without its stamped `at` and `by`. A rerunning case gives `selection` and `records`, and expects the findings in order, each with `key` and `message`. Every type and record here is invented.",
+ "description": "Selections (spec/filters.md § Making a selection, § Verifying a selection). A making case gives `filter` or `named_filter` (an org.legiblerecords.filter record), `as_of`, `records` (from kind:key to record), the selection's `id`, and `pin`, and expects the selection without its stamped `at` and `by`. A verifying case gives `selection` and `records`, and expects the findings in order, each with `key` and `message`. Every type and record here is invented.",
  "cases": [
   {
    "name": "make-from-a-filter",
@@ -521,7 +521,7 @@
    }
   },
   {
-   "name": "rerun-unchanged",
+   "name": "verify-unchanged",
    "selection": {
     "$type": "org.legiblerecords.selection",
     "version": 1,
@@ -638,7 +638,7 @@
    "expect": []
   },
   {
-   "name": "rerun-results-changed",
+   "name": "verify-results-changed",
    "selection": {
     "$type": "org.legiblerecords.selection",
     "version": 1,
@@ -763,7 +763,7 @@
    ]
   },
   {
-   "name": "rerun-unknown-changed",
+   "name": "verify-unknown-changed",
    "selection": {
     "$type": "org.legiblerecords.selection",
     "version": 1,
@@ -887,7 +887,7 @@
    ]
   },
   {
-   "name": "rerun-unknown-now-in",
+   "name": "verify-unknown-now-in",
    "selection": {
     "$type": "org.legiblerecords.selection",
     "version": 1,
@@ -1010,7 +1010,7 @@
    ]
   },
   {
-   "name": "rerun-pinned",
+   "name": "verify-pinned",
    "selection": {
     "$type": "org.legiblerecords.selection",
     "version": 1,
@@ -1143,7 +1143,7 @@
    ]
   },
   {
-   "name": "rerun-picked-by-hand",
+   "name": "verify-picked-by-hand",
    "selection": {
     "$type": "org.legiblerecords.selection",
     "version": 1,

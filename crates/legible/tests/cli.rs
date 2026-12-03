@@ -3065,7 +3065,7 @@ fn filter_run_refuses_a_filter_with_problems_and_a_bad_zone() {
 }
 
 #[test]
-fn selection_make_then_rerun() {
+fn selection_make_then_verify() {
     let dir = Temp::new("selection");
     filter_setup(&dir);
     let out = legible(&[
@@ -3108,7 +3108,7 @@ fn selection_make_then_rerun() {
 
     let same = legible(&[
         arg("selection"),
-        arg("rerun"),
+        arg("verify"),
         &dir.path("selection.json"),
         &dir.path("records"),
     ]);
@@ -3120,7 +3120,7 @@ fn selection_make_then_rerun() {
     std::fs::write(dir.path("records/a.json"), a.to_string()).unwrap();
     let changed = legible(&[
         arg("selection"),
-        arg("rerun"),
+        arg("verify"),
         &dir.path("selection.json"),
         &dir.path("records"),
     ]);

@@ -104,7 +104,7 @@ enum Command {
     /// Filters: check one against its type, or run one over records as of a day.
     #[command(subcommand)]
     Filter(filter_cmd::FilterCommand),
-    /// Selections: keep a filter's run as a record, or rerun one to see what changed.
+    /// Selections: keep a filter's run as a record, or verify one against records.
     #[command(subcommand)]
     Selection(selection_cmd::SelectionCommand),
     /// Checks: judge records against what is expected and keep the judgement as a record, or

@@ -42,7 +42,7 @@ A release is made by pushing a tag `v<version>` matching the workspace version i
 | `legible filter check -f <filter.json> -s <schema>… [-t <taxonomy.json>…]` | Checks a filter against its type: conditions that parse, fields the type has and lists as filterable, values those fields can hold; prints problems (exit 1) and warnings |
 | `legible filter run -f <filter.json> --zone <zone> [--as-of <day>] <bundle\|record files\|dir>…` | Runs a filter over records and prints each record of its type as in, out or unknown, with the condition that decided it; checks the filter first when given `-s` |
 | `legible selection make -f <filter.json> --id <id> --zone <zone> [--as-of <day>] [--pin] <records>… -o <selection.json>` | Runs a filter and keeps the run as a selection record: members, unknown records with their conditions, the day and zone, and `filter_from` for a named filter |
-| `legible selection rerun <selection.json> <records>…` | Reruns a selection's filter as of its own day and zone, and lists what's different: records gone, pinned members changed, results moved (exit 1 when anything is) |
+| `legible selection verify <selection.json> <records>…` | Verifies a selection against the records it was made from: runs its filter again as of its own day and zone, and lists what's different: records gone, pinned members changed, results moved (exit 1 when anything is) |
 | `legible check make --scope <filter.json\|selection.json>… --expects <filter.json>… --id <id> --zone <zone> [--as-of <day>] [--of <record.json>] <records>… -o <check.json>` | Judges the records a scope picks against the filters they must meet, and keeps the judgement as a check record: each record in or unknown, whether it met them, the counts and the outcome |
 | `legible check rerun <check.json> <records>…` | Reruns a check judged by conditions as of its own day and zone, and lists what's different: records gone, results and `met` moved, the outcome (exit 1 when anything is) |
 | `legible record hash <record.json>…` | Prints each record's content hash, the SHA-256 of its canonical line without `produced_by` and `source`: what an external reference's `sha256` pins |
@@ -82,17 +82,17 @@ legible filter run -f mfa-scope.json -s system.json --zone America/Los_Angeles -
 
 ### Selections
 
-A selection keeps a filter's run as a record (`org.legiblerecords.selection`), so a reviewer can see what was in scope on a day, and check it later:
+A selection keeps a filter's run as a record (`org.legiblerecords.selection`), so a reviewer can see what was in scope on a day, and verify it against the records:
 
 ```sh
 legible selection make -f mfa-scope.json --id mfa-scope-2026-12-02 --zone America/Los_Angeles --as-of 2026-12-02 \
   --pin --reason "Systems the MFA control covers, for the December review." evidence.zip -o mfa-scope-2026-12-02.json
-legible selection rerun mfa-scope-2026-12-02.json evidence.zip
+legible selection verify mfa-scope-2026-12-02.json evidence.zip
 ```
 
 `make` takes the same filter, records, `-s` and `-t` as `filter run`, and checks the selection it writes against the type before writing it. A named filter given with `-f` is recorded in `filter_from`, with its content hash. `--pin` keeps each member's content hash. `at` is stamped from the clock. `by` is left out, since the tool can't vouch for who ran it.
 
-`rerun` evaluates the selection's filter again, as of the selection's own day and zone, and prints a line per difference, such as `hr-suite: was in, is out`, `billing-db-prod: no record` or `hr-suite: changed since it was selected`. `--json` prints them as one array. It exits 1 when anything is different, as `diff` does. A difference isn't a fault in the selection: it says the records have changed since, or aren't the ones it was made from.
+`verify` evaluates the selection's filter again, as of the selection's own day and zone, over the records given, and prints a line per difference, such as `hr-suite: was in, is out`, `billing-db-prod: no record` or `hr-suite: changed since it was selected`. `--json` prints them as one array. It exits 0 when the selection verifies, and 1 when anything is different, as `diff` does. A difference isn't a fault in the selection: it says the records have changed since, or aren't the ones it was made from. To see what is in scope today, make a new selection.
 
 ### Checks
 

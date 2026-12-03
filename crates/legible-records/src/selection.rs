@@ -1,10 +1,10 @@
 //! Selections (spec/filters.md § Named filters and selections): a filter's
-//! run kept as a record of type `org.legiblerecords.selection`, and rerun
-//! later against records to see what has changed.
+//! run kept as a record of type `org.legiblerecords.selection`, and verified
+//! later against the records it was made from.
 //!
 //! - [`make`] writes a selection from a filter or a named filter, without
 //!   its stamped `at` and `by`, which the caller fills;
-//! - [`rerun`] evaluates a selection's filter again, as of its own day and
+//! - [`verify`] evaluates a selection's filter again, as of its own day and
 //!   zone, and reports each difference as a [`Finding`].
 //!
 //! Neither reads a clock or the network.
@@ -101,18 +101,21 @@ pub fn make(
     Ok(Value::Object(selection))
 }
 
-/// One difference a rerun finds: a record's key, and what changed.
+/// One difference verifying finds: a record's key, and what changed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Finding {
     pub key: String,
     pub message: String,
 }
 
-/// Reruns a selection (spec/filters.md § Rerunning a selection): its
-/// filter, as of its own day and zone, over `records`, by `kind:key`. The
+/// Verifies a selection (spec/filters.md § Verifying a selection): runs its
+/// filter again, as of its own day and zone, over `records`, by `kind:key`. The
 /// findings are in key order. The error is for a selection that can't be
-/// rerun: one whose filter, day or zone can't be read.
-pub fn rerun(selection: &Value, records: &BTreeMap<String, Value>) -> Result<Vec<Finding>, String> {
+/// verified: one whose filter, day or zone can't be read.
+pub fn verify(
+    selection: &Value,
+    records: &BTreeMap<String, Value>,
+) -> Result<Vec<Finding>, String> {
     let type_ = selection
         .get("type")
         .and_then(Value::as_str)

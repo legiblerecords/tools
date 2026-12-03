@@ -22,7 +22,7 @@
 //!   day in the organization's zone (checking one against its type's schema
 //!   needs feature `validate`);
 //! - [`selection`]: selections, a filter's run kept as a record, made and
-//!   rerun;
+//!   verified;
 //! - [`check`]: checks, one judgement over records as of a day, made,
 //!   rerun, and checked to add up;
 //! - [`schema_path`]: paths into an expanded schema's properties, as
