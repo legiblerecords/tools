@@ -323,7 +323,7 @@ fn filters() {
 #[test]
 fn selections() {
     use legible_records::filter::{read_day, Zone};
-    use legible_records::selection::{make, rerun, Source};
+    use legible_records::selection::{make, verify, Source};
     use std::collections::BTreeMap;
 
     let mut failures = Vec::new();
@@ -336,7 +336,7 @@ fn selections() {
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect();
         let got = if let Some(selection) = case.get("selection") {
-            match rerun(selection, &records) {
+            match verify(selection, &records) {
                 Ok(findings) => Value::Array(
                     findings
                         .iter()
@@ -356,6 +356,71 @@ fn selections() {
             let pin = case["pin"].as_bool().unwrap();
             make(source, &records, day, &zone, id, pin)
                 .unwrap_or_else(|e| json!(format!("refused: {e}")))
+        };
+        if got != case["expect"] {
+            failures.push(format!(
+                "{name}:\n  expected {}\n  got      {got}",
+                case["expect"]
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn checks() {
+    use legible_records::check::{add_up, run, verify, Entry, Judgement};
+    use legible_records::filter::{read_day, Zone};
+    use std::collections::BTreeMap;
+
+    let mut failures = Vec::new();
+    for case in load("checks.json") {
+        let name = case["name"].as_str().unwrap();
+        let records = |field: &str| -> BTreeMap<String, Value> {
+            case[field]
+                .as_object()
+                .map(|o| o.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
+                .unwrap_or_default()
+        };
+        let got = if let Some(scope) = case.get("scope").and_then(Value::as_array) {
+            let scope = scope
+                .iter()
+                .map(|entry| {
+                    if let Some(filter) = entry.get("filter") {
+                        Entry::Filter(filter)
+                    } else if let Some(named) = entry.get("named_filter") {
+                        Entry::Named(named)
+                    } else {
+                        Entry::Selection(&entry["selection"])
+                    }
+                })
+                .collect();
+            let zone = Zone::named(case["as_of"]["zone"].as_str().unwrap()).unwrap();
+            let judgement = Judgement {
+                scope,
+                expects: case["expects"].as_array().unwrap(),
+                as_of: read_day(case["as_of"]["day"].as_str().unwrap()).unwrap(),
+                zone: &zone,
+                id: case["id"].as_str().unwrap(),
+                of: case.get("of"),
+                records_out: case.get("records_out") == Some(&Value::Bool(true)),
+            };
+            run(&judgement, &records("records")).unwrap_or_else(|e| json!({"error": e}))
+        } else if case.get("records").is_some() {
+            match verify(&case["check"], &records("records")) {
+                Ok(findings) => Value::Array(
+                    findings
+                        .iter()
+                        .map(|f| match &f.record {
+                            Some(record) => json!({"record": record, "message": f.message}),
+                            None => json!({"message": f.message}),
+                        })
+                        .collect(),
+                ),
+                Err(e) => json!({"error": e}),
+            }
+        } else {
+            json!(add_up(&case["check"]))
         };
         if got != case["expect"] {
             failures.push(format!(

@@ -1,5 +1,6 @@
 //! `legible`: the Legible Records command-line tool.
 
+mod check_cmd;
 mod feed_cmd;
 mod filter_cmd;
 mod selection_cmd;
@@ -65,12 +66,18 @@ enum Command {
         #[command(flatten)]
         schema: SchemaArgs,
     },
-    /// Validate records against their types, chosen by each record's $type and version.
+    /// Validate records against their types, chosen by each record's $type and version. A
+    /// filter inside a record is checked against the type it names, when that type's schema is
+    /// given, and a check (org.legiblerecords.check) must add up: its counts, outcome and
+    /// changes_on follow from its rows.
     Validate {
         /// A schema to use (.yaml or .json); repeat for several. org.legiblerecords.common
         /// version 1 is always included. Nothing is fetched from the network.
         #[arg(long = "schema", short = 's', required = true)]
         schemas: Vec<PathBuf>,
+        /// A taxonomy (.json), for checking the filters inside records; repeat for several.
+        #[arg(long = "taxonomy", short = 't', value_name = "FILE")]
+        taxonomies: Vec<PathBuf>,
         /// Record files: .json holds one record, .ndjson one per line.
         #[arg(required = true)]
         records: Vec<PathBuf>,
@@ -97,9 +104,13 @@ enum Command {
     /// Filters: check one against its type, or run one over records as of a day.
     #[command(subcommand)]
     Filter(filter_cmd::FilterCommand),
-    /// Selections: keep a filter's run as a record, or rerun one to see what changed.
+    /// Selections: keep a filter's run as a record, or verify one against records.
     #[command(subcommand)]
     Selection(selection_cmd::SelectionCommand),
+    /// Checks: judge records against what is expected and keep the judgement as a record, or
+    /// verify one against records.
+    #[command(subcommand)]
+    Check(check_cmd::CheckCommand),
     /// Any other command: legible-<command> from PATH, as git runs git-<command>.
     #[command(external_subcommand)]
     External(Vec<OsString>),
@@ -401,6 +412,7 @@ fn run(command: Command) -> Result<(), Stop> {
         Command::Feed(command) => feed_cmd::run(command),
         Command::Filter(command) => filter_cmd::run(command),
         Command::Selection(command) => selection_cmd::run(command),
+        Command::Check(command) => check_cmd::run(command),
         Command::Expand { file, schema } => {
             let body = load_schema(&file, &schema)?;
             println!("{}", pretty(&body));
@@ -442,15 +454,19 @@ fn run(command: Command) -> Result<(), Stop> {
         }
         Command::Validate {
             schemas,
+            taxonomies,
             records,
             schema,
         } => {
             let mut set = Schemas::default();
+            let mut bodies = Vec::new();
             for path in &schemas {
                 let body = load_schema(path, &schema)?;
-                set.add(body)
+                set.add(body.clone())
                     .map_err(|e| Stop::Failed(format!("{}: {e}", path.display())))?;
+                bodies.push(body);
             }
+            let taxonomies = filter_cmd::load_taxonomies(&taxonomies)?;
             let mut ok = true;
             for path in &records {
                 // A .ndjson file holds one record per line; blank lines are skipped. A
@@ -499,6 +515,9 @@ fn run(command: Command) -> Result<(), Stop> {
                         println!("{at}: {}: {}", pointer(&failure.pointer), failure.message);
                     }
                     ok &= failures.is_empty();
+                    if failures.is_empty() {
+                        ok &= inner_checks(&at, type_schema, &record, &bodies, &taxonomies);
+                    }
                 }
             }
             outcome(ok)
@@ -1088,4 +1107,41 @@ fn load_schema(path: &Path, args: &SchemaArgs) -> Result<Value, Stop> {
 
 fn pretty(value: &Value) -> String {
     serde_json::to_string_pretty(value).expect("JSON values serialize")
+}
+
+/// What `validate` checks in a record its schema accepts: each filter inside
+/// it, against the type it names when that type's schema is given, and, for
+/// a check, that it adds up (spec/filters.md § What must add up).
+fn inner_checks(
+    at: &str,
+    type_schema: &Value,
+    record: &Value,
+    bodies: &[Value],
+    taxonomies: &serde_json::Map<String, Value>,
+) -> bool {
+    let mut ok = true;
+    for (at_filter, filter) in legible_records::filter::filters_in(type_schema, record) {
+        let type_ = filter.get("type").and_then(Value::as_str);
+        let given = bodies.iter().any(|body| {
+            body.pointer("/properties/$type/const")
+                .and_then(Value::as_str)
+                == type_
+        });
+        if given {
+            ok &= filter_cmd::check(
+                filter,
+                &format!("{at}: {}", pointer(&at_filter)),
+                bodies,
+                taxonomies,
+                false,
+            );
+        }
+    }
+    if record.get("$type").and_then(Value::as_str) == Some(legible_records::check::CHECK_TYPE) {
+        for problem in legible_records::check::add_up(record) {
+            ok = false;
+            println!("{at}: {problem}");
+        }
+    }
+    ok
 }

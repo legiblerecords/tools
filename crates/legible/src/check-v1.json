@@ -1,0 +1,515 @@
+{
+  "$id": "https://legiblerecords.org/schemas/org.legiblerecords.check/v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {
+      "x-rule": "unique(records, record)"
+    }
+  ],
+  "description": "One judgement over records, as of a day - what was looked at, whether each record it covered met what was expected, and the outcome (filters.md). Readers show it and never recompute it.",
+  "examples": [
+    {
+      "as_of": {
+        "day": "2026-12-02",
+        "zone": "America/Los_Angeles"
+      },
+      "at": "2026-12-02T17:14:00Z",
+      "counts": {
+        "excepted": 0,
+        "in": 2,
+        "met": 1,
+        "met_unknown": 0,
+        "not_met": 1,
+        "out": 3,
+        "unknown": 1
+      },
+      "id": "mfa-2026-12-02",
+      "judged_by": {
+        "conditions": true
+      },
+      "of": {
+        "key": "mfa",
+        "sha256": "8f4e2a7c1b3d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7",
+        "type": "org.example.controls.control"
+      },
+      "outcome": "not_met",
+      "records": [
+        {
+          "applies": "unknown",
+          "reason": {
+            "condition": "level in (confidential, restricted)"
+          },
+          "record": "system:analytics-warehouse",
+          "scope": 0
+        },
+        {
+          "applies": "in",
+          "met": "yes",
+          "record": "system:billing-db-prod"
+        },
+        {
+          "applies": "in",
+          "met": "no",
+          "reason": {
+            "condition": "auth.mfa = required"
+          },
+          "record": "system:hr-suite",
+          "scope": 0
+        }
+      ],
+      "scope": [
+        {
+          "expects": [
+            {
+              "type": "org.example.systems.system",
+              "where": [
+                "auth.mfa = required"
+              ]
+            }
+          ],
+          "filter": {
+            "type": "org.example.systems.system",
+            "where": [
+              "status = active",
+              "production = true",
+              "level in (confidential, restricted)"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "properties": {
+    "$type": {
+      "const": "org.legiblerecords.check"
+    },
+    "as_of": {
+      "description": "The day it was judged on, in the organization's zone.",
+      "properties": {
+        "day": {
+          "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date"
+        },
+        "zone": {
+          "description": "An IANA time zone name, such as America/Los_Angeles.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "day",
+        "zone"
+      ],
+      "type": "object"
+    },
+    "at": {
+      "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/datetime",
+      "description": "When it was made.",
+      "x-stamp": "at"
+    },
+    "by": {
+      "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/personMatch",
+      "description": "Who made it.",
+      "x-stamp": "actor"
+    },
+    "changes_on": {
+      "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date",
+      "description": "The earliest changes_on of its records and findings."
+    },
+    "counts": {
+      "description": "How many records were in, out and unknown, and how the ones in were judged. They follow from records, except out when records_out isn't set.",
+      "properties": {
+        "excepted": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "in": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "met": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "met_unknown": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "not_met": {
+          "description": "Including those excepted.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "out": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unknown": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "excepted",
+        "in",
+        "met",
+        "met_unknown",
+        "not_met",
+        "out",
+        "unknown"
+      ],
+      "type": "object"
+    },
+    "findings": {
+      "description": "Judgements about the records together, not one at a time, such as a count over a limit.",
+      "items": {
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "excepted_by"
+              ]
+            },
+            "then": {
+              "properties": {
+                "met": {
+                  "const": "no"
+                }
+              },
+              "required": [
+                "met"
+              ]
+            },
+            "x-rule": "requires(excepted_by, met = no)"
+          }
+        ],
+        "properties": {
+          "about": {
+            "description": "The records it is about, as kind:key.",
+            "items": {
+              "pattern": "^[a-z][a-z-]*:[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "changes_on": {
+            "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date"
+          },
+          "excepted_by": {
+            "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/externalRef"
+          },
+          "met": {
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "What was found, in a sentence, such as 7 admins; the limit is 5.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "about",
+          "met",
+          "text"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "id": {
+      "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/slug"
+    },
+    "judged_by": {
+      "allOf": [
+        {
+          "oneOf": [
+            {
+              "required": [
+                "conditions"
+              ]
+            },
+            {
+              "required": [
+                "program"
+              ]
+            },
+            {
+              "required": [
+                "producer"
+              ]
+            }
+          ],
+          "x-rule": "one_of(conditions, program, producer)"
+        }
+      ],
+      "description": "How the records were judged, which says how far a reader can verify the check.",
+      "properties": {
+        "conditions": {
+          "description": "true when each scope entry's expects judged its records, so anyone with the records can verify it.",
+          "type": "boolean"
+        },
+        "producer": {
+          "description": "Code only the producer runs.",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        },
+        "program": {
+          "description": "A program that judged them, which anyone holding it can run again.",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "runtime": {
+              "description": "What runs it, such as quickjs-wasm.",
+              "type": "string"
+            },
+            "sha256": {
+              "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/sha256"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "runtime",
+            "sha256",
+            "version"
+          ],
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "of": {
+      "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/externalRef",
+      "description": "What it is a check of, such as a control, by type, key and content hash."
+    },
+    "outcome": {
+      "description": "not_met when a record or finding isn't met and isn't excepted; otherwise unknown when one is unknown; otherwise met.",
+      "enum": [
+        "met",
+        "not_met",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "reason": {
+      "description": "Why it was made, in a sentence.",
+      "type": "string"
+    },
+    "records": {
+      "description": "Every record that is in or unknown, and, with records_out, every record that is out, in kind:key order.",
+      "items": {
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "applies": {
+                  "const": "in"
+                }
+              },
+              "required": [
+                "applies"
+              ]
+            },
+            "then": {
+              "required": [
+                "met"
+              ]
+            },
+            "x-rule": "requires(applies = in, met)"
+          },
+          {
+            "if": {
+              "required": [
+                "met"
+              ]
+            },
+            "then": {
+              "properties": {
+                "applies": {
+                  "const": "in"
+                }
+              },
+              "required": [
+                "applies"
+              ]
+            },
+            "x-rule": "requires(met, applies = in)"
+          },
+          {
+            "if": {
+              "required": [
+                "excepted_by"
+              ]
+            },
+            "then": {
+              "properties": {
+                "met": {
+                  "const": "no"
+                }
+              },
+              "required": [
+                "met"
+              ]
+            },
+            "x-rule": "requires(excepted_by, met = no)"
+          }
+        ],
+        "properties": {
+          "applies": {
+            "description": "Whether the scope covers it.",
+            "enum": [
+              "in",
+              "out",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "changes_on": {
+            "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/date",
+            "description": "The first day its result could change, with these records."
+          },
+          "excepted_by": {
+            "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/externalRef",
+            "description": "An exception that covers it not being met."
+          },
+          "met": {
+            "description": "For a record that is in, whether it met what was expected.",
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it is out, unknown, not met or met unknown.",
+            "properties": {
+              "condition": {
+                "description": "The condition that decided it, as written in a filter, when one did.",
+                "type": "string"
+              },
+              "text": {
+                "description": "The producer's words.",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "record": {
+            "description": "The record, as kind:key. Not a reference a bundle resolves, so a check can travel without its records.",
+            "pattern": "^[a-z][a-z-]*:[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "scope": {
+            "description": "The position in scope of the entry whose condition reason gives.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "applies",
+          "record"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "records_out": {
+      "description": "true when records lists those that are out, too.",
+      "type": "boolean"
+    },
+    "scope": {
+      "description": "What was looked at, each a filter or a selection. A record is covered when any entry picks it.",
+      "items": {
+        "allOf": [
+          {
+            "oneOf": [
+              {
+                "required": [
+                  "filter"
+                ]
+              },
+              {
+                "required": [
+                  "selection"
+                ]
+              }
+            ],
+            "x-rule": "one_of(filter, selection)"
+          },
+          {
+            "if": {
+              "required": [
+                "filter_from"
+              ]
+            },
+            "then": {
+              "required": [
+                "filter"
+              ]
+            },
+            "x-rule": "requires(filter_from, filter)"
+          }
+        ],
+        "properties": {
+          "expects": {
+            "description": "What the entry's records must meet, copied as they ran, each a filter of the entry's type. A record meets them when it is in every one.",
+            "items": {
+              "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/filter"
+            },
+            "type": "array"
+          },
+          "filter": {
+            "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/filter",
+            "description": "A filter, copied as it ran, even when it came from a named filter."
+          },
+          "filter_from": {
+            "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/externalRef",
+            "description": "The named filter it came from, by type, key and content hash."
+          },
+          "selection": {
+            "$ref": "https://legiblerecords.org/schemas/org.legiblerecords.common/v1.json#/$defs/externalRef",
+            "description": "A selection, by type, key and content hash, when the records were picked by hand or kept from an earlier run."
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "version": {
+      "const": 1
+    }
+  },
+  "required": [
+    "$type",
+    "version",
+    "as_of",
+    "at",
+    "counts",
+    "id",
+    "judged_by",
+    "outcome",
+    "records",
+    "scope"
+  ],
+  "title": "check",
+  "type": "object"
+}
