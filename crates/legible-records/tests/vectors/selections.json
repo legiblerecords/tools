@@ -1,5 +1,5 @@
 {
- "description": "Selections (spec/filters.md § Making a selection, § Verifying a selection). A making case gives `filter` or `named_filter` (an org.legiblerecords.filter record), `as_of`, `records` (from kind:key to record), the selection's `id`, and `pin`, and expects the selection without its stamped `at` and `by`. A verifying case gives `selection` and `records`, and expects the findings in order, each with `key` and `message`. Every type and record here is invented.",
+ "description": "Selections (spec/selections-and-checks.md § Making a selection, § Verifying a selection). A making case gives `filter` or `named_filter` (an org.legiblerecords.filter record), `as_of`, `records` (from kind:key to record), the selection's `id`, and `pin`, and expects the selection without its stamped `at` and `by`. A verifying case gives `selection` and `records`, and expects the findings in order, each with `key` and `message`. Every type and record here is invented.",
  "cases": [
   {
    "name": "make-from-a-filter",

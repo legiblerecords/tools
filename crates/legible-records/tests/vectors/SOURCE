@@ -1,2 +1,2 @@
-Copied from https://github.com/legiblerecords/spec, vectors/, at commit 12f3426 (main: #35 ML-DSA-65 signatures, #36 checks and verifying selections, #37 filter tokens).
+Copied from https://github.com/legiblerecords/spec, vectors/, at commit 73de5e9 (main: #40 filters split into core and Legible Records Filters, with levels; #41 a message for an offset that needs spaces around its -).
 Update them together with the spec.

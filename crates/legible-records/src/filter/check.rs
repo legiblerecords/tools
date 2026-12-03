@@ -67,9 +67,15 @@ pub fn check_with(
             holds,
             warnings: Vec::new(),
         };
-        let found = match text.as_str().map(parse) {
-            Some(Ok(condition)) => checker.condition(&condition, &target),
-            _ => Err("bad condition".to_owned()),
+        let found = match text.as_str() {
+            Some(text) => match parse(text) {
+                Ok(condition) => checker.condition(&condition, &target),
+                Err(_) if parse(&spaced(text)).is_ok() => {
+                    Err("bad condition: write spaces around - in an offset".to_owned())
+                }
+                Err(_) => Err("bad condition".to_owned()),
+            },
+            None => Err("bad condition".to_owned()),
         };
         match found {
             Err(message) => report.problems.push(Problem {
@@ -85,6 +91,40 @@ pub fn check_with(
         }
     }
     report
+}
+
+/// `text` with a space on each side of every `-` straight after a letter, a
+/// digit or `_` and straight before a digit, outside double quotes: what a
+/// condition written as `end_date-1 day` means (spec/filters.md § Checking a
+/// filter). Only used to say so when the condition doesn't parse as written.
+fn spaced(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len() + 8);
+    let mut quoted = false;
+    let mut i = 0;
+    while i < chars.len() {
+        let ch = chars[i];
+        if quoted && ch == '\\' {
+            out.extend(&chars[i..(i + 2).min(chars.len())]);
+            i += 2;
+            continue;
+        }
+        if ch == '"' {
+            quoted = !quoted;
+        }
+        let glued = !quoted
+            && ch == '-'
+            && i > 0
+            && (chars[i - 1].is_ascii_alphanumeric() || chars[i - 1] == '_')
+            && chars.get(i + 1).is_some_and(char::is_ascii_digit);
+        if glued {
+            out.push_str(" - ");
+        } else {
+            out.push(ch);
+        }
+        i += 1;
+    }
+    out
 }
 
 fn type_const(schema: &Value) -> Option<&str> {
