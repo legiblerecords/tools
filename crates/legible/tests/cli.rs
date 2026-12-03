@@ -3152,14 +3152,14 @@ fn selection_make_refuses_an_id_that_isnt_a_slug() {
     assert!(text(&out.stdout).contains("/id"), "{}", text(&out.stdout));
 }
 
-fn check_make(dir: &Temp, expects: &str, out: &str) -> Output {
+fn check_run(dir: &Temp, expects: &str, out: &str) -> Output {
     let filter =
         serde_json::json!({"type": "org.example.systems.system", "where": ["status = active"]});
     std::fs::write(dir.path("scope.json"), filter.to_string()).unwrap();
     std::fs::write(dir.path("expects.json"), expects).unwrap();
     legible(&[
         arg("check"),
-        arg("make"),
+        arg("run"),
         arg("--scope"),
         &dir.path("scope.json"),
         arg("--expects"),
@@ -3177,11 +3177,11 @@ fn check_make(dir: &Temp, expects: &str, out: &str) -> Output {
 }
 
 #[test]
-fn check_make_then_rerun() {
+fn check_run_then_verify() {
     let dir = Temp::new("check");
     filter_setup(&dir);
     let expects = r#"{"type": "org.example.systems.system", "where": ["level = confidential"]}"#;
-    let out = check_make(&dir, expects, "check.json");
+    let out = check_run(&dir, expects, "check.json");
     assert_eq!(
         out.status.code(),
         Some(0),
@@ -3208,7 +3208,7 @@ fn check_make_then_rerun() {
 
     let same = legible(&[
         arg("check"),
-        arg("rerun"),
+        arg("verify"),
         &dir.path("check.json"),
         &dir.path("records"),
     ]);
@@ -3220,7 +3220,7 @@ fn check_make_then_rerun() {
     std::fs::write(dir.path("records/b.json"), b.to_string()).unwrap();
     let changed = legible(&[
         arg("check"),
-        arg("rerun"),
+        arg("verify"),
         &dir.path("check.json"),
         &dir.path("records"),
     ]);
@@ -3232,11 +3232,11 @@ fn check_make_then_rerun() {
 }
 
 #[test]
-fn check_make_refuses_expects_of_a_type_no_entry_has() {
+fn check_run_refuses_expects_of_a_type_no_entry_has() {
     let dir = Temp::new("check-type");
     filter_setup(&dir);
     let expects = r#"{"type": "org.example.people.person", "where": ["status = active"]}"#;
-    let out = check_make(&dir, expects, "check.json");
+    let out = check_run(&dir, expects, "check.json");
     assert_eq!(out.status.code(), Some(1));
     assert_eq!(
         text(&out.stdout),
@@ -3249,7 +3249,7 @@ fn validate_checks_filters_inside_records_and_that_a_check_adds_up() {
     let dir = Temp::new("check-validate");
     filter_setup(&dir);
     let expects = r#"{"type": "org.example.systems.system", "where": ["level = confidential"]}"#;
-    let out = check_make(&dir, expects, "check.json");
+    let out = check_run(&dir, expects, "check.json");
     assert_eq!(out.status.code(), Some(0), "{}", text(&out.stdout));
     let schema = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/check-v1.json");
     let validate = |record: &str| {

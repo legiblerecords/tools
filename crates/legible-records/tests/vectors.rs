@@ -369,7 +369,7 @@ fn selections() {
 
 #[test]
 fn checks() {
-    use legible_records::check::{add_up, make, rerun, Entry, Judgement};
+    use legible_records::check::{add_up, run, verify, Entry, Judgement};
     use legible_records::filter::{read_day, Zone};
     use std::collections::BTreeMap;
 
@@ -405,9 +405,9 @@ fn checks() {
                 of: case.get("of"),
                 records_out: case.get("records_out") == Some(&Value::Bool(true)),
             };
-            make(&judgement, &records("records")).unwrap_or_else(|e| json!({"error": e}))
+            run(&judgement, &records("records")).unwrap_or_else(|e| json!({"error": e}))
         } else if case.get("records").is_some() {
-            match rerun(&case["check"], &records("records")) {
+            match verify(&case["check"], &records("records")) {
                 Ok(findings) => Value::Array(
                     findings
                         .iter()

@@ -1,12 +1,13 @@
 //! Checks (spec/filters.md § Checks): one judgement over records, as of a
 //! day, kept as a record of type `org.legiblerecords.check`.
 //!
-//! - [`make`] judges records by conditions: what a scope of filters, named
+//! - [`run`] judges records by conditions: what a scope of filters, named
 //!   filters and selections picks, and whether each record picked meets the
 //!   `expects` filters. It writes the check without its stamped `at` and
 //!   `by`, which the caller fills;
-//! - [`rerun`] judges a check made from conditions again, as of its own day
-//!   and zone, and reports each difference as a [`Finding`];
+//! - [`verify`] judges a check made from conditions again, as of its own day
+//!   and zone, over the records given, and reports each difference as a
+//!   [`Finding`];
 //! - [`add_up`] lists where a check's counts, outcome and `changes_on`
 //!   don't follow from its rows (§ What must add up), for any check,
 //!   whoever judged it.
@@ -47,7 +48,7 @@ pub enum Entry<'a> {
     Selection(&'a Value),
 }
 
-/// What [`make`] judges: the scope, the filters records must meet, and the
+/// What [`run`] judges: the scope, the filters records must meet, and the
 /// day and zone.
 pub struct Judgement<'a> {
     pub scope: Vec<Entry<'a>>,
@@ -63,11 +64,11 @@ pub struct Judgement<'a> {
     pub records_out: bool,
 }
 
-/// Makes a check (spec/filters.md § Making a check) over `records`, by
+/// Runs a check (spec/filters.md § Running a check) over `records`, by
 /// `kind:key`. The check has no `at` or `by`: they are stamped, so the
 /// caller fills them. The error is for a judgement no check is written
 /// from, such as an `expects` filter whose type no scope entry has.
-pub fn make(judgement: &Judgement<'_>, records: &BTreeMap<String, Value>) -> Result<Value, String> {
+pub fn run(judgement: &Judgement<'_>, records: &BTreeMap<String, Value>) -> Result<Value, String> {
     let mut scope = Vec::new();
     let mut selections = Selections::new();
     for entry in &judgement.scope {
@@ -162,7 +163,7 @@ pub fn make(judgement: &Judgement<'_>, records: &BTreeMap<String, Value>) -> Res
     Ok(Value::Object(check))
 }
 
-/// One difference a rerun finds: the record's `kind:key`, none for the
+/// One difference verifying finds: the record's `kind:key`, none for the
 /// whole check, and what changed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Finding {
@@ -170,19 +171,19 @@ pub struct Finding {
     pub message: String,
 }
 
-/// Reruns a check judged by conditions (spec/filters.md § Rerunning a
-/// check): its scope and expects, as of its own day and zone, over
-/// `records`, by `kind:key`. The error is for a check that can't be rerun:
+/// Verifies a check judged by conditions (spec/filters.md § Verifying a
+/// check): runs its scope and expects, as of its own day and zone, over
+/// `records`, by `kind:key`. The error is for a check that can't be verified:
 /// one judged by a program or a producer, one whose scope can't be read, or
 /// one whose selection isn't among the records as it pinned it.
-pub fn rerun(check: &Value, records: &BTreeMap<String, Value>) -> Result<Vec<Finding>, String> {
+pub fn verify(check: &Value, records: &BTreeMap<String, Value>) -> Result<Vec<Finding>, String> {
     let by_conditions = check
         .pointer("/judged_by/conditions")
         .and_then(Value::as_bool)
         .unwrap_or(false);
     if !by_conditions {
         return Err(
-            "a check judged by a program or a producer can't be rerun by conditions".to_owned(),
+            "a check judged by a program or a producer can't be verified by conditions".to_owned(),
         );
     }
     let scope = check
@@ -404,7 +405,7 @@ pub fn add_up(check: &Value) -> Vec<String> {
 /// Selections a scope names, by their `$type` and key.
 type Selections = BTreeMap<(String, String), Value>;
 
-/// One record's row, as § Making a check writes it.
+/// One record's row, as § Running a check writes it.
 struct Row {
     record: String,
     applies: Outcome,

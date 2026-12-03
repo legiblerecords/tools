@@ -1,6 +1,6 @@
 //! `legible check`: judging records against what is expected and keeping
-//! the judgement as a check record, and rerunning one against records
-//! (spec/filters.md § Making a check, § Rerunning a check).
+//! the judgement as a check record, and verifying one against records
+//! (spec/filters.md § Running a check, § Verifying a check).
 
 use std::path::PathBuf;
 
@@ -14,7 +14,7 @@ use crate::filter_cmd::{self, load_records, load_taxonomies, zone_and_day};
 use crate::{load_schemas, outcome, pointer, read_json, write_output, SchemaArgs, Stop};
 
 /// org.legiblerecords.check version 1, copied from the spec's
-/// schemas/org.legiblerecords.check/v1.json: what `make` writes is checked
+/// schemas/org.legiblerecords.check/v1.json: what `run` writes is checked
 /// against it.
 const CHECK_V1: &str = include_str!("check-v1.json");
 
@@ -24,7 +24,7 @@ pub enum CheckCommand {
     /// the scope picks, whether each met the --expects filters, the counts and the outcome
     /// (met, not_met or unknown). Its `at` is stamped from the clock; `by` is left out, since
     /// the tool doesn't know who ran it. Exit 0 whatever the outcome: the check is the output.
-    Make {
+    Run {
         /// What the check looks at, in order; repeat for several. Each is a file (.json): a
         /// filter ({"type", "where"}), a named filter (org.legiblerecords.filter) or a
         /// selection (org.legiblerecords.selection), which is pinned by its content hash.
@@ -73,11 +73,12 @@ pub enum CheckCommand {
         #[command(flatten)]
         schema: SchemaArgs,
     },
-    /// Rerun a check judged by conditions, as of its own day and zone, over records, and list
-    /// what is different: records that are gone, results and met that moved, results decided
-    /// by another condition, and the outcome. A selection in its scope must be among the
-    /// records, unchanged. Exit 1 when anything is different, like diff.
-    Rerun {
+    /// Verify a check judged by conditions against the records it was made from: judge them
+    /// again, as of its own day and zone, and list what is different: records that are gone,
+    /// results and met that moved, results decided by another condition, and the outcome. A
+    /// selection in its scope must be among the records, unchanged. Exit 0 when it verifies, 1
+    /// when anything is different, like diff.
+    Verify {
         /// The check (.json).
         check: PathBuf,
         /// Print the findings as one JSON array of {record, message}; the whole check's has no
@@ -100,7 +101,7 @@ pub enum CheckCommand {
 
 pub fn run(command: CheckCommand) -> Result<(), Stop> {
     match command {
-        CheckCommand::Make {
+        CheckCommand::Run {
             scope,
             expects,
             of,
@@ -167,7 +168,7 @@ pub fn run(command: CheckCommand) -> Result<(), Stop> {
                 of: of.as_ref(),
                 records_out,
             };
-            let mut made = check::make(&judgement, &records).map_err(|e| {
+            let mut made = check::run(&judgement, &records).map_err(|e| {
                 println!("check: {e}");
                 Stop::Problems
             })?;
@@ -206,7 +207,7 @@ pub fn run(command: CheckCommand) -> Result<(), Stop> {
             );
             Ok(())
         }
-        CheckCommand::Rerun {
+        CheckCommand::Verify {
             check: path,
             json,
             schemas,
@@ -217,7 +218,7 @@ pub fn run(command: CheckCommand) -> Result<(), Stop> {
             let kept = read_json(&path)?;
             let schemas = load_schemas(&schemas, &schema)?;
             let records = load_records(&inputs, identity.as_deref(), &schemas)?;
-            let findings = check::rerun(&kept, &records)
+            let findings = check::verify(&kept, &records)
                 .map_err(|e| Stop::Failed(format!("{}: {e}", path.display())))?;
             if json {
                 let list: Vec<Value> = findings

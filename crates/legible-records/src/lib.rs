@@ -23,8 +23,8 @@
 //!   needs feature `validate`);
 //! - [`selection`]: selections, a filter's run kept as a record, made and
 //!   verified;
-//! - [`check`]: checks, one judgement over records as of a day, made,
-//!   rerun, and checked to add up;
+//! - [`check`]: checks, one judgement over records as of a day, run,
+//!   verified, and checked to add up;
 //! - [`schema_path`]: paths into an expanded schema's properties, as
 //!   filters and `x-filterable` write them;
 //! - [`short_form`]: the schema language, expanding short-form schemas to

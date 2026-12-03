@@ -1,8 +1,8 @@
 {
-  "description": "Checks (spec/filters.md § Checks). A making case gives `scope` (entries each a `filter`, a `named_filter` or a `selection` record), `expects` (filters), `as_of`, `records` (from kind:key to record), the check's `id`, and optionally `of` (the record it is a check of) and `records_out`; it expects the check without its stamped `at` and `by`, or `{error}` when no check is written. A rerunning case gives `check` and `records`, and expects the findings in order, each with `record` (absent for the whole check) and `message`, or `{error}` when the check can't be rerun. An adding-up case gives `check` and expects the problems' messages in order (§ What must add up). Every type and record here is invented.",
+  "description": "Checks (spec/filters.md § Checks). A running case gives `scope` (entries each a `filter`, a `named_filter` or a `selection` record), `expects` (filters), `as_of`, `records` (from kind:key to record), the check's `id`, and optionally `of` (the record it is a check of) and `records_out`; it expects the check without its stamped `at` and `by`, or `{error}` when no check is written. A verifying case gives `check` and `records`, and expects the findings in order, each with `record` (absent for the whole check) and `message`, or `{error}` when the check can't be verified. An adding-up case gives `check` and expects the problems' messages in order (§ What must add up). Every type and record here is invented.",
   "cases": [
     {
-      "name": "make-from-a-filter",
+      "name": "run-from-a-filter",
       "scope": [
         {
           "filter": {
@@ -204,7 +204,7 @@
       }
     },
     {
-      "name": "make-from-a-named-filter",
+      "name": "run-from-a-named-filter",
       "scope": [
         {
           "named_filter": {
@@ -406,7 +406,7 @@
       }
     },
     {
-      "name": "make-from-a-selection",
+      "name": "run-from-a-selection",
       "scope": [
         {
           "selection": {
@@ -652,7 +652,7 @@
       }
     },
     {
-      "name": "make-listing-records-out",
+      "name": "run-listing-records-out",
       "scope": [
         {
           "filter": {
@@ -877,7 +877,7 @@
       }
     },
     {
-      "name": "make-without-expects",
+      "name": "run-without-expects",
       "scope": [
         {
           "filter": {
@@ -1049,7 +1049,7 @@
       }
     },
     {
-      "name": "make-with-met-unknown",
+      "name": "run-with-met-unknown",
       "scope": [
         {
           "filter": {
@@ -1257,7 +1257,7 @@
       }
     },
     {
-      "name": "make-from-two-entries-of-one-type",
+      "name": "run-from-two-entries-of-one-type",
       "scope": [
         {
           "filter": {
@@ -1501,7 +1501,7 @@
       }
     },
     {
-      "name": "make-over-two-types",
+      "name": "run-over-two-types",
       "scope": [
         {
           "filter": {
@@ -1736,7 +1736,7 @@
       }
     },
     {
-      "name": "make-with-several-expects",
+      "name": "run-with-several-expects",
       "scope": [
         {
           "filter": {
@@ -1939,7 +1939,7 @@
       }
     },
     {
-      "name": "make-with-expects-of-a-type-no-entry-has",
+      "name": "run-with-expects-of-a-type-no-entry-has",
       "scope": [
         {
           "filter": {
@@ -2066,7 +2066,7 @@
       }
     },
     {
-      "name": "rerun-unchanged",
+      "name": "verify-unchanged",
       "check": {
         "$type": "org.legiblerecords.check",
         "version": 1,
@@ -2238,7 +2238,7 @@
       "expect": []
     },
     {
-      "name": "rerun-after-changes",
+      "name": "verify-after-changes",
       "check": {
         "$type": "org.legiblerecords.check",
         "version": 1,
@@ -2418,7 +2418,7 @@
       ]
     },
     {
-      "name": "rerun-records-no-longer-in",
+      "name": "verify-records-no-longer-in",
       "check": {
         "$type": "org.legiblerecords.check",
         "version": 1,
@@ -2601,7 +2601,7 @@
       ]
     },
     {
-      "name": "rerun-met-to-not-met",
+      "name": "verify-met-to-not-met",
       "check": {
         "$type": "org.legiblerecords.check",
         "version": 1,
@@ -2778,7 +2778,7 @@
       ]
     },
     {
-      "name": "rerun-met-to-unknown",
+      "name": "verify-met-to-unknown",
       "check": {
         "$type": "org.legiblerecords.check",
         "version": 1,
@@ -2952,7 +2952,7 @@
       ]
     },
     {
-      "name": "rerun-unknown-at-another-condition",
+      "name": "verify-unknown-at-another-condition",
       "check": {
         "$type": "org.legiblerecords.check",
         "version": 1,
@@ -3129,7 +3129,7 @@
       ]
     },
     {
-      "name": "rerun-keeps-an-exception",
+      "name": "verify-keeps-an-exception",
       "check": {
         "$type": "org.legiblerecords.check",
         "version": 1,
@@ -3305,7 +3305,7 @@
       "expect": []
     },
     {
-      "name": "rerun-with-an-exception-to-met",
+      "name": "verify-with-an-exception-to-met",
       "check": {
         "$type": "org.legiblerecords.check",
         "version": 1,
@@ -3490,7 +3490,7 @@
       ]
     },
     {
-      "name": "rerun-a-producers-check",
+      "name": "verify-a-producers-check",
       "check": {
         "$type": "org.legiblerecords.check",
         "version": 1,
@@ -3662,11 +3662,11 @@
         }
       },
       "expect": {
-        "error": "a check judged by a program or a producer can't be rerun by conditions"
+        "error": "a check judged by a program or a producer can't be verified by conditions"
       }
     },
     {
-      "name": "rerun-from-a-selection",
+      "name": "verify-from-a-selection",
       "check": {
         "$type": "org.legiblerecords.check",
         "version": 1,
@@ -3863,7 +3863,7 @@
       "expect": []
     },
     {
-      "name": "rerun-from-a-changed-selection",
+      "name": "verify-from-a-changed-selection",
       "check": {
         "$type": "org.legiblerecords.check",
         "version": 1,

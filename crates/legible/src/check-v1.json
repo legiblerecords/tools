@@ -247,7 +247,7 @@
       "description": "How the records were judged, which says how far a reader can verify the check.",
       "properties": {
         "conditions": {
-          "description": "true when each scope entry's expects judged its records, so anyone with the records can rerun it.",
+          "description": "true when each scope entry's expects judged its records, so anyone with the records can verify it.",
           "type": "boolean"
         },
         "producer": {
@@ -269,7 +269,7 @@
           "type": "object"
         },
         "program": {
-          "description": "A program that judged them, which anyone holding it can rerun.",
+          "description": "A program that judged them, which anyone holding it can run again.",
           "properties": {
             "id": {
               "type": "string"

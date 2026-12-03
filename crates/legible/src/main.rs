@@ -108,7 +108,7 @@ enum Command {
     #[command(subcommand)]
     Selection(selection_cmd::SelectionCommand),
     /// Checks: judge records against what is expected and keep the judgement as a record, or
-    /// rerun one to see what changed.
+    /// verify one against records.
     #[command(subcommand)]
     Check(check_cmd::CheckCommand),
     /// Any other command: legible-<command> from PATH, as git runs git-<command>.
