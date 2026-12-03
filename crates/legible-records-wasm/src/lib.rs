@@ -208,6 +208,21 @@ pub fn check_filter(
     }))
 }
 
+/// The filters inside a record, so that each can be given to `checkFilter`:
+/// each value where `schema`, the record's type's expanded schema, has a
+/// field that is `common.filter`. Returns `[{ pointer, filter }]`, with the
+/// filter's JSON Pointer in the record, in document order.
+#[wasm_bindgen(js_name = filtersIn)]
+pub fn filters_in(schema: JsValue, record: JsValue) -> Result<JsValue, JsError> {
+    let schema = from_js(schema, "schema")?;
+    let record = from_js(record, "record")?;
+    let found: Vec<Value> = legible_records::filter::filters_in(&schema, &record)
+        .into_iter()
+        .map(|(pointer, filter)| serde_json::json!({"pointer": pointer, "filter": filter}))
+        .collect();
+    to_js(&found)
+}
+
 /// Whether `value` meets `schema`: `{"allOf": [...]}`, each entry holding
 /// only `type`, `enum`, `const` and `pattern`, as `checkFilter` asks. JSON
 /// Schema's patterns are ECMAScript regular expressions, so a pattern is

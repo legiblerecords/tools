@@ -28,7 +28,7 @@ Usage:
   legible generate <schema.json> [schema options]
   legible lint <schema.yaml|.json> [schema options]
   legible check-compat <old> <new> [schema options]
-  legible validate -s <schema>... <record.json|.ndjson>... [schema options]
+  legible validate -s <schema>... [-t <taxonomy.json>]... <record.json|.ndjson>... [schema options]
   legible record hash <record.json>...
   legible bundle pack <file|dir>... -o <bundle> [-s <schema>]... [--set <kind>]... [--no-sets] [encryption]
   legible bundle unpack <bundle> -d <dir> [-s <schema>]... [-i <identity>] [trust]
@@ -110,10 +110,26 @@ async function main(argv) {
       return;
     }
     case "validate": {
-      const { positionals, values } = parse(rest, { ...schemaOptions, schema: { type: "string", short: "s", multiple: true } }, -1);
+      const { positionals, values } = parse(
+        rest,
+        { ...schemaOptions, schema: { type: "string", short: "s", multiple: true }, taxonomy: { type: "string", short: "t", multiple: true } },
+        -1,
+      );
       if (!values.schema?.length) throw new Failed("validate needs at least one --schema");
       if (!positionals.length) throw new Failed("validate needs at least one record");
-      await validate(values.schema.map((s) => loadSchema(s, values)), positionals);
+      const taxonomies = [];
+      const keys = new Set();
+      for (const file of values.taxonomy ?? []) {
+        const taxonomy = readJson(file);
+        if (typeof taxonomy?.id !== "string" || !Number.isInteger(taxonomy?.version) || taxonomy.version < 0) {
+          throw new Failed(`${file}: a taxonomy needs an id and a version`);
+        }
+        const key = `${taxonomy.id}@${taxonomy.version}`;
+        if (keys.has(key)) throw new Failed(`${file}: a second ${key}`);
+        keys.add(key);
+        taxonomies.push(taxonomy);
+      }
+      await validate(values.schema.map((s) => loadSchema(s, values)), positionals, taxonomies);
       return;
     }
     case "record":
@@ -400,7 +416,33 @@ function records(file) {
   return text.split("\n").flatMap((line, i) => (line.trim() ? [parse(`${file}: line ${i + 1}`, line)] : []));
 }
 
-async function validate(schemas, files) {
+/**
+ * The filters inside a record that its schema accepts, each checked against
+ * the type it names when that type's schema was given, as the Rust CLI's
+ * validate does (spec/filters.md § Writing a filter). Problems and warnings
+ * print as `<at>: <pointer>: where[<i>] <condition>: <message>`; only
+ * problems fail. True when there are none.
+ */
+function checkFilters(at, schema, record, schemas, taxonomies) {
+  let ok = true;
+  for (const { pointer, filter } of legible.filtersIn(schema, record)) {
+    if (!schemas.some((s) => s?.properties?.$type?.const === filter?.type)) continue;
+    let report;
+    try {
+      report = legible.checkFilter(filter, schemas, taxonomies);
+    } catch (e) {
+      throw new Failed(message(e));
+    }
+    const name = `${at}: ${pointer || "/"}`;
+    const where = (condition) => (condition === null ? name : `${name}: where[${condition}] ${filter.where[condition]}`);
+    for (const p of report.problems) console.log(`${where(p.condition)}: ${p.message}`);
+    for (const w of report.warnings) console.log(`${where(w.condition)}: warning: ${w.message}`);
+    ok &&= report.problems.length === 0;
+  }
+  return ok;
+}
+
+async function validate(schemas, files, taxonomies = []) {
   const { default: Ajv2020 } = await import("ajv/dist/2020.js");
   const { default: addFormats } = await import("ajv-formats");
   // Nothing is fetched: references resolve only to the schemas given and common.
@@ -440,7 +482,9 @@ async function validate(schemas, files) {
     if (!check(record)) {
       ok = false;
       for (const error of check.errors) console.log(`${at}: ${error.instancePath || "/"}: ${error.message}`);
+      continue;
     }
+    if (!checkFilters(at, schema, record, schemas, taxonomies)) ok = false;
   }
   if (!ok) throw new Problems();
 }

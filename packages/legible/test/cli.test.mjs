@@ -108,6 +108,84 @@ test("validate reports a .json file that isn't JSON and goes on", () => {
   assert.equal(missing.status, 2, missing.stdout + missing.stderr);
 });
 
+/** A control type whose applies_to holds filters, a system type they pick, and a taxonomy. */
+function filterWorkspace() {
+  const dir = mkdtempSync(join(tmpdir(), "legible-"));
+  writeFileSync(
+    join(dir, "control.yaml"),
+    `type: tech.example.controls.control
+version: 1
+title: control
+fields:
+  id: slug
+  applies_to?: filter[]
+`,
+  );
+  writeFileSync(
+    join(dir, "system.yaml"),
+    `type: tech.example.systems.system
+version: 1
+title: system
+fields:
+  id: slug
+  status: known(active, retired)
+  name?: string
+  data_categories?: taxonomy(org.example.data@1, categories)[]
+filterable: [status, data_categories]
+`,
+  );
+  writeFileSync(
+    join(dir, "data.json"),
+    JSON.stringify({ id: "org.example.data", version: 1, categories: [{ key: "user" }, { key: "user.financial" }] }),
+  );
+  const control = (id, applies_to) => JSON.stringify({ $type: "tech.example.controls.control", version: 1, id, applies_to });
+  const systems = (...where) => ({ type: "tech.example.systems.system", where });
+  writeFileSync(join(dir, "good.json"), control("good", [systems("status = active", "data_categories under user.financial")]));
+  writeFileSync(
+    join(dir, "bad.json"),
+    control("bad", [systems("status = archived", "name = Billing", "statsu = active"), systems("data_categories under user.medical")]),
+  );
+  // A filter of a type whose schema isn't given isn't checked.
+  writeFileSync(join(dir, "elsewhere.json"), control("elsewhere", [{ type: "tech.example.people.person", where: ["nope nope"] }]));
+  // A record its schema refuses: its filters aren't checked either.
+  writeFileSync(join(dir, "refused.json"), control("Not A Slug", [systems("statsu = active")]));
+  return dir;
+}
+
+test("validate checks the filters a record holds", () => {
+  const dir = filterWorkspace();
+  const schemas = ["-s", "control.yaml", "-s", "system.yaml", ...BASE];
+  const good = run(dir, ["validate", ...schemas, "-t", "data.json", "good.json", "elsewhere.json"]);
+  assert.equal(good.status, 0, good.stdout + good.stderr);
+  assert.equal(good.stdout, "");
+
+  const bad = run(dir, ["validate", ...schemas, "-t", "data.json", "bad.json"]);
+  assert.equal(bad.status, 1, bad.stdout + bad.stderr);
+  assert.deepEqual(bad.stdout.trimEnd().split("\n"), [
+    "bad.json: /applies_to/0: where[1] name = Billing: name isn't filterable",
+    "bad.json: /applies_to/0: where[2] statsu = active: no field statsu",
+    "bad.json: /applies_to/0: where[0] status = archived: warning: archived isn't a known status",
+    "bad.json: /applies_to/1: where[0] data_categories under user.medical: user.medical isn't in org.example.data@1 categories",
+  ]);
+
+  // Without the taxonomy, under can't be checked: that's a problem too.
+  const noTaxonomy = run(dir, ["validate", ...schemas, "good.json"]);
+  assert.equal(noTaxonomy.status, 1, noTaxonomy.stdout + noTaxonomy.stderr);
+  assert.equal(noTaxonomy.stdout, "good.json: /applies_to/0: where[1] data_categories under user.financial: no taxonomy org.example.data@1\n");
+
+  const refused = run(dir, ["validate", ...schemas, "refused.json"]);
+  assert.equal(refused.status, 1);
+  assert.doesNotMatch(refused.stdout, /statsu/);
+
+  writeFileSync(join(dir, "untitled.json"), JSON.stringify({ categories: [] }));
+  const untitled = run(dir, ["validate", ...schemas, "-t", "untitled.json", "good.json"]);
+  assert.equal(untitled.status, 2);
+  assert.match(untitled.stderr, /untitled\.json: a taxonomy needs an id and a version/);
+  const twice = run(dir, ["validate", ...schemas, "-t", "data.json", "-t", "data.json", "good.json"]);
+  assert.equal(twice.status, 2);
+  assert.match(twice.stderr, /data\.json: a second org\.example\.data@1/);
+});
+
 test("pack, verify and unpack a plain bundle", () => {
   const dir = workspace();
   const packed = run(dir, ["bundle", "pack", "in", "-o", "b.zip", "-s", "control.yaml", ...BASE]);
