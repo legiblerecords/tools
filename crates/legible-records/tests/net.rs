@@ -16,7 +16,7 @@ use legible_records::feed::{
 };
 use legible_records::keys::KeySet;
 use legible_records::net::{source, source_with_limits, HttpsKeySource, MAX_INDEX_BYTES};
-use legible_records::sign::{b64url, sign, Context, SigningKey};
+use legible_records::sign::{b64url, sign, Alg, Context, SigningKey};
 use serde_json::{json, Value};
 
 // ---- A local HTTP server that logs every request. ----
@@ -161,7 +161,7 @@ fn files_handler(files: BTreeMap<String, Vec<u8>>) -> impl Fn(&Req) -> Reply + S
 const SEED_A: [u8; 32] = [7; 32];
 
 fn key_a() -> SigningKey {
-    SigningKey::from_seed("acme.example", "a", SEED_A).unwrap()
+    SigningKey::from_seed(Alg::MlDsa65, "acme.example", "a", SEED_A).unwrap()
 }
 
 /// A feed of `streams` (id, published_at), each bundle and the index signed
@@ -202,7 +202,7 @@ fn build_feed(streams: &[(&str, &str)], signer: Option<&SigningKey>) -> BTreeMap
     if let Some(signer) = signer {
         files.insert(
             "feed.sig".to_owned(),
-            sign(signer, Context::Feed, &index).to_bytes(),
+            sign(signer, Context::Feed, &index).unwrap().to_bytes(),
         );
     }
     files.insert("feed.json".to_owned(), index);
@@ -213,7 +213,7 @@ fn key_set_bytes(keys: &[&SigningKey]) -> Vec<u8> {
     let keys: Vec<Value> = keys
         .iter()
         .map(|k| {
-            json!({"id": k.id, "alg": "ed25519", "public_key": b64url(&k.public().key),
+            json!({"id": k.id, "alg": "ml-dsa-65", "public_key": b64url(&k.public().key),
                 "created_at": "2026-11-01T00:00:00Z"})
         })
         .collect();
@@ -754,7 +754,7 @@ fn key_server(keys_json: Reply, keys_sig: Reply) -> Server {
 #[test]
 fn key_source_fetches_set_and_sig() {
     let set = key_set_bytes(&[&key_a()]);
-    let sig = sign(&key_a(), Context::Keys, &set).to_bytes();
+    let sig = sign(&key_a(), Context::Keys, &set).unwrap().to_bytes();
     let server = key_server(Reply::ok(set.clone()), Reply::ok(sig.clone()));
     let mut keys = HttpsKeySource::loopback(&server.origin).unwrap();
     assert_eq!(
@@ -857,7 +857,7 @@ fn key_set_unreachable_with_a_pin_checks_with_the_pin() {
     conn.pins = vec![legible_records::keys::Pin {
         publisher: "acme.example".to_owned(),
         id: "a".to_owned(),
-        alg: "ed25519".to_owned(),
+        alg: "ml-dsa-65".to_owned(),
         public_key: a.public().key,
     }];
     let mut src = source(&conn, &no_env).unwrap();
@@ -1049,7 +1049,7 @@ fn s3_prefix_slash_normalized() {
         conn.pins = vec![legible_records::keys::Pin {
             publisher: "acme.example".to_owned(),
             id: "a".to_owned(),
-            alg: "ed25519".to_owned(),
+            alg: "ml-dsa-65".to_owned(),
             public_key: a.public().key,
         }];
         let mut src = source(&conn, &env).unwrap();

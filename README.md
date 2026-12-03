@@ -49,7 +49,7 @@ A release is made by pushing a tag `v<version>` matching the workspace version i
 | `legible bundle unpack <bundle> -d <dir> [-i <identity>] [--pin …] [--key-set …]` | Verifies a bundle (as `verify` does), then writes its files, with `manifest.json` and `manifest.sig` exactly as stored, into a new or empty directory |
 | `legible intent sign <intent.json> -k <key.json> -o <signed.json>` | Signs an intent (`org.legiblerecords.intent`) over its signed line: the intent without `sig` and without its ops' bodies |
 | `legible intent verify <intent.json\|intents.ndjson>… [--bodies <dir>] [--pin …] [--key-set …]` | Checks intents: each signature, each op's body (read as `<dir>/<sha256>`) against its hash, and each producer's log; lists redactions |
-| `legible keys new --publisher <domain> --id <id> -o <key.json>` | Makes a signing key: the secret goes to a new file (mode 0600, never overwritten), the key-set entry is printed |
+| `legible keys new --publisher <domain> --id <id> -o <key.json>` | Makes an ML-DSA-65 signing key: the secret goes to a new file (mode 0600, never overwritten), the key-set entry is printed |
 | `legible keys sign <keys.json> -k <key.json> -o <keys.sig>` | Signs a key set as stored, endorsing it |
 | `legible bundle sign <bundle.zip> -k <key.json> -o <signed.zip>` | Signs a bundle's manifest as stored |
 | `legible feed publish <dir> --feed <id> --stream <id> …` | Packs records into a stream of a feed in a directory: the bundle, then `feed.json` (or `.age`) and `feed.sig` |
@@ -100,13 +100,26 @@ legible bundle sign evidence.zip -k acme-2026-11.key.json -o evidence.signed.zip
 legible bundle verify evidence.signed.zip --pin acme.example/2026-11=<public_key>
 ```
 
-`bundle verify` and `bundle unpack` take `--pin <publisher>/<id>=<public_key>` and `--key-set <keys.json>`, each repeatable. A key set is read from a file; nothing is fetched. A pin and a key set that disagree about a key id make that id untrusted (`unknown_key`), and so does a pin whose public key a key set lists under another id (one key has one name: fix the pin); a key a key set revokes is revoked even if pinned. A `--pin` or `--key-set` that can't be read is exit 2, naming it. Both print one line about the signature: `signature: verified (<publisher> <key>)`, `signature: unverified`, or the outcome code of a signature that failed, such as `signature: unknown_key` (exit 1). An encrypted bundle is decrypted with `-i <age identity file>`; the bundle and the identity can't both be `-` (stdin).
+Signatures are ML-DSA-65 (FIPS 204, the pure variant with an empty context string): `keys new` makes one, and every signature the tools write is one. Signing is hedged, so signing the same thing twice gives two different signatures, both valid. Ed25519 signatures, made before, still verify. The secret key file keeps the key's 32-byte seed and its `alg` (`ml-dsa-65`, or `ed25519` for a key from an earlier version, which still signs).
+
+`bundle verify` and `bundle unpack` take `--pin <publisher>/<id>=<public_key>` and `--key-set <keys.json>`, each repeatable. A pin's public key names its `alg` by its length: 1,952 bytes is `ml-dsa-65`, 32 is `ed25519`. A key set is read from a file; nothing is fetched. A pin and a key set that disagree about a key id make that id untrusted (`unknown_key`), and so does a pin whose public key a key set lists under another id (one key has one name: fix the pin); a key a key set revokes is revoked even if pinned. A `--pin` or `--key-set` that can't be read is exit 2, naming it. Both print one line about the signature: `signature: verified (<publisher> <key>)`, `signature: unverified`, or the outcome code of a signature that failed, such as `signature: unknown_key` (exit 1). An encrypted bundle is decrypted with `-i <age identity file>`; the bundle and the identity can't both be `-` (stdin).
 
 Exit 0 from `verify` doesn't mean a signature was checked. A signed bundle given no `--pin` or `--key-set` prints `signature: unverified (signed by <publisher> <key>; no trusted keys given)` and exits 0; only `verified` means it was checked. Keep the secret key file private: `keys new` creates it readable by you alone and prints only the public entry.
 
 `intent verify` prints a block per intent: `intent <id> <name>: signature: …` as `bundle verify` words it (`unsigned` for an intent without `sig`), then a line per op, with `body valid`, `body missing` (no file for it under `--bodies`: a copy without bodies) or `bad_intent_body`, and how many versions a redact erased and why; then `log: log_gap (missing …)`, `log: log_rewrite`, or `log: new generation; lost …`. Each producer's log (the signing publisher and `produced_by.app`) is read in order of `at`, then `log.seq`. A bad signature, a bad body, a gap or a rewrite is exit 1; an unsigned intent, an unverified one (no keys given) and a missing body are not. `bundle verify` checks the intents a bundle holds the same way, reading bodies from its `files/`.
 
-`keys sign` signs a key set with a key already in the set readers hold, which endorses the new set (for example one that adds the next key). It warns when the key isn't in the set it signs.
+`keys sign` signs a key set with a key already in the set readers hold, which endorses the new set (for example one that adds the next key). It warns when the key isn't in the set it signs, and when the key is `ed25519`: readers no longer take an `ed25519` key's endorsement (the spec's records.md § Algorithms), so a new key behind one waits for a pin or a person's approval.
+
+#### Moving to ML-DSA
+
+A publisher whose key set holds only `ed25519` keys can't endorse its first `ml-dsa-65` key, so its readers take it from a person, once (the spec's records.md § Moving to ML-DSA):
+
+1. `legible keys new` makes an `ml-dsa-65` key; add the entry it prints to `keys.json`, beside the `ed25519` keys. Readers that hold the set see a new key with no endorsement (`keys: needs_approval`) and keep the set they hold.
+2. Give readers the new key by a channel they already trust: a new connection file pinning it, or its public key for a person to compare and approve (`feed pull --approve`).
+3. Sign with the new key from then on, and re-sign and republish what should stay, with a later `published_at`.
+4. Once readers have it, **revoke** the `ed25519` keys (set `revoked_at`) rather than retiring them: a retired key still verifies what it signed, so whoever could forge it could still write a bundle that verifies.
+
+Later rotations are endorsed by the `ml-dsa-65` key with `keys sign`, and need no person.
 
 Exit status is 0 when everything passes, 1 when the input has problems, and 2 when the tool couldn't run. `validate` never fetches anything: every schema it needs is given with `-s`, and `org.legiblerecords.common` version 1 is built in.
 
@@ -161,7 +174,7 @@ With `-k`, `feed publish` builds on the existing index only if its `feed.sig` is
   "feed": "acme.example/track",
   "location": {"kind": "https", "url": "https://feeds.acme.example/track/"},
   "auth": {"method": "bearer", "token_env": "ACME_FEED_TOKEN"},
-  "keys": [{"publisher": "acme.example", "id": "2026-11", "alg": "ed25519", "public_key": "<base64url>"}],
+  "keys": [{"publisher": "acme.example", "id": "2026-11", "alg": "ml-dsa-65", "public_key": "<base64url>"}],
   "age_identity_env": "ACME_AGE_IDENTITY"
 }
 ```

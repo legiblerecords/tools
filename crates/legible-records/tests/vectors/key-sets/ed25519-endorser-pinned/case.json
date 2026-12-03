@@ -1,0 +1,13 @@
+{
+  "expect": "needs_approval",
+  "name": "ed25519-endorser-pinned",
+  "pins": [
+    {
+      "alg": "ed25519",
+      "id": "2025-01",
+      "public_key": "T9CZzNR9eJPf6ewkQU7LDZtUICMqrTDZHEZb4zy-ZcQ",
+      "publisher": "acme.example"
+    }
+  ],
+  "previous": null
+}

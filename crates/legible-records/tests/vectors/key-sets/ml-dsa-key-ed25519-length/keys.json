@@ -1,0 +1,14 @@
+{
+  "$type": "org.legiblerecords.keys",
+  "keys": [
+    {
+      "alg": "ml-dsa-65",
+      "created_at": "2026-11-24T00:00:00Z",
+      "id": "2026-11",
+      "public_key": "T9CZzNR9eJPf6ewkQU7LDZtUICMqrTDZHEZb4zy-ZcQ"
+    }
+  ],
+  "publisher": "acme.example",
+  "updated_at": "2026-11-24T00:00:00Z",
+  "version": 1
+}

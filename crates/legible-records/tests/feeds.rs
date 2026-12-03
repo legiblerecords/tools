@@ -10,7 +10,7 @@ use legible_records::feed::{
     PullReport, ReaderState, Signer, Source, StreamOutcome, StreamState,
 };
 use legible_records::keys::{KeySet, Pin};
-use legible_records::sign::{b64url, sign, Context, SigningKey};
+use legible_records::sign::{b64url, sign, Alg, Context, SigningKey};
 use legible_records::time;
 use serde_json::{json, Value};
 
@@ -472,11 +472,11 @@ const SEED_A: [u8; 32] = [7; 32];
 const SEED_B: [u8; 32] = [8; 32];
 
 fn key_a() -> SigningKey {
-    SigningKey::from_seed("acme.example", "a", SEED_A).unwrap()
+    SigningKey::from_seed(Alg::MlDsa65, "acme.example", "a", SEED_A).unwrap()
 }
 
 fn key_b() -> SigningKey {
-    SigningKey::from_seed("acme.example", "b", SEED_B).unwrap()
+    SigningKey::from_seed(Alg::MlDsa65, "acme.example", "b", SEED_B).unwrap()
 }
 
 fn pin(key: &SigningKey) -> Pin {
@@ -484,7 +484,7 @@ fn pin(key: &SigningKey) -> Pin {
     Pin {
         publisher: public.publisher,
         id: public.id,
-        alg: "ed25519".to_owned(),
+        alg: "ml-dsa-65".to_owned(),
         public_key: public.key,
     }
 }
@@ -567,7 +567,7 @@ fn build_feed(
     if let Some(signer) = index_signer {
         source.files.insert(
             "feed.sig".to_owned(),
-            sign(signer, Context::Feed, &index).to_bytes(),
+            sign(signer, Context::Feed, &index).unwrap().to_bytes(),
         );
     }
     source.files.insert("feed.json".to_owned(), index);
@@ -588,7 +588,7 @@ fn key_set_bytes(updated_at: &str, keys: &[&SigningKey]) -> Vec<u8> {
     let keys: Vec<Value> = keys
         .iter()
         .map(|k| {
-            json!({"id": k.id, "alg": "ed25519", "public_key": b64url(&k.public().key),
+            json!({"id": k.id, "alg": "ml-dsa-65", "public_key": b64url(&k.public().key),
                         "created_at": "2026-11-01T00:00:00Z"})
         })
         .collect();
@@ -636,7 +636,7 @@ fn stateless_accepts_rotation_endorsed_by_pinned_key() {
         Some(&b),
     );
     let set = key_set_bytes("2026-11-24T00:00:00Z", &[&a, &b]);
-    let sig = sign(&a, Context::Keys, &set).to_bytes();
+    let sig = sign(&a, Context::Keys, &set).unwrap().to_bytes();
     let mut keys = FixedKeys(Ok(Some((set, Some(sig)))), Vec::new());
     let report = run(&mut source, &mut keys, &conn_with(vec![pin(&a)]), None);
     assert_eq!(keys.1, ["acme.example"]);
@@ -698,7 +698,7 @@ fn endorsed_rotation_is_kept_in_state() {
         KeySet::parse(&key_set_bytes("2026-11-01T00:00:00Z", &[&a])).unwrap(),
     );
     let set = key_set_bytes("2026-11-24T00:00:00Z", &[&a, &b]);
-    let sig = sign(&a, Context::Keys, &set).to_bytes();
+    let sig = sign(&a, Context::Keys, &set).unwrap().to_bytes();
     let mut keys = FixedKeys(Ok(Some((set.clone(), Some(sig)))), Vec::new());
     let report = run(&mut source, &mut keys, &conn_with(vec![]), Some(&mut state));
     assert_eq!(report.index, IndexOutcome::Accepted);
@@ -749,10 +749,10 @@ fn key_set_for_another_publisher_is_bad_key_set() {
         }],
         Some(&a),
     );
-    let other = SigningKey::from_seed("other.example", "a", SEED_A).unwrap();
+    let other = SigningKey::from_seed(Alg::MlDsa65, "other.example", "a", SEED_A).unwrap();
     let set = serde_json::to_vec(&json!({"$type": "org.legiblerecords.keys", "version": 1,
         "publisher": "other.example", "updated_at": "2026-11-24T00:00:00Z",
-        "keys": [{"id": "a", "alg": "ed25519", "public_key": b64url(&other.public().key),
+        "keys": [{"id": "a", "alg": "ml-dsa-65", "public_key": b64url(&other.public().key),
                   "created_at": "2026-11-01T00:00:00Z"}]}))
     .unwrap();
     let mut keys = FixedKeys(Ok(Some((set, None))), Vec::new());
@@ -853,7 +853,7 @@ fn unsigned_feed_from_unpinned_publisher_is_unverified() {
 
 #[test]
 fn index_signed_by_another_publisher_is_refused() {
-    let other = SigningKey::from_seed("other.example", "a", SEED_A).unwrap();
+    let other = SigningKey::from_seed(Alg::MlDsa65, "other.example", "a", SEED_A).unwrap();
     let mut source = build_feed(
         "2026-11-24T10:00:00Z",
         &[Stream {
@@ -1200,7 +1200,7 @@ fn stale_index_with_endorsed_rotation_keeps_only_the_key_set() {
         KeySet::parse(&key_set_bytes("2026-11-01T00:00:00Z", &[&a])).unwrap(),
     );
     let set = key_set_bytes("2026-11-24T00:00:00Z", &[&a, &b]);
-    let sig = sign(&a, Context::Keys, &set).to_bytes();
+    let sig = sign(&a, Context::Keys, &set).unwrap().to_bytes();
     let mut keys = FixedKeys(Ok(Some((set.clone(), Some(sig)))), Vec::new());
     let mut expected = state.clone();
     expected
@@ -1215,7 +1215,7 @@ fn stale_index_with_endorsed_rotation_keeps_only_the_key_set() {
 #[test]
 fn partly_approved_key_set_is_not_accepted() {
     let (a, b) = (key_a(), key_b());
-    let c = SigningKey::from_seed("acme.example", "c", [9; 32]).unwrap();
+    let c = SigningKey::from_seed(Alg::MlDsa65, "acme.example", "c", [9; 32]).unwrap();
     let mut source = build_feed(
         "2026-11-24T10:00:00Z",
         &[Stream {
@@ -1245,7 +1245,7 @@ fn key_set_revoking(updated_at: &str, keys: &[&SigningKey], revoked: &SigningKey
     let keys: Vec<Value> = keys
         .iter()
         .map(|k| {
-            let mut entry = json!({"id": k.id, "alg": "ed25519",
+            let mut entry = json!({"id": k.id, "alg": "ml-dsa-65",
                 "public_key": b64url(&k.public().key), "created_at": "2026-11-01T00:00:00Z"});
             if k.id == revoked.id {
                 entry["revoked_at"] = json!("2026-11-20T00:00:00Z");
@@ -1274,7 +1274,7 @@ fn revocation_counts_in_a_set_its_own_key_endorses() {
         Some(&a),
     );
     let set = key_set_revoking("2026-11-24T00:00:00Z", &[&a], &a);
-    let sig = sign(&a, Context::Keys, &set).to_bytes();
+    let sig = sign(&a, Context::Keys, &set).unwrap().to_bytes();
     let mut keys = FixedKeys(Ok(Some((set, Some(sig)))), Vec::new());
     let report = run(&mut source, &mut keys, &conn_with(vec![pin(&a)]), None);
     assert_eq!(report.key_set, KeySetOutcome::Refused(Code::BadEndorsement));
@@ -1650,7 +1650,7 @@ fn deliveries_say_which_revocations_are_held() {
             Some(&a),
         )
     };
-    let c = SigningKey::from_seed("acme.example", "c", [9; 32]).unwrap();
+    let c = SigningKey::from_seed(Alg::MlDsa65, "acme.example", "c", [9; 32]).unwrap();
     for (keys, held) in [(vec![&a, &b], true), (vec![&a, &b, &c], false)] {
         let set = key_set_revoking("2026-11-24T00:00:00Z", &keys, &b);
         let mut served = FixedKeys(Ok(Some((set, None))), Vec::new());
@@ -1682,7 +1682,7 @@ fn key_set_with_ids(updated_at: &str, keys: &[(&str, &SigningKey, bool)]) -> Vec
     let keys: Vec<Value> = keys
         .iter()
         .map(|(id, k, revoked)| {
-            let mut entry = json!({"id": id, "alg": "ed25519",
+            let mut entry = json!({"id": id, "alg": "ml-dsa-65",
                 "public_key": b64url(&k.public().key), "created_at": "2026-11-01T00:00:00Z"});
             if *revoked {
                 entry["revoked_at"] = json!("2026-11-20T00:00:00Z");
@@ -1755,9 +1755,9 @@ fn stateless_destination_matches_a_revocation_by_bytes() {
     // revoked. The revocation names "a-old", not "a", so only the bytes
     // link it to what the destination holds.
     let a = key_a();
-    let c = SigningKey::from_seed("acme.example", "c", [9; 32]).unwrap();
+    let c = SigningKey::from_seed(Alg::MlDsa65, "acme.example", "c", [9; 32]).unwrap();
     let conn = conn_with(vec![pin(&a), pin(&c)]);
-    let mut held: Vec<(String, String, String, [u8; 32])> = Vec::new();
+    let mut held: Vec<(String, String, String, Vec<u8>)> = Vec::new();
     let report = pull(
         &mut one_stream_feed("2026-11-24T10:00:00Z", &a),
         &mut FixedKeys(Ok(None), Vec::new()),
@@ -1792,7 +1792,7 @@ fn stateless_destination_matches_a_revocation_by_bytes() {
         "2026-11-25T00:00:00Z",
         &[("c", &c, false), ("a-old", &a, true)],
     );
-    let sig = sign(&c, Context::Keys, &set).to_bytes();
+    let sig = sign(&c, Context::Keys, &set).unwrap().to_bytes();
     let mut revocations = Vec::new();
     let report = pull(
         &mut one_stream_feed("2026-11-25T10:00:00Z", &c),

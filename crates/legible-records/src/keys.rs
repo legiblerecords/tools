@@ -3,7 +3,7 @@
 
 use crate::code::Code;
 use crate::sign::{
-    from_b64url, is_key_id, is_publisher, verify, Context, PublicKey, SignatureFile,
+    from_b64url, is_key_id, is_publisher, verify, Alg, Context, PublicKey, SignatureFile,
 };
 use crate::time::{self, Instant};
 use serde_json::Value;
@@ -26,10 +26,13 @@ pub enum KeyState {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct KeyEntry {
     pub id: String,
+    /// The `alg` as the set writes it: one this reader doesn't know is
+    /// kept, and a signature naming the key is `unknown_alg`.
     pub alg: String,
-    /// The key's 32 bytes, decoded from canonical base64url whatever its
-    /// `alg`. Keys are compared by these bytes, never by their text.
-    pub public_key: [u8; 32],
+    /// The key's bytes, decoded from canonical base64url: of its `alg`'s
+    /// length when the reader knows the `alg`, of any length otherwise.
+    /// Keys are compared by these bytes, never by their text.
+    pub public_key: Vec<u8>,
     /// The public key exactly as the set writes it.
     pub public_key_text: String,
     pub created_at: String,
@@ -119,24 +122,28 @@ fn parse_set(bytes: &[u8], strictness: Strictness) -> Result<KeySet, Code> {
         }
         let alg = text(entry, "alg")?;
         let public_key_text = text(entry, "public_key")?;
-        // The schema's pattern: 43 characters of the base64url alphabet.
-        let shaped = public_key_text.len() == 43
+        // The schema's pattern: one or more characters of the base64url
+        // alphabet. The length is the alg's (records.md § Algorithms), which
+        // a schema can't say.
+        let shaped = !public_key_text.is_empty()
             && public_key_text
                 .bytes()
                 .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_');
         if !shaped {
             return Err(Code::BadKeySet);
         }
-        // Canonical: the unused low bits of the last character are zero.
-        let decoded = from_b64url(&public_key_text)
-            .ok()
-            .and_then(|b| <[u8; 32]>::try_from(b).ok());
+        // Canonical: the unused low bits of the last character are zero. Of
+        // its alg's length when the alg is one this reader knows; a key of
+        // an alg it doesn't know is kept, and never verifies anything.
+        let decoded = from_b64url(&public_key_text).ok().filter(|b| {
+            !b.is_empty() && Alg::parse(&alg).is_none_or(|alg| b.len() == alg.public_key_len())
+        });
         let public_key = match decoded {
             Some(key) => key,
             None if strict => return Err(Code::BadKeySet),
-            None => [0; 32],
+            None => Vec::new(),
         };
-        if strict && (!ids.insert(id.clone()) || !publics.insert(public_key)) {
+        if strict && (!ids.insert(id.clone()) || !publics.insert(public_key.clone())) {
             return Err(Code::BadKeySet);
         }
         let created_at = text(entry, "created_at")?;
@@ -180,8 +187,9 @@ pub fn is_key_set_record(bytes: &[u8]) -> bool {
 impl KeySet {
     /// Reads a key set (§ Key sets, step 1). One that isn't JSON or isn't a
     /// valid record of its type, lists a key `id` twice, lists one public key
-    /// under two ids, or has a `public_key` that isn't canonical base64url of
-    /// 32 bytes, is `bad_key_set`. The checks that need the reader's clock
+    /// under two ids, or has a `public_key` that isn't canonical base64url
+    /// (of its `alg`'s length, for an `alg` this reader knows), is
+    /// `bad_key_set`. The checks that need the reader's clock
     /// and the domain the set was fetched from are [`KeySet::check_served`].
     pub fn parse(bytes: &[u8]) -> Result<KeySet, Code> {
         parse_set(bytes, Strictness::Rules)
@@ -207,10 +215,10 @@ impl KeySet {
 
     /// Whether this set revokes the key `id`, or the public key `bytes`
     /// under any id.
-    pub fn revokes(&self, id: &str, bytes: Option<&[u8; 32]>) -> bool {
-        self.keys
-            .iter()
-            .any(|k| k.revoked_at.is_some() && (k.id == id || Some(&k.public_key) == bytes))
+    pub fn revokes(&self, id: &str, bytes: Option<&[u8]>) -> bool {
+        self.keys.iter().any(|k| {
+            k.revoked_at.is_some() && (k.id == id || Some(k.public_key.as_slice()) == bytes)
+        })
     }
 
     fn has_repeated_id(&self) -> bool {
@@ -225,15 +233,18 @@ impl KeySet {
 pub struct Pin {
     pub publisher: String,
     pub id: String,
+    /// The `alg`: a pin is a key to verify with, so always one this reader
+    /// knows ([`parse_pin`]), though a pending key a set adds may not be.
     pub alg: String,
-    pub public_key: [u8; 32],
+    pub public_key: Vec<u8>,
 }
 
 /// Reads a pin from its four fields, as a connection file, a reader state's
 /// `approved`, the command line and the npm package all give them: a
-/// publisher (a lowercase domain), a key id, `alg` `ed25519` (the only one
-/// this reader can verify with) and a public key in canonical base64url
-/// of 32 bytes. The error says which field is wrong, without echoing the key.
+/// publisher (a lowercase domain), a key id, an `alg` this reader can
+/// verify with (`ml-dsa-65` or `ed25519`) and a public key in canonical
+/// base64url of that `alg`'s length. The error says which field is wrong,
+/// without echoing the key.
 pub fn parse_pin(publisher: &str, id: &str, alg: &str, public_key: &str) -> Result<Pin, String> {
     if !is_publisher(publisher) {
         return Err(format!(
@@ -245,28 +256,55 @@ pub fn parse_pin(publisher: &str, id: &str, alg: &str, public_key: &str) -> Resu
             "id {id:?} is not a key id: use lowercase letters, digits, dots and hyphens, up to 64, such as 2026-11"
         ));
     }
-    if alg != "ed25519" {
-        return Err(format!("alg {alg:?} is not ed25519"));
-    }
+    let alg =
+        Alg::parse(alg).ok_or_else(|| format!("alg {alg:?} is neither ml-dsa-65 nor ed25519"))?;
     let public_key = from_b64url(public_key)
         .ok()
-        .and_then(|b| <[u8; 32]>::try_from(b).ok())
-        .ok_or("public_key is not 32 bytes of canonical base64url without padding")?;
+        .filter(|b| b.len() == alg.public_key_len())
+        .ok_or_else(|| {
+            format!(
+                "public_key is not {} bytes of canonical base64url without padding, as {alg} keys are",
+                alg.public_key_len()
+            )
+        })?;
     Ok(Pin {
         publisher: publisher.to_owned(),
         id: id.to_owned(),
-        alg: alg.to_owned(),
+        alg: alg.as_str().to_owned(),
         public_key,
     })
 }
 
 /// Reads a pin written `<publisher>/<id>=<public_key>`, as `--pin` and
-/// `--approve` take it; its `alg` is `ed25519`.
+/// `--approve` take it. Its `alg` is the one whose keys have the decoded
+/// key's length: 1,952 bytes is `ml-dsa-65`, 32 is `ed25519` (records.md
+/// § Algorithms).
 pub fn parse_pin_text(text: &str) -> Result<Pin, String> {
     let shape = "expected <publisher>/<id>=<public_key>, such as acme.example/2026-11=<base64url>";
     let (name, key) = text.split_once('=').ok_or(shape)?;
     let (publisher, id) = name.split_once('/').ok_or(shape)?;
-    parse_pin(publisher, id, "ed25519", key).map_err(|e| format!("{e}; {shape}"))
+    parse_pin_any_alg(publisher, id, None, key).map_err(|e| format!("{e}; {shape}"))
+}
+
+/// [`parse_pin`] with the `alg` optional: without one, it is the `alg`
+/// whose keys have the decoded key's length (1,952 bytes is `ml-dsa-65`,
+/// 32 is `ed25519`; records.md § Algorithms). The lengths differ, so a key
+/// names its `alg`.
+pub fn parse_pin_any_alg(
+    publisher: &str,
+    id: &str,
+    alg: Option<&str>,
+    public_key: &str,
+) -> Result<Pin, String> {
+    let alg = match alg {
+        Some(alg) => alg,
+        None => from_b64url(public_key)
+            .ok()
+            .and_then(|b| Alg::for_public_key_len(b.len()))
+            .ok_or("public_key is not canonical base64url of an ml-dsa-65 key (1952 bytes) or an ed25519 key (32 bytes)")?
+            .as_str(),
+    };
+    parse_pin(publisher, id, alg, public_key)
 }
 
 /// What a reader does with a key set that broke no rule.
@@ -284,16 +322,16 @@ fn sources(
     anchors: &[Pin],
     publisher: &str,
     id: &str,
-) -> Vec<(String, [u8; 32])> {
-    let mut found: Vec<(String, [u8; 32])> = Vec::new();
+) -> Vec<(String, Vec<u8>)> {
+    let mut found: Vec<(String, Vec<u8>)> = Vec::new();
     let from_anchors = anchors
         .iter()
         .filter(|a| a.publisher == publisher && a.id == id)
-        .map(|a| (a.alg.clone(), a.public_key));
+        .map(|a| (a.alg.clone(), a.public_key.clone()));
     let from_held = held
         .filter(|set| set.publisher == publisher)
         .and_then(|set| set.get(id))
-        .map(|k| (k.alg.clone(), k.public_key));
+        .map(|k| (k.alg.clone(), k.public_key.clone()));
     for source in from_anchors.chain(from_held) {
         if !found.contains(&source) {
             found.push(source);
@@ -315,14 +353,15 @@ pub fn new_keys<'a>(
         .iter()
         .filter(|k| {
             !sources(previous, anchors, &new.publisher, &k.id)
-                .contains(&(k.alg.clone(), k.public_key))
+                .contains(&(k.alg.clone(), k.public_key.clone()))
         })
         .collect()
 }
 
 /// Who a `keys.sig` names, if it is the signature file of § Signed bundles:
-/// JSON with the four string members, `alg` `ed25519` and a canonical
-/// 64-byte signature. Every failure is `bad_endorsement`.
+/// JSON with the four string members, an `alg` of § Algorithms and a
+/// canonical signature of that `alg`'s length. Every failure is
+/// `bad_endorsement`.
 fn endorsement_file(sig: &[u8]) -> Result<SignatureFile, Code> {
     SignatureFile::parse(sig).map_err(|_| Code::BadEndorsement)
 }
@@ -333,8 +372,10 @@ fn endorsement_file(sig: &[u8]) -> Result<SignatureFile, Code> {
 ///
 /// `previous` is the last key set the reader accepted, or `None`; `anchors`
 /// are its pinned and approved keys (a stateless reader passes its pins and
-/// `None`). A `keys.sig` by a key that is no anchor, an alias, or one the anchors
-/// disagree about, is no endorsement rather than a bad one.
+/// `None`). A `keys.sig` by a key that is no anchor, an alias, one the anchors
+/// disagree about, or an `ed25519` key, is no endorsement rather than a bad
+/// one. So a stateless reader takes an endorsement only from a pinned
+/// `ml-dsa-65` key.
 ///
 /// Step 1's checks that need the reader's clock or where the set came from
 /// are [`KeySet::check_served`]; [`decide_key_set`] runs them all.
@@ -400,6 +441,13 @@ pub fn accept_key_set(
         // No anchor, or anchors that disagree: no endorsement.
         return Ok(unendorsed);
     };
+    // An ed25519 anchor vouches for no key (records.md § Algorithms):
+    // whoever could forge its signature could add a key of their own. The
+    // set goes on as if it were unsigned, so a new key waits for a pin or a
+    // person.
+    if Alg::parse(alg) == Some(Alg::Ed25519) {
+        return Ok(unendorsed);
+    }
     // An anchor that may not endorse: retired or revoked in the held set,
     // revoked (by id or bytes) there, or revoked by the new set itself.
     if held
@@ -424,13 +472,16 @@ pub fn accept_key_set(
     if held.is_some_and(aliased) || aliased(new) {
         return Ok(unendorsed);
     }
-    if alg != "ed25519" {
+    // An anchor of an alg this reader doesn't know can't verify, and one
+    // whose alg isn't keys.sig's can't have made it.
+    let Some(alg) = Alg::parse(alg) else {
         return Err(Code::BadEndorsement);
-    }
+    };
     let key = PublicKey {
         publisher: publisher.to_owned(),
         id: file.key.clone(),
-        key: *endorser,
+        alg,
+        key: endorser.clone(),
     };
     verify(&key, Context::Keys, &new.bytes, &file).map_err(|_| Code::BadEndorsement)?;
     // 4. A valid endorsement accepts the set, new keys included.
@@ -484,7 +535,7 @@ pub fn decide_key_set(
                 publisher: set.publisher.clone(),
                 id: k.id.clone(),
                 alg: k.alg.clone(),
-                public_key: k.public_key,
+                public_key: k.public_key.clone(),
             })
             .collect(),
         _ => Vec::new(),
@@ -500,6 +551,10 @@ pub fn decide_key_set(
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Lookup {
     Found(PublicKey, KeyState),
+    /// Revoked, and of an `alg` this reader doesn't know, so there is no
+    /// key to give: `revoked_key` all the same, which comes first. A
+    /// revoked key of a known `alg` is `Found` with [`KeyState::Revoked`].
+    Revoked,
     /// The key's `alg` isn't one this reader knows: `unknown_alg`.
     UnknownAlg,
     /// No trusted key has that id, or the reader's sources disagree about
@@ -517,7 +572,7 @@ pub struct Revocation {
     /// Its public key: a signer recorded under another id with these bytes
     /// is revoked too. A stateless reader's destination matches a revocation
     /// to the signers it holds by publisher and these bytes, not by id.
-    pub public_key: [u8; 32],
+    pub public_key: Vec<u8>,
     pub revoked_at: String,
     /// Whether the set that revokes it is held (one accepted on this poll
     /// included). Only a held revocation clears what the key signed; one
@@ -554,7 +609,7 @@ impl Trust {
 
     /// Whether a held or revoking set for `publisher` revokes the key `id`,
     /// or the public key `bytes` under any id.
-    fn revokes(&self, publisher: &str, id: &str, bytes: Option<&[u8; 32]>) -> bool {
+    fn revokes(&self, publisher: &str, id: &str, bytes: Option<&[u8]>) -> bool {
         self.key_sets
             .get(publisher)
             .into_iter()
@@ -564,7 +619,7 @@ impl Trust {
 
     /// Whether `id` is pinned or approved for `publisher` and a held or
     /// revoking set for it lists the public key `bytes` under another id.
-    fn aliased(&self, publisher: &str, id: &str, bytes: &[u8; 32]) -> bool {
+    fn aliased(&self, publisher: &str, id: &str, bytes: &[u8]) -> bool {
         let anchored = self
             .pins
             .iter()
@@ -577,7 +632,7 @@ impl Trust {
                 .into_iter()
                 .chain(self.revoking.iter().filter(|s| s.publisher == publisher))
                 .flat_map(|set| &set.keys)
-                .any(|k| k.id != id && &k.public_key == bytes)
+                .any(|k| k.id != id && k.public_key == bytes)
     }
 
     /// The key a publisher's id names, as § Trust defines it: the held set's
@@ -594,19 +649,28 @@ impl Trust {
         let [(alg, key)] = found.as_slice() else {
             return Lookup::Unknown;
         };
+        // Revoked comes before the alias and alg checks: a revoked key is
+        // revoked_key whatever else is wrong with it.
+        let revoked = self.revokes(publisher, id, Some(key));
+        if !revoked && self.aliased(publisher, id, key) {
+            return Lookup::Unknown;
+        }
+        let Some(alg) = Alg::parse(alg) else {
+            // A revoked key is revoked_key, whatever its alg.
+            return if revoked {
+                Lookup::Revoked
+            } else {
+                Lookup::UnknownAlg
+            };
+        };
         let public = PublicKey {
             publisher: publisher.to_owned(),
             id: id.to_owned(),
-            key: *key,
+            alg,
+            key: key.clone(),
         };
-        if self.revokes(publisher, id, Some(key)) {
+        if revoked {
             return Lookup::Found(public, KeyState::Revoked);
-        }
-        if self.aliased(publisher, id, key) {
-            return Lookup::Unknown;
-        }
-        if alg != "ed25519" {
-            return Lookup::UnknownAlg;
         }
         let state = held
             .and_then(|set| set.get(id))
@@ -655,7 +719,7 @@ impl Trust {
                 found.push(Revocation {
                     publisher: set.publisher.clone(),
                     id: key.id.clone(),
-                    public_key: key.public_key,
+                    public_key: key.public_key.clone(),
                     revoked_at: revoked_at.clone(),
                     held: is_held,
                 });

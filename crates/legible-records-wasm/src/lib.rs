@@ -14,7 +14,7 @@ use legible_records::feed::{
     parse_connection, pull, Fetched, IndexOutcome, KeySetFiles, KeySetOutcome, KeySource,
     PullOptions, PullReport, ReaderState, Source, StreamOutcome,
 };
-use legible_records::keys::{parse_pin, parse_pin_text, KeySet, Trust};
+use legible_records::keys::{parse_pin_any_alg, parse_pin_text, KeySet, Trust};
 use legible_records::short_form::{self, Options};
 use legible_records::sign::{self, SignatureFile, SigningKey};
 use legible_records::{bundle, compat, lint, time, yaml};
@@ -208,7 +208,8 @@ fn now() -> time::Instant {
     }
 }
 
-/// Makes a signing key for a publisher (a lowercase domain) and a key id.
+/// Makes an ML-DSA-65 signing key for a publisher (a lowercase domain) and a
+/// key id.
 /// Returns `{ secretKey: Uint8Array, keySetEntry }`: the secret key file's
 /// bytes, to be kept private, and the entry to add to the publisher's
 /// keys.json.
@@ -217,7 +218,7 @@ pub fn generate_key(publisher: &str, id: &str) -> Result<JsValue, JsError> {
     let key = SigningKey::generate(publisher, id).map_err(|e| JsError::new(&e))?;
     let entry = serde_json::json!({
         "id": key.id,
-        "alg": "ed25519",
+        "alg": key.alg().as_str(),
         "public_key": sign::b64url(&key.public().key),
         "created_at": time::format(now()),
     });
@@ -553,11 +554,12 @@ fn trust_options(value: JsValue) -> Result<(Trust, Option<String>), JsError> {
                     .and_then(Value::as_str)
                     .ok_or_else(|| JsError::new(&format!("a pin needs a string {key}")))
             };
+            // Without an alg, the key's length names it.
             let alg = match p.get("alg") {
-                None | Some(Value::Null) => "ed25519",
-                Some(_) => text("alg")?,
+                None | Some(Value::Null) => None,
+                Some(_) => Some(text("alg")?),
             };
-            let pin = parse_pin(text("publisher")?, text("id")?, alg, text("publicKey")?)
+            let pin = parse_pin_any_alg(text("publisher")?, text("id")?, alg, text("publicKey")?)
                 .map_err(|e| JsError::new(&format!("a pin's {e}")))?;
             trust.pins.push(pin);
         }
@@ -717,7 +719,7 @@ fn failed(message: &str) -> Value {
     serde_json::json!({ "failed": message })
 }
 
-fn pin_value(publisher: &str, id: &str, alg: Option<&str>, public_key: &[u8; 32]) -> Value {
+fn pin_value(publisher: &str, id: &str, alg: Option<&str>, public_key: &[u8]) -> Value {
     let mut pin = serde_json::json!({
         "publisher": publisher,
         "id": id,

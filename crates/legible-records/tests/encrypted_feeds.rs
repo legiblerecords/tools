@@ -13,7 +13,7 @@ use legible_records::feed::{
     PullReport, Source, StreamOutcome, MAX_INDEX_BYTES,
 };
 use legible_records::keys::Pin;
-use legible_records::sign::{sign, Context, SigningKey};
+use legible_records::sign::{sign, Alg, Context, SigningKey};
 use serde_json::json;
 
 /// A cap on decrypted size that the tests' small files never reach.
@@ -21,7 +21,7 @@ const BIG: u64 = 1 << 20;
 
 /// Test-only seed. Never use it for anything real.
 fn key() -> SigningKey {
-    SigningKey::from_seed("acme.example", "a", [7; 32]).unwrap()
+    SigningKey::from_seed(Alg::MlDsa65, "acme.example", "a", [7; 32]).unwrap()
 }
 
 fn pin() -> Pin {
@@ -29,7 +29,7 @@ fn pin() -> Pin {
     Pin {
         publisher: public.publisher,
         id: public.id,
-        alg: "ed25519".to_owned(),
+        alg: "ml-dsa-65".to_owned(),
         public_key: public.key,
     }
 }
@@ -113,7 +113,9 @@ fn encrypted_feed(recipient: &str, armored_index: bool) -> Mem {
     source.0.insert(path, sealed);
     source.0.insert(
         "feed.sig".to_owned(),
-        sign(&signer, Context::Feed, &sealed_index).to_bytes(),
+        sign(&signer, Context::Feed, &sealed_index)
+            .unwrap()
+            .to_bytes(),
     );
     source.0.insert("feed.json.age".to_owned(), sealed_index);
     source
@@ -183,7 +185,7 @@ fn feed_sig_over_plaintext_is_refused() {
     let plain = decrypt(&sealed, &id.secret, BIG).unwrap();
     source.0.insert(
         "feed.sig".to_owned(),
-        sign(&key(), Context::Feed, &plain).to_bytes(),
+        sign(&key(), Context::Feed, &plain).unwrap().to_bytes(),
     );
     let report = read(&mut source, Some(&id.secret));
     assert_eq!(report.index, IndexOutcome::Refused(Code::BadSignature));
@@ -246,7 +248,7 @@ fn wrong_identity_fails_stream_not_panics() {
     let sealed = encrypt(&index, std::slice::from_ref(&other.recipient)).unwrap();
     source.0.insert(
         "feed.sig".to_owned(),
-        sign(&key(), Context::Feed, &sealed).to_bytes(),
+        sign(&key(), Context::Feed, &sealed).unwrap().to_bytes(),
     );
     source.0.insert("feed.json.age".to_owned(), sealed);
     let report = read(&mut source, Some(&other.secret));
@@ -346,7 +348,9 @@ fn encrypted_bundle_past_limits_fails_before_opening() {
     source.0.insert(path, sealed);
     source.0.insert(
         "feed.sig".to_owned(),
-        sign(&signer, Context::Feed, &sealed_index).to_bytes(),
+        sign(&signer, Context::Feed, &sealed_index)
+            .unwrap()
+            .to_bytes(),
     );
     source.0.insert("feed.json.age".to_owned(), sealed_index);
     let report = pull(
@@ -379,7 +383,9 @@ fn encrypted_index_past_max_index_bytes_fails() {
     let mut source = Mem::default();
     source.0.insert(
         "feed.sig".to_owned(),
-        sign(&key(), Context::Feed, &sealed_index).to_bytes(),
+        sign(&key(), Context::Feed, &sealed_index)
+            .unwrap()
+            .to_bytes(),
     );
     source.0.insert("feed.json.age".to_owned(), sealed_index);
     match read(&mut source, Some(&id.secret)).index {

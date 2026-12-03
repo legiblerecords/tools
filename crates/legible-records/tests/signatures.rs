@@ -2,7 +2,8 @@
 
 use legible_records::code::Code;
 use legible_records::sign::{
-    b64url, from_b64url, is_publisher, sign, verify, Context, PublicKey, SignatureFile, SigningKey,
+    b64url, from_b64url, is_publisher, sign, verify, Alg, Context, PublicKey, SignatureFile,
+    SigningKey,
 };
 use legible_records::time;
 use serde_json::Value;
@@ -15,6 +16,7 @@ fn context(name: &str) -> Context {
         "manifest" => Context::Manifest,
         "feed" => Context::Feed,
         "keys" => Context::Keys,
+        "intent" => Context::Intent,
         other => panic!("unknown context {other}"),
     }
 }
@@ -37,11 +39,14 @@ fn signature_vectors() {
     for case in cases {
         let name = case["name"].as_str().unwrap();
         let key_bytes = from_b64url(case["public_key"].as_str().unwrap()).unwrap();
+        let alg = Alg::parse(case["alg"].as_str().unwrap()).expect("a key of a known alg");
+        assert_eq!(key_bytes.len(), alg.public_key_len(), "{name}");
         let signature_file = &case["signature_file"];
         let key = PublicKey {
             publisher: signature_file["publisher"].as_str().unwrap().to_owned(),
             id: signature_file["key"].as_str().unwrap().to_owned(),
-            key: key_bytes.try_into().expect("32 bytes"),
+            alg,
+            key: key_bytes,
         };
         let message = from_b64url(case["message_b64"].as_str().unwrap()).unwrap();
         let ctx = context(case["context"].as_str().unwrap());
@@ -69,22 +74,89 @@ fn prefixes_are_exact() {
 
 #[test]
 fn round_trips_secret_key_json() {
-    let key = SigningKey::from_seed("acme.example", "2026-11", TEST_SEED).unwrap();
-    let again = SigningKey::from_json(&key.to_json()).unwrap();
-    assert_eq!(again.publisher, "acme.example");
-    assert_eq!(again.id, "2026-11");
-    assert_eq!(again.public().key, key.public().key);
-    let json: Value = serde_json::from_slice(&key.to_json()).unwrap();
-    assert_eq!(json["$type"], "legible-secret-key");
-    assert_eq!(json["alg"], "ed25519");
+    for (alg, text, len) in [
+        (Alg::MlDsa65, "ml-dsa-65", 1952),
+        (Alg::Ed25519, "ed25519", 32),
+    ] {
+        let key = SigningKey::from_seed(alg, "acme.example", "2026-11", TEST_SEED).unwrap();
+        let again = SigningKey::from_json(&key.to_json()).unwrap();
+        assert_eq!(again.publisher, "acme.example");
+        assert_eq!(again.id, "2026-11");
+        assert_eq!(again.alg(), alg);
+        assert_eq!(again.public(), key.public());
+        assert_eq!(key.public().key.len(), len);
+        let json: Value = serde_json::from_slice(&key.to_json()).unwrap();
+        assert_eq!(json["$type"], "legible-secret-key");
+        assert_eq!(json["alg"], text);
+        // The private key is the 32-byte seed, whatever the alg.
+        assert_eq!(
+            from_b64url(json["seed"].as_str().unwrap()).unwrap(),
+            TEST_SEED
+        );
+    }
     assert!(SigningKey::from_json(b"{}").is_err());
-    assert!(SigningKey::from_seed("Acme", "x", TEST_SEED).is_err());
+    assert!(SigningKey::from_seed(Alg::MlDsa65, "Acme", "x", TEST_SEED).is_err());
+    let other_alg = String::from_utf8(
+        SigningKey::from_seed(Alg::MlDsa65, "acme.example", "k", TEST_SEED)
+            .unwrap()
+            .to_json()
+            .to_vec(),
+    )
+    .unwrap()
+    .replace("ml-dsa-65", "ml-dsa-44");
+    assert!(SigningKey::from_json(other_alg.as_bytes()).is_err());
+}
+
+#[test]
+fn generates_ml_dsa_keys() {
+    let key = SigningKey::generate("acme.example", "k1").unwrap();
+    assert_eq!(key.alg(), Alg::MlDsa65);
+    assert_eq!(key.public().key.len(), 1952);
+    let sig = sign(&key, Context::Manifest, b"hello").unwrap();
+    assert_eq!(sig.alg, Alg::MlDsa65);
+    assert_eq!(sig.signature.len(), 3309);
+}
+
+#[test]
+fn ml_dsa_signing_is_hedged() {
+    // FIPS 204's hedged signing: two signatures over one message differ,
+    // and both verify.
+    let key = SigningKey::from_seed(Alg::MlDsa65, "acme.example", "k1", TEST_SEED).unwrap();
+    let one = sign(&key, Context::Manifest, b"hello").unwrap();
+    let two = sign(&key, Context::Manifest, b"hello").unwrap();
+    assert_ne!(one.signature, two.signature);
+    for sig in [&one, &two] {
+        assert_eq!(
+            verify(&key.public(), Context::Manifest, b"hello", sig),
+            Ok(())
+        );
+    }
+}
+
+#[test]
+fn a_signature_verifies_only_with_a_key_of_its_alg() {
+    let ml = SigningKey::from_seed(Alg::MlDsa65, "acme.example", "k1", TEST_SEED).unwrap();
+    let ed = SigningKey::from_seed(Alg::Ed25519, "acme.example", "k1", TEST_SEED).unwrap();
+    let by_ed = sign(&ed, Context::Feed, b"hello").unwrap();
+    assert_eq!(
+        verify(&ed.public(), Context::Feed, b"hello", &by_ed),
+        Ok(())
+    );
+    assert_eq!(
+        verify(&ml.public(), Context::Feed, b"hello", &by_ed),
+        Err(Code::BadSignature)
+    );
+    let by_ml = sign(&ml, Context::Feed, b"hello").unwrap();
+    assert_eq!(
+        verify(&ed.public(), Context::Feed, b"hello", &by_ml),
+        Err(Code::BadSignature)
+    );
 }
 
 #[test]
 fn signs_and_verifies() {
     let key = SigningKey::generate("acme.example", "k1").unwrap();
-    let sig = sign(&key, Context::Feed, b"hello");
+    let sig = sign(&key, Context::Feed, b"hello").unwrap();
     assert_eq!(verify(&key.public(), Context::Feed, b"hello", &sig), Ok(()));
     assert_eq!(
         verify(&key.public(), Context::Manifest, b"hello", &sig),
@@ -122,6 +194,20 @@ fn signature_file_checks_alg_before_the_signature_length() {
         SignatureFile::parse(file.as_bytes()).unwrap_err(),
         Code::BadSignatureFile
     );
+    // Each alg has its own length.
+    for (alg, len) in [("ml-dsa-65", 3309), ("ed25519", 64)] {
+        for (n, ok) in [(len, true), (len - 1, false), (len + 1, false)] {
+            let file = format!(
+                r#"{{"alg":"{alg}","publisher":"a.example","key":"k","signature":"{}"}}"#,
+                b64url(&vec![0u8; n])
+            );
+            assert_eq!(
+                SignatureFile::parse(file.as_bytes()).is_ok(),
+                ok,
+                "{alg} {n}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -257,8 +343,8 @@ fn malleated_signature_is_refused() {
         0xed, 0xd3, 0xf5, 0x5c, 0x1a, 0x63, 0x12, 0x58, 0xd6, 0x9c, 0xf7, 0xa2, 0xde, 0xf9, 0xde,
         0x14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x10,
     ];
-    let key = SigningKey::from_seed("acme.example", "k", TEST_SEED).unwrap();
-    let sig = sign(&key, Context::Manifest, b"message");
+    let key = SigningKey::from_seed(Alg::Ed25519, "acme.example", "k", TEST_SEED).unwrap();
+    let sig = sign(&key, Context::Manifest, b"message").unwrap();
     assert_eq!(
         verify(&key.public(), Context::Manifest, b"message", &sig),
         Ok(())

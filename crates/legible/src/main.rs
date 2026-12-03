@@ -148,8 +148,8 @@ enum IntentCommand {
 
 #[derive(Subcommand)]
 enum KeysCommand {
-    /// Make a signing key. The secret key goes to a new file (mode 0600); the entry to add
-    /// to your keys.json is printed to stdout.
+    /// Make an ML-DSA-65 signing key. The secret key goes to a new file (mode 0600); the
+    /// entry to add to your keys.json is printed to stdout.
     New {
         /// Your domain, such as acme.example.
         #[arg(long)]
@@ -987,7 +987,7 @@ fn run_keys(command: KeysCommand) -> Result<(), Stop> {
             }
             let entry = serde_json::json!({
                 "id": key.id,
-                "alg": "ed25519",
+                "alg": key.alg().as_str(),
                 "public_key": sign::b64url(&key.public().key),
                 "created_at": legible_records::time::format(legible_records::time::now()),
             });
@@ -1007,12 +1007,20 @@ fn run_keys(command: KeysCommand) -> Result<(), Stop> {
                     key.publisher
                 )));
             }
-            let public = key.public().key;
-            if !set
-                .keys
-                .iter()
-                .any(|k| k.id == key.id && k.public_key == public)
-            {
+            let public = key.public();
+            if key.alg() == sign::Alg::Ed25519 {
+                // records.md § Algorithms: an ed25519 keys.sig is no
+                // endorsement, so new keys in this set wait for a pin or a
+                // person whatever it says.
+                eprintln!(
+                    "warning: {}: {}/{} is an ed25519 key; readers don't take an ed25519 key's endorsement, so a new key in this set needs a pin or a person's approval (see the spec's § Moving to ML-DSA)",
+                    keys.display(),
+                    key.publisher,
+                    key.id
+                );
+            } else if !set.keys.iter().any(|k| {
+                k.id == key.id && k.alg == public.alg.as_str() && k.public_key == public.key
+            }) {
                 eprintln!(
                     "warning: {}: {}/{} isn't in this key set; readers only take an endorsement from a key they already hold",
                     keys.display(),
@@ -1020,7 +1028,7 @@ fn run_keys(command: KeysCommand) -> Result<(), Stop> {
                     key.id
                 );
             }
-            let signature = sign::sign(&key, Context::Keys, &bytes);
+            let signature = sign::sign(&key, Context::Keys, &bytes).map_err(Stop::Failed)?;
             write_output(&output, &signature.to_bytes())
         }
     }

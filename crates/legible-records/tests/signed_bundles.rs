@@ -8,7 +8,7 @@ use legible_records::bundle::{
 };
 use legible_records::code::Code;
 use legible_records::keys::{parse_pin, KeySet, Pin, Trust};
-use legible_records::sign::SigningKey;
+use legible_records::sign::{Alg, SigningKey};
 use legible_records::time;
 use serde_json::{json, Value};
 
@@ -81,7 +81,7 @@ fn signed_bundle_vectors() {
 }
 
 fn key() -> SigningKey {
-    SigningKey::from_seed("acme.example", "2026-11", TEST_SEED).unwrap()
+    SigningKey::from_seed(Alg::MlDsa65, "acme.example", "2026-11", TEST_SEED).unwrap()
 }
 
 fn trusting(key: &SigningKey) -> Trust {
@@ -90,7 +90,7 @@ fn trusting(key: &SigningKey) -> Trust {
         pins: vec![Pin {
             publisher: public.publisher,
             id: public.id,
-            alg: "ed25519".to_owned(),
+            alg: "ml-dsa-65".to_owned(),
             public_key: public.key,
         }],
         ..Trust::default()
@@ -141,7 +141,7 @@ fn pack_with_signer_verifies() {
         })
     );
     // Another key under the same id doesn't verify.
-    let other = SigningKey::from_seed("acme.example", "2026-11", [8; 32]).unwrap();
+    let other = SigningKey::from_seed(Alg::MlDsa65, "acme.example", "2026-11", [8; 32]).unwrap();
     assert_eq!(
         check_signature(&opened, &trusting(&other), Some("acme.example")),
         Err(Code::BadSignature)
@@ -154,7 +154,20 @@ fn add_signature_matches_pack_with_signer() {
     let plain = pack_with(&inputs(), &[], &options(None)).unwrap();
     let signed = add_signature(&plain.zip, &key, Limits::default()).unwrap();
     let direct = pack_with(&inputs(), &[], &options(Some(&key))).unwrap();
-    assert_eq!(signed, direct.zip);
+    // ML-DSA signing is hedged, so the two signatures differ; everything
+    // else is the same, and both verify.
+    let (signed, direct) = (
+        open(&signed, Limits::default()).unwrap(),
+        open(&direct.zip, Limits::default()).unwrap(),
+    );
+    assert_eq!(signed.manifest_bytes, direct.manifest_bytes);
+    assert_eq!(signed.files, direct.files);
+    for opened in [&signed, &direct] {
+        assert!(matches!(
+            check_signature(opened, &trusting(&key), Some("acme.example")),
+            Ok(SignatureStatus::Verified { .. })
+        ));
+    }
 }
 
 #[test]
@@ -218,7 +231,7 @@ fn unsigned_from_a_trusted_publisher_is_refused() {
             "version": 1,
             "publisher": "acme.example",
             "updated_at": "2026-11-24T00:00:00Z",
-            "keys": [{"id": "2026-11", "alg": "ed25519",
+            "keys": [{"id": "2026-11", "alg": "ml-dsa-65",
                       "public_key": legible_records::sign::b64url(&key.public().key),
                       "created_at": "2026-11-24T00:00:00Z"}]
         }))

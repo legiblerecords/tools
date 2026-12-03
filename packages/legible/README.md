@@ -29,7 +29,7 @@ legible bundle verify evidence.zip.age -i key.txt -s control.yaml --base https:/
 
 ## Signing
 
-A publisher signs a bundle's manifest with an ed25519 key, and readers check the signature against keys they trust. The output and exit codes match the Rust tool's.
+A publisher signs a bundle's manifest with an ML-DSA-65 key (FIPS 204), and readers check the signature against keys they trust. Signatures made with Ed25519 keys, before, still verify, but an Ed25519 key's endorsement of a key set no longer counts: see the [main README](https://github.com/legiblerecords/tools#moving-to-ml-dsa) for moving a publisher over. The output and exit codes match the Rust tool's.
 
 ```sh
 # The secret key goes to a new file (mode 0600, an existing file is refused); the entry to add to your keys.json is printed.
@@ -84,11 +84,11 @@ const result = expand(text, "risk-appetite", { base: "https://monorail.tech/sche
 | `recordHash(text)` | a record's content hash, the SHA-256 of its canonical line without `produced_by` and `source`, in lowercase hex: what an external reference's `sha256` pins. Takes the record's text as a `Uint8Array`, not a parsed object, because `JSON.parse` quietly keeps the last of a repeated key and rounds large integers; throws for a record with no canonical form |
 | `contentLine(text)` | the content line itself, as a `Uint8Array` with no final newline, from the record's text as `recordHash` takes it; throws as it does |
 | `recordSet(bytes, { recordType, recordVersion, count, sha256 })` | a record set's records, after checking every line, the count and the hash; throws with the first problem, naming its line |
-| `bundle.verifySignature({ pins?, keySets?, expectedPublisher? })` | `{ status: "verified", publisher, key }` or `{ status: "unverified" }`. `pins` are `[{ publisher, id, alg?, publicKey }]` (canonical base64url), `keySets` are `Uint8Array`s of a publisher's keys.json as stored. Throws an `Error` whose `message` is the outcome code, such as `unknown_key` or `bad_signature` |
+| `bundle.verifySignature({ pins?, keySets?, expectedPublisher? })` | `{ status: "verified", publisher, key }` or `{ status: "unverified" }`. `pins` are `[{ publisher, id, alg?, publicKey }]` (canonical base64url; `alg` is `ml-dsa-65` or `ed25519`, and without it the key's length names it), `keySets` are `Uint8Array`s of a publisher's keys.json as stored. Throws an `Error` whose `message` is the outcome code, such as `unknown_key` or `bad_signature` |
 | `parsePin(text)` | `{ publisher, id, alg, publicKey }` from `<publisher>/<id>=<public_key>`, as `--pin` takes it; throws with what is wrong |
 | `checkKeySet(bytes)` | the publisher of a key set (keys.json as stored); throws `bad_key_set` |
 | `bundle.signedBy()` | `{ publisher, key }` the manifest claims, unchecked, or `undefined` if unsigned |
-| `generateKey(publisher, id)` | `{ secretKey: Uint8Array, keySetEntry }`: the secret key file's bytes, which you keep private, and the entry for your keys.json |
+| `generateKey(publisher, id)` | `{ secretKey: Uint8Array, keySetEntry }`: an ML-DSA-65 key; the secret key file's bytes, which you keep private, and the entry for your keys.json |
 | `signBundle(zip, secretKey)` | the bundle's bytes with `manifest.sig` added; throws if it has problems or is already signed |
 | `pullFeed({ connection, state, files, keySet, etag, now })` | `{ missing, report, state, delivered }`: one poll of a feed, from files you fetched; see [Reading a feed](#reading-a-feed-pullfeed) |
 
