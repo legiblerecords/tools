@@ -229,6 +229,24 @@ test("pack, verify and unpack a plain bundle", () => {
   assert.match(twice.stderr, /not empty/);
 });
 
+test("pack leaves hidden entries in a directory out, but packs a hidden file named", () => {
+  const dir = workspace();
+  // A Finder file, an editor's swap file and a hidden folder: none is an input.
+  writeFileSync(join(dir, "in", ".DS_Store"), "Bud1 invented");
+  mkdirSync(join(dir, "in", "more", ".cache"), { recursive: true });
+  writeFileSync(join(dir, "in", "more", ".mfa.json.swp"), "swap");
+  writeFileSync(join(dir, "in", "more", ".cache", "note.txt"), "cached");
+  writeFileSync(join(dir, ".evidence.txt"), "evidence");
+  assert.equal(run(dir, ["bundle", "pack", "in", "-o", "plain.zip"]).status, 0);
+  const packed = run(dir, ["bundle", "pack", "in", ".evidence.txt", "-o", "b.zip"]);
+  assert.equal(packed.status, 0, packed.stderr);
+  assert.doesNotMatch(packed.stderr, /DS_Store|swp|note\.txt/);
+  assert.match(packed.stderr, /attachment \.evidence\.txt:/);
+  assert.equal(run(dir, ["bundle", "unpack", "plain.zip", "-d", "plain"]).status, 0);
+  const plain = JSON.parse(readFileSync(join(dir, "plain", "manifest.json"), "utf8"));
+  assert.equal(plain.files.length, 3, "two records and review.pdf, as without the hidden files");
+});
+
 test("a broken reference fails verification", () => {
   const dir = workspace();
   writeFileSync(

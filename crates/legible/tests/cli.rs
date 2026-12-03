@@ -284,6 +284,43 @@ fn repacked_bundle_is_unverified() {
     assert!(archive.by_name(SIGNATURE).is_err());
 }
 
+#[test]
+fn pack_skips_hidden_entries_in_a_directory_but_not_a_hidden_file_named() {
+    let temp = Temp::new("hidden");
+    let input = temp.path("in");
+    std::fs::create_dir_all(input.join("more/.cache")).unwrap();
+    std::fs::write(
+        input.join("mfa.json"),
+        br#"{"$type":"tech.monorail.controls.control","version":1,"id":"mfa","title":"MFA"}"#,
+    )
+    .unwrap();
+    // A Finder file, an editor's swap file and a hidden folder: none is an input.
+    std::fs::write(input.join(".DS_Store"), b"Bud1 invented").unwrap();
+    std::fs::write(input.join("more/.mfa.json.swp"), b"swap").unwrap();
+    std::fs::write(input.join("more/.cache/note.txt"), b"cached").unwrap();
+    // A hidden file given by name is packed: it was asked for.
+    let named = temp.path(".evidence.txt");
+    std::fs::write(&named, b"evidence").unwrap();
+    let zip = temp.path("b.zip");
+    let packed = legible(&[arg("bundle"), arg("pack"), &input, &named, arg("-o"), &zip]);
+    assert!(packed.status.success(), "{packed:?}");
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&zip_entry(&zip, "manifest.json")).unwrap();
+    let files = manifest["files"].as_array().unwrap();
+    assert_eq!(files.len(), 2, "the record and the named file: {manifest}");
+    assert!(files
+        .iter()
+        .any(|f| f["record_type"] == "tech.monorail.controls.control"));
+    let attachment = files
+        .iter()
+        .find(|f| f.get("record_type").is_none())
+        .unwrap();
+    assert_eq!(
+        zip_entry(&zip, attachment["path"].as_str().unwrap()),
+        b"evidence"
+    );
+}
+
 fn text(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }

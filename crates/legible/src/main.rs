@@ -670,8 +670,17 @@ fn run_bundle(command: BundleCommand) -> Result<(), Stop> {
     }
 }
 
+/// A name that starts with `.`: a Finder `.DS_Store`, an editor's swap file,
+/// a `.git` folder. A directory walk leaves these out; an input given by name
+/// is read whatever its name.
+fn is_hidden(path: &Path) -> bool {
+    path.file_name()
+        .is_some_and(|n| n.as_encoded_bytes().starts_with(b"."))
+}
+
 /// Reads a file, or every regular file under a directory, as bundle inputs.
-/// Symbolic links are skipped. A `manifest.json` or `manifest.sig` among the
+/// Hidden entries in a directory ([`is_hidden`]) and symbolic links are
+/// skipped. A `manifest.json` or `manifest.sig` among the
 /// inputs themselves or directly in a directory given as one (an unpacked
 /// bundle's own) isn't packed: its path is added to `skipped`.
 fn collect(
@@ -690,6 +699,9 @@ fn collect(
             .map_err(failed)?;
         entries.sort();
         for entry in entries {
+            if is_hidden(&entry) {
+                continue;
+            }
             // Only the directory's own files can be a bundle's manifest or signature.
             collect(&entry, top && !entry.is_dir(), out, skipped)?;
         }
