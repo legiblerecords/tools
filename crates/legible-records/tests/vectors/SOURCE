@@ -1,2 +1,2 @@
-Copied from https://github.com/legiblerecords/spec, vectors/, at commit 73de5e9 (main: #40 filters split into core and Legible Records Filters, with levels; #41 a message for an offset that needs spaces around its -), with intents.json at eb2cbda (legiblerecords/spec#42: log.prev leaves op bodies out).
+Copied from https://github.com/legiblerecords/spec, vectors/, at commit 838488c (main, legiblerecords/spec#42: log.prev leaves op bodies out).
 Update them together with the spec.
