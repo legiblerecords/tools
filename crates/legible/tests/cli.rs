@@ -2912,7 +2912,7 @@ fn intent_verify_follows_the_log() {
     let first = write_intent(&dir, "acme.key", "one.json", 1, None);
     let first_value: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&first).unwrap()).unwrap();
-    let first_hash = legible_records::record::content_sha256(&first_value);
+    let first_hash = legible_records::intent::log_hash(&first_value);
     let second = write_intent(&dir, "acme.key", "two.json", 2, Some(&first_hash));
     let skipped = write_intent(&dir, "acme.key", "four.json", 4, Some(&first_hash));
 

@@ -177,7 +177,7 @@ impl LogReader {
         let mut reader = LogReader::default();
         for intent in held {
             if let Some(place) = LogPlace::of(intent) {
-                reader.held.push((place, content_sha256(intent)));
+                reader.held.push((place, log_hash(intent)));
             }
         }
         reader
@@ -194,7 +194,7 @@ impl LogReader {
         let Some(place) = LogPlace::of(intent) else {
             return LogOutcome::Accepted { lost: Vec::new() };
         };
-        let hash = content_sha256(intent);
+        let hash = log_hash(intent);
         let Some((last, last_hash)) = self.held.last() else {
             // Nothing held: nothing to have missed.
             self.held.push((place, hash));
@@ -232,6 +232,21 @@ impl LogReader {
         self.held.push((place, hash));
         LogOutcome::Accepted { lost }
     }
+}
+
+/// The hash a log's `prev` names (intents.md § The log): the intent's
+/// content hash taken with `body` removed from every op, as the signed line
+/// is, so a copy that adds or leaves out bodies keeps its place in the log.
+pub fn log_hash(intent: &Value) -> String {
+    let mut bare = intent.clone();
+    if let Some(Value::Array(ops)) = bare.get_mut("ops") {
+        for op in ops {
+            if let Some(op) = op.as_object_mut() {
+                op.remove("body");
+            }
+        }
+    }
+    content_sha256(&bare)
 }
 
 /// What [`check_intents`] found about one op's body.
