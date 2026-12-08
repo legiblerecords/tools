@@ -128,7 +128,7 @@ The output is `{ missing, report, state, delivered }`. While `missing` isn't emp
 - `report.index`: `"ok"`, `"not_modified"`, an outcome code such as `stale_feed`, or `{ failed }`; `report.indexDetail` says more about a refusal when there is more to say.
 - `report.keySet`: `"not_served"`, `"accepted"`, `"needs_approval"`, an outcome code, or `{ failed }`; `report.pending` is `[{ publisher, id, alg, publicKey }]`, the keys waiting for a person to approve them.
 - `report.streams`: each stream's outcome by id: `"accepted"`, `"unchanged"`, `"withdrawn"`, an outcome code, or `{ failed }`.
-- `report.etag`: the ETag to send next poll, or `null`; `report.indexUpdatedAt` and `report.streamIds`, from the accepted index; `report.revocations`, `[{ publisher, id, publicKey, held }]`.
+- `report.etag`: the ETag to send next poll, or `null`; `report.indexUpdatedAt`, `report.indexExpiresAt` (or `null`) and `report.streamIds`, from the accepted index; `report.revocations`, `[{ publisher, id, publicKey, held }]`.
 - `state`: the reader state's bytes after the poll, to keep for the next one (`null` for a stateless reader).
 - `delivered`: each accepted bundle, `{ stream, zip: Uint8Array, publishedAt, signer: { publisher, key, publicKey } | null }`. A stateless reader's destination does the history checks itself, with what the report and these carry.
 

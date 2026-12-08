@@ -92,11 +92,11 @@ pub struct PublishArgs {
     #[arg(long)]
     audience: String,
     /// The stream's id, a slug unique in the feed.
-    #[arg(long)]
-    stream: String,
+    #[arg(long, required_unless_present = "renew")]
+    stream: Option<String>,
     /// The stream's title, for people.
-    #[arg(long)]
-    title: String,
+    #[arg(long, required_unless_present_any = ["renew", "withdraw"])]
+    title: Option<String>,
     /// A $type the stream carries; repeat for several. Defaults to the $types found in the inputs.
     #[arg(long = "record-type", value_name = "TYPE")]
     record_types: Vec<String>,
@@ -123,6 +123,18 @@ pub struct PublishArgs {
     /// Remove the stream from the feed instead of publishing it.
     #[arg(long, conflicts_with = "inputs")]
     withdraw: bool,
+    /// Sign the index again, dated now, changing no stream: what keeps a feed whose index
+    /// expires current when nothing else is published (spec/feeds.md § Expiry).
+    #[arg(long, conflicts_with_all = ["inputs", "withdraw", "rebuild", "stream", "title"])]
+    renew: bool,
+    /// Days after updated_at that the index expires: a reader refuses it from then on, so
+    /// publish or --renew before. Without it, a feed whose index expires keeps its window.
+    /// Weekly renewals two weeks ahead (14) let one week be missed.
+    #[arg(long, value_name = "DAYS")]
+    expires_in: Option<f64>,
+    /// Write the index with no expires_at, so it never expires.
+    #[arg(long, conflicts_with = "expires_in")]
+    no_expiry: bool,
     /// Start the index again from the stream on this command line only, dropping the
     /// others: for when the existing feed.sig is missing or isn't this key's signature
     /// over the index, so the index can't be trusted. The dropped streams' bundles are
@@ -143,7 +155,7 @@ pub struct PublishArgs {
     previous_key: Option<String>,
     /// Record files (.json with $type and version) and attachments, or directories to
     /// publish every file in.
-    #[arg(required_unless_present = "withdraw")]
+    #[arg(required_unless_present_any = ["withdraw", "renew"])]
     inputs: Vec<PathBuf>,
 }
 
@@ -333,6 +345,16 @@ fn parse_previous_key(text: &str) -> Result<PublicKey, Stop> {
     })
 }
 
+/// How long the index `publish` writes stays current.
+enum Window {
+    /// `--expires-in`, in days.
+    Days(f64),
+    /// `--no-expiry`.
+    Never,
+    /// Neither: the existing index's window, or none if it has none.
+    Keep,
+}
+
 fn publish(args: PublishArgs) -> Result<(), Stop> {
     // Arguments that can be checked on their own, before anything is read or written.
     if !is_feed_id(&args.feed) {
@@ -342,12 +364,29 @@ fn publish(args: PublishArgs) -> Result<(), Stop> {
         ));
     }
     let feed_publisher = args.feed.split_once('/').map_or("", |(p, _)| p).to_owned();
-    if !is_slug(&args.stream) {
+    // Empty only with --renew, which touches no stream.
+    let stream_id = args.stream.clone().unwrap_or_default();
+    if !args.renew && !is_slug(&stream_id) {
         return fail(format!(
             "--stream {:?}: use lowercase letters, digits and single hyphens",
-            args.stream
+            stream_id
         ));
     }
+    let window = match (args.expires_in, args.no_expiry) {
+        (Some(days), _) if !days.is_finite() || days <= 0.0 || days > 36_500.0 => {
+            return fail(format!(
+                "--expires-in {days}: give a number of days greater than 0"
+            ))
+        }
+        (Some(days), _) => {
+            if days < 2.0 {
+                eprintln!("warning: --expires-in {days}: a reader whose clock runs fast may refuse an index this close to expiring; a few days at least is safer");
+            }
+            Window::Days(days)
+        }
+        (None, true) => Window::Never,
+        (None, false) => Window::Keep,
+    };
     if !args.grace.is_finite() || args.grace < 1.0 {
         return fail(format!(
             "--grace {}: the spec requires at least one hour, so a reader partway through a poll still finds its bundle",
@@ -436,7 +475,7 @@ fn publish(args: PublishArgs) -> Result<(), Stop> {
             if args.rebuild {
                 eprintln!(
                     "--rebuild: the new index lists only {}; the streams in the existing index are dropped",
-                    args.stream
+                    stream_id
                 );
                 // Read only to note what is dropped; an index that can't be
                 // read is no reason not to rebuild.
@@ -523,7 +562,7 @@ fn publish(args: PublishArgs) -> Result<(), Stop> {
         .map(|f| f.updated_at.clone())
         .filter(|at| plausible(at));
     let dropped_published_at = dropped
-        .and_then(|f| f.streams.iter().find(|s| s.id == args.stream))
+        .and_then(|f| f.streams.iter().find(|s| s.id == stream_id))
         .map(|s| s.published_at.clone())
         .filter(|at| plausible(at));
     // The index's last updated_at: the existing index's, the dropped one's,
@@ -533,8 +572,7 @@ fn publish(args: PublishArgs) -> Result<(), Stop> {
         dropped_updated_at,
         publish_state.as_ref().and_then(|s| s.updated_at.clone()),
     ]);
-    let previous_stream =
-        existing_feed.and_then(|f| f.streams.iter().find(|s| s.id == args.stream));
+    let previous_stream = existing_feed.and_then(|f| f.streams.iter().find(|s| s.id == stream_id));
     // The stream's last published_at: the index's, or the publish state's
     // high-water mark, which outlives a withdraw or a rebuild.
     let previous_published_at = latest([
@@ -542,22 +580,29 @@ fn publish(args: PublishArgs) -> Result<(), Stop> {
         dropped_published_at,
         publish_state
             .as_ref()
-            .and_then(|state| state.published_at.get(&args.stream).cloned()),
+            .and_then(|state| state.published_at.get(&stream_id).cloned()),
     ]);
     let mut streams: Vec<StreamEntry> =
         existing_feed.map(|f| f.streams.clone()).unwrap_or_default();
     let mut updated_at = next_published_at(now, previous_index.as_deref());
 
-    // The new bundle, or the stream gone.
+    // The new bundle, the stream gone, or nothing but a new date.
     let mut bundle_write: Option<(String, Vec<u8>)> = None;
-    if args.withdraw {
+    if args.renew {
+        if existing_feed.is_none() {
+            return fail(format!(
+                "--renew: {} has no feed index to sign again",
+                args.dir.display()
+            ));
+        }
+    } else if args.withdraw {
         if previous_stream.is_none() {
             return fail(format!(
                 "--withdraw: the feed has no stream {:?}",
-                args.stream
+                stream_id
             ));
         }
-        streams.retain(|s| s.id != args.stream);
+        streams.retain(|s| s.id != stream_id);
     } else {
         let published_at = next_published_at(now, previous_published_at.as_deref());
         updated_at = later_of(updated_at, &published_at);
@@ -591,7 +636,7 @@ fn publish(args: PublishArgs) -> Result<(), Stop> {
                 "version": env!("CARGO_PKG_VERSION"),
             })),
             published_at: Some(published_at.clone()),
-            feed: Some((args.feed.clone(), args.stream.clone())),
+            feed: Some((args.feed.clone(), stream_id.clone())),
             signer: key.as_ref(),
             ..PackOptions::default()
         };
@@ -610,18 +655,42 @@ fn publish(args: PublishArgs) -> Result<(), Stop> {
             if encrypted { ".zip.age" } else { ".zip" }
         );
         let entry = StreamEntry {
-            id: args.stream.clone(),
-            title: args.title.clone(),
+            id: stream_id.clone(),
+            title: args.title.clone().unwrap_or_default(),
             record_types,
             bundle: path.clone(),
             sha256,
             published_at,
         };
-        match streams.iter_mut().find(|s| s.id == args.stream) {
+        match streams.iter_mut().find(|s| s.id == stream_id) {
             Some(slot) => *slot = entry,
             None => streams.push(entry),
         }
         bundle_write = Some((path, stored));
+    }
+
+    // When the index expires: the window given, or the existing index's.
+    let window_millis = match window {
+        Window::Days(days) => Some((days * 86_400_000.0).round() as i64),
+        Window::Never => None,
+        Window::Keep => existing_feed.and_then(|f| {
+            let expires = time::parse(f.expires_at.as_deref()?).ok()?;
+            Some(expires.millis_since(time::parse(&f.updated_at).ok()?))
+        }),
+    };
+    let expires_at = match window_millis {
+        Some(millis) => Some(time::format(
+            time::parse(&updated_at)
+                .map_err(Stop::Failed)?
+                .plus_millis(millis),
+        )),
+        None => None,
+    };
+    let had_expiry = existing_feed
+        .or(dropped)
+        .is_some_and(|f| f.expires_at.is_some());
+    if had_expiry && expires_at.is_none() && !args.no_expiry {
+        eprintln!("warning: the existing index expires and this one won't; give --expires-in to keep it expiring, or --no-expiry to say this is meant");
     }
 
     // The index, checked the way a reader checks it before it is written.
@@ -630,6 +699,7 @@ fn publish(args: PublishArgs) -> Result<(), Stop> {
         publisher,
         audience: args.audience.clone(),
         updated_at: updated_at.clone(),
+        expires_at: expires_at.clone(),
         streams,
     };
     let index = render_feed(&feed);
@@ -665,19 +735,21 @@ fn publish(args: PublishArgs) -> Result<(), Stop> {
     if let Some(signature) = &signature {
         write_atomic(&args.dir.join("feed.sig"), signature)?;
     }
+    let dates = match &expires_at {
+        Some(expires_at) => format!("updated_at {updated_at}, expires_at {expires_at}"),
+        None => format!("updated_at {updated_at}"),
+    };
     match &bundle_write {
-        Some((path, _)) => println!(
-            "published {}: {path} (updated_at {updated_at})",
-            args.stream
-        ),
-        None => println!("withdrew {} (updated_at {updated_at})", args.stream),
+        Some((path, _)) => println!("published {stream_id}: {path} ({dates})"),
+        None if args.renew => println!("renewed the index ({dates})"),
+        None => println!("withdrew {stream_id} ({dates})"),
     }
 
     if let (Some(path), Some(mut state)) = (&args.state, publish_state.take()) {
-        if let Some(entry) = feed.streams.iter().find(|s| s.id == args.stream) {
+        if let Some(entry) = feed.streams.iter().find(|s| s.id == stream_id) {
             state
                 .published_at
-                .insert(args.stream.clone(), entry.published_at.clone());
+                .insert(stream_id.clone(), entry.published_at.clone());
         }
         state.updated_at = Some(updated_at.clone());
         collect_garbage(

@@ -917,6 +917,95 @@ mod feed_publish {
         assert_eq!(delivered[0].published_at, entry.published_at);
     }
 
+    fn index(s: &Setup) -> legible_records::feed::Feed {
+        parse_feed(&std::fs::read(s.feed_dir.join("feed.json")).unwrap()).unwrap()
+    }
+
+    fn days_after(feed: &legible_records::feed::Feed) -> f64 {
+        let expires = time::parse(feed.expires_at.as_deref().expect("expires_at")).unwrap();
+        expires.millis_since(time::parse(&feed.updated_at).unwrap()) as f64 / 86_400_000.0
+    }
+
+    #[test]
+    fn expiry_is_set_kept_renewed_and_dropped() {
+        let s = setup("t8-expiry");
+        let mut state = ReaderState::default();
+        let k: [&Path; 2] = [arg("-k"), &s.key];
+
+        let result = publish(&s, "a", &[k[0], k[1], arg("--expires-in"), arg("14")]);
+        assert!(result.status.success(), "{result:?}");
+        let first = index(&s);
+        assert_eq!(days_after(&first), 14.0);
+        let report = poll(&s, true, &mut state, None);
+        assert_eq!(report.index, IndexOutcome::Accepted, "{report:?}");
+        assert_eq!(state.feed_expires_at, first.expires_at);
+
+        // Another publish without --expires-in keeps the window.
+        let result = publish(&s, "b", &k);
+        assert!(result.status.success(), "{result:?}");
+        assert_eq!(days_after(&index(&s)), 14.0);
+
+        // --renew signs the index again, later, with every stream as it was.
+        let before = index(&s);
+        let result = os(&[
+            arg("feed"),
+            arg("publish"),
+            &s.feed_dir,
+            arg("--feed"),
+            arg(FEED),
+            arg("--audience"),
+            arg("Monorail, for Track"),
+            arg("--renew"),
+            arg("--expires-in"),
+            arg("7"),
+            k[0],
+            k[1],
+        ]);
+        assert!(result.status.success(), "{result:?}");
+        assert!(String::from_utf8_lossy(&result.stdout).contains("renewed the index"));
+        let renewed = index(&s);
+        assert_eq!(renewed.streams, before.streams);
+        assert!(
+            time::parse(&renewed.updated_at).unwrap() > time::parse(&before.updated_at).unwrap()
+        );
+        assert_eq!(days_after(&renewed), 7.0);
+        let report = poll(&s, true, &mut state, None);
+        assert_eq!(report.index, IndexOutcome::Accepted, "{report:?}");
+        assert_eq!(state.feed_expires_at, renewed.expires_at);
+
+        // --no-expiry drops it; leaving it out silently would warn.
+        let result = publish(&s, "a", &[k[0], k[1], arg("--no-expiry")]);
+        assert!(result.status.success(), "{result:?}");
+        assert_eq!(index(&s).expires_at, None);
+    }
+
+    #[test]
+    fn renew_needs_an_index_and_a_positive_window() {
+        let s = setup("t8-renew-empty");
+        let renew = |extra: &[&Path]| {
+            let mut args: Vec<&Path> = vec![
+                arg("feed"),
+                arg("publish"),
+                &s.feed_dir,
+                arg("--feed"),
+                arg(FEED),
+                arg("--audience"),
+                arg("Monorail, for Track"),
+                arg("--renew"),
+                arg("-k"),
+                &s.key,
+            ];
+            args.extend_from_slice(extra);
+            os(&args)
+        };
+        let result = renew(&[]);
+        assert!(!result.status.success());
+        assert!(String::from_utf8_lossy(&result.stderr).contains("no feed index to sign again"));
+        let result = publish(&s, "a", &[arg("-k"), &s.key, arg("--expires-in"), arg("0")]);
+        assert!(!result.status.success());
+        assert!(String::from_utf8_lossy(&result.stderr).contains("greater than 0"));
+    }
+
     #[test]
     fn publish_twice_same_instant_is_later() {
         let t = time::parse("2026-11-24T10:00:00.123Z").unwrap();
@@ -2299,6 +2388,7 @@ mod feed_read {
                 publisher: "acme.example".to_owned(),
                 audience: "Monorail, for Track".to_owned(),
                 updated_at: updated_at.to_owned(),
+                expires_at: None,
                 streams: vec![StreamEntry {
                     id: "alpha".to_owned(),
                     title: "Acknowledgments".to_owned(),

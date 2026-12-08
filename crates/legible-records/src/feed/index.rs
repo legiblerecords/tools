@@ -30,6 +30,9 @@ pub struct Feed {
     pub publisher: String,
     pub audience: String,
     pub updated_at: String,
+    /// When the index stops being current (`feeds.md` § Expiry), later than
+    /// `updated_at`; `None` when it never expires.
+    pub expires_at: Option<String>,
     pub streams: Vec<StreamEntry>,
 }
 
@@ -142,6 +145,18 @@ pub fn parse_feed(bytes: &[u8]) -> Result<Feed, String> {
     }
     let audience = string(object, "audience").map_err(fail)?;
     let updated_at = instant(object, "updated_at").map_err(fail)?;
+    let expires_at = match object.get("expires_at") {
+        None => None,
+        Some(_) => Some(instant(object, "expires_at").map_err(fail)?),
+    };
+    if let Some(expires) = &expires_at {
+        // instant() parsed both, so neither is None here.
+        if time::parse(expires).ok() <= time::parse(&updated_at).ok() {
+            return Err(fail(format!(
+                "expires_at {expires} is not later than updated_at {updated_at}"
+            )));
+        }
+    }
     let listed = object
         .get("streams")
         .and_then(Value::as_array)
@@ -160,6 +175,7 @@ pub fn parse_feed(bytes: &[u8]) -> Result<Feed, String> {
         publisher: publisher.to_owned(),
         audience: audience.to_owned(),
         updated_at,
+        expires_at,
         streams,
     })
 }

@@ -1150,6 +1150,72 @@ fn connection_urls_are_https_with_a_slash() {
 }
 
 #[test]
+fn unchanged_index_past_its_expiry_is_expired() {
+    let mut source = build_feed(
+        "2026-11-24T10:00:00Z",
+        &[Stream {
+            id: "notes",
+            published_at: "2026-11-24T10:00:00Z",
+            signer: None,
+        }],
+        None,
+    );
+    source.etag = Some("\"v1\"".to_owned());
+    let mut state = ReaderState {
+        feed_updated_at: Some("2026-11-24T10:00:00Z".to_owned()),
+        feed_expires_at: Some("2026-12-01T00:00:00Z".to_owned()),
+        ..ReaderState::default()
+    };
+    let poll_at = |now: &str, state: Option<&mut ReaderState>, source: &mut MemSource| {
+        let options = PullOptions {
+            etag: Some("\"v1\"".to_owned()),
+            now: Some(time::parse(now).unwrap()),
+            ..PullOptions::default()
+        };
+        pull(
+            source,
+            &mut NoKeySource,
+            &conn_with(vec![]),
+            state,
+            &mut |_| panic!("nothing changed"),
+            &options,
+        )
+    };
+    // Before expires_at, unchanged is unchanged.
+    let report = poll_at("2026-11-30T23:59:59Z", Some(&mut state), &mut source);
+    assert_eq!(report.index, IndexOutcome::NotModified);
+    // At it, the index the server keeps answering "unchanged" for has expired,
+    // and the ETag is kept so the next poll still asks cheaply.
+    let report = poll_at("2026-12-01T00:00:00Z", Some(&mut state), &mut source);
+    assert_eq!(report.index, IndexOutcome::Refused(Code::ExpiredFeed));
+    assert_eq!(report.etag.as_deref(), Some("\"v1\""));
+    assert_eq!(
+        state.feed_expires_at.as_deref(),
+        Some("2026-12-01T00:00:00Z")
+    );
+    // A stateless reader can't tell: its destination reports it.
+    let report = poll_at("2026-12-01T00:00:00Z", None, &mut source);
+    assert_eq!(report.index, IndexOutcome::NotModified);
+}
+
+#[test]
+fn reader_state_keeps_feed_expires_at() {
+    let state = ReaderState {
+        feed_expires_at: Some("2026-12-08T10:00:00Z".to_owned()),
+        ..ReaderState::default()
+    };
+    let parsed = ReaderState::parse(&state.to_bytes()).unwrap();
+    assert_eq!(
+        parsed.feed_expires_at.as_deref(),
+        Some("2026-12-08T10:00:00Z")
+    );
+    // A state file from before expiry has none.
+    let old =
+        br#"{"$type":"legible-reader-state","version":1,"feed_updated_at":null,"streams":{}}"#;
+    assert_eq!(ReaderState::parse(old).unwrap().feed_expires_at, None);
+}
+
+#[test]
 fn not_modified_echoes_the_etag() {
     let mut source = build_feed(
         "2026-11-24T10:00:00Z",

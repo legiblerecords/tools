@@ -342,7 +342,7 @@ test("feed vectors: pullFeed", () => {
     }
     count++;
   }
-  assert.equal(count, 48, `${count} feed vectors`);
+  assert.equal(count, 56, `${count} feed vectors`);
   assert.deepEqual(failures, []);
 });
 

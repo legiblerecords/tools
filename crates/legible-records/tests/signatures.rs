@@ -307,7 +307,7 @@ fn codes_round_trip() {
     for code in Code::ALL {
         assert_eq!(Code::parse(code.as_str()), Some(*code));
     }
-    assert_eq!(Code::ALL.len(), 20);
+    assert_eq!(Code::ALL.len(), 21);
     assert_eq!(
         Code::UnsignedFromPinnedPublisher.as_str(),
         "unsigned_from_pinned_publisher"

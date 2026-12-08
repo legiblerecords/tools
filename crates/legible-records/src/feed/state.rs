@@ -47,6 +47,10 @@ pub struct StreamState {
 pub struct ReaderState {
     /// `updated_at` of the last accepted feed index.
     pub feed_updated_at: Option<String>,
+    /// `expires_at` of the last accepted feed index, or `None` when it has
+    /// none (or the state file predates expiry): what reports an unchanged
+    /// index as expired.
+    pub feed_expires_at: Option<String>,
     /// Who signed the last accepted feed index, or `None` when it was
     /// unsigned (or the state file predates signers).
     pub feed_signer: Option<Signer>,
@@ -129,6 +133,10 @@ impl ReaderState {
                 None | Some(Value::Null) => None,
                 Some(_) => Some(instant(object, "feed_updated_at")?),
             };
+            let feed_expires_at = match object.get("feed_expires_at") {
+                None | Some(Value::Null) => None,
+                Some(_) => Some(instant(object, "feed_expires_at")?),
+            };
             let mut streams = BTreeMap::new();
             let listed = match object.get("streams") {
                 None => &Map::new(),
@@ -195,6 +203,7 @@ impl ReaderState {
             };
             Ok(ReaderState {
                 feed_updated_at,
+                feed_expires_at,
                 feed_signer: signer(object, "feed_signer")?,
                 streams,
                 key_sets,
@@ -238,6 +247,7 @@ impl ReaderState {
             "$type": STATE_TYPE,
             "version": 1,
             "feed_updated_at": self.feed_updated_at,
+            "feed_expires_at": self.feed_expires_at,
             "feed_signer": signer_value(&self.feed_signer),
             "streams": streams,
             "key_sets": key_sets,

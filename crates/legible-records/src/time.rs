@@ -58,6 +58,13 @@ impl Instant {
         Instant(self.0.replace_nanosecond(nanos).unwrap_or(self.0))
     }
 
+    /// The milliseconds from `earlier` to this instant, negative when
+    /// `earlier` is later; saturating at the ends of `i64`.
+    pub fn millis_since(self, earlier: Instant) -> i64 {
+        let millis = (self.0 - earlier.0).whole_milliseconds();
+        i64::try_from(millis).unwrap_or(if millis < 0 { i64::MIN } else { i64::MAX })
+    }
+
     /// This instant moved `millis` later (earlier, when negative); an
     /// instant out of the representable range stays as it is.
     pub fn plus_millis(self, millis: i64) -> Instant {

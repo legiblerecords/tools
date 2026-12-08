@@ -957,6 +957,7 @@ fn report_value(report: &PullReport) -> Value {
         "streams": streams,
         "etag": report.etag,
         "indexUpdatedAt": report.index_updated_at,
+        "indexExpiresAt": report.index_expires_at,
         "streamIds": report.stream_ids,
         "revocations": revocations,
     })
@@ -983,7 +984,7 @@ fn set(object: &js_sys::Object, name: &str, value: &JsValue) -> Result<(), JsErr
 /// paths that aren't in `files`, `missing` lists them and the rest is empty
 /// (`report` and `state` `null`): fetch them and call again with the same
 /// input; only a call with nothing missing counts. Otherwise `report` is
-/// `{ index, indexDetail, keySet, pending, streams, etag, indexUpdatedAt,
+/// `{ index, indexDetail, keySet, pending, streams, etag, indexUpdatedAt, indexExpiresAt,
 /// streamIds, revocations }`, with outcome codes as strings and failures as
 /// `{ failed }`; `state` is the reader state's bytes after the poll (`null`
 /// for a stateless reader); and `delivered` is each accepted bundle,

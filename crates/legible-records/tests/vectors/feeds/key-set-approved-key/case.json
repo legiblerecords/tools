@@ -39,6 +39,7 @@
         "publisher": "acme.example"
       }
     ],
+    "feed_expires_at": null,
     "feed_signer": {
       "key": "2026-11",
       "publisher": "acme.example"

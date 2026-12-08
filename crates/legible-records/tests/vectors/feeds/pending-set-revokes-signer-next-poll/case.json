@@ -25,6 +25,7 @@
     "key_set": "accepted",
     "state": {
       "approved": [],
+      "feed_expires_at": null,
       "feed_signer": {
         "key": "2026-11",
         "publisher": "acme.example"
@@ -78,6 +79,7 @@
   "name": "pending-set-revokes-signer-next-poll",
   "state": {
     "approved": [],
+    "feed_expires_at": null,
     "feed_signer": {
       "key": "2026-11",
       "publisher": "acme.example"

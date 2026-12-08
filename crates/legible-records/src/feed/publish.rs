@@ -146,7 +146,7 @@ pub fn render_feed(feed: &Feed) -> Vec<u8> {
             })
         })
         .collect();
-    canonical_record(&json!({
+    let mut index = json!({
         "$type": FEED_TYPE,
         "version": 1,
         "id": feed.id,
@@ -154,7 +154,11 @@ pub fn render_feed(feed: &Feed) -> Vec<u8> {
         "audience": feed.audience,
         "updated_at": feed.updated_at,
         "streams": streams,
-    }))
+    });
+    if let Some(expires_at) = &feed.expires_at {
+        index["expires_at"] = json!(expires_at);
+    }
+    canonical_record(&index)
 }
 
 #[cfg(test)]

@@ -1,0 +1,41 @@
+{
+  "$type": "org.legiblerecords.feed",
+  "audience": "Monorail, for Track",
+  "expires_at": "2026-11-30T11:00:00Z",
+  "id": "acme.example/track",
+  "publisher": "acme.example",
+  "streams": [
+    {
+      "bundle": "bundles/9a2454fd3e7cc0e39b371869788e336056f7383fc0344a92c323e34873e27059.zip",
+      "id": "policy-acknowledgments",
+      "published_at": "2026-11-24T10:00:00Z",
+      "record_types": [
+        "example.note"
+      ],
+      "sha256": "9a2454fd3e7cc0e39b371869788e336056f7383fc0344a92c323e34873e27059",
+      "title": "Invented stream policy-acknowledgments"
+    },
+    {
+      "bundle": "bundles/bb98083a8741507339d73553873c2781ec3978757ffb560a1be8627d8d24b947.zip",
+      "id": "access-reviews",
+      "published_at": "2026-11-24T10:00:00Z",
+      "record_types": [
+        "example.note"
+      ],
+      "sha256": "bb98083a8741507339d73553873c2781ec3978757ffb560a1be8627d8d24b947",
+      "title": "Invented stream access-reviews"
+    },
+    {
+      "bundle": "bundles/41736ee0c54e6dcb8c0ffb7235eeadb7e1029587be2c13edae5e0d1b91a5019c.zip",
+      "id": "incidents",
+      "published_at": "2026-11-24T10:00:00Z",
+      "record_types": [
+        "example.note"
+      ],
+      "sha256": "41736ee0c54e6dcb8c0ffb7235eeadb7e1029587be2c13edae5e0d1b91a5019c",
+      "title": "Invented stream incidents"
+    }
+  ],
+  "updated_at": "2026-11-24T09:00:00Z",
+  "version": 1
+}

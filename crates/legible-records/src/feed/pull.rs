@@ -23,7 +23,7 @@ use crate::time::{self, Instant};
 /// A stateless reader's destination does the history checks itself, so each
 /// delivery carries what they need: the bundle's `published_at`, `sha256`
 /// (in `stream`) and signer with its public key (`signature`), the index's
-/// `updated_at` and stream ids, and the poll's `revocations`, each with the
+/// `updated_at`, `expires_at` and stream ids, and the poll's `revocations`, each with the
 /// revoked key's public key. The destination refuses an
 /// index older than the last it accepted and marks nothing withdrawn from
 /// it, ignores an unchanged hash, refuses a bundle older than the one it
@@ -50,6 +50,12 @@ pub struct Delivered {
     pub published_at: String,
     /// The index's `updated_at`.
     pub feed_updated_at: String,
+    /// The index's `expires_at`, if it has one. `pull` refuses an index its
+    /// clock has reached; a stateless reader's destination, which alone can
+    /// tell an unchanged index from a new one, reports the feed as expired
+    /// once the newest index it accepted has passed this with none newer
+    /// (`feeds.md` § Reader state).
+    pub feed_expires_at: Option<String>,
     /// Every stream the index lists, in its order.
     pub stream_ids: Vec<String>,
     /// The keys revoked on this poll, as [`PullReport::revocations`].
@@ -140,6 +146,9 @@ pub struct PullReport {
     /// is delivered, to refuse an older index and to mark withdrawn the
     /// streams a newer one no longer lists.
     pub index_updated_at: Option<String>,
+    /// The accepted index's `expires_at`; `None` unless the index was
+    /// accepted and has one.
+    pub index_expires_at: Option<String>,
     /// Every stream the accepted index lists, in its order; empty unless the
     /// index was accepted.
     pub stream_ids: Vec<String>,
@@ -188,6 +197,7 @@ impl PullReport {
             streams: BTreeMap::new(),
             etag: None,
             index_updated_at: None,
+            index_expires_at: None,
             stream_ids: Vec::new(),
             revocations: Vec::new(),
         }
@@ -345,6 +355,21 @@ pub fn pull(
         }
         (Fetched::NotModified, Fetched::NotFound) | (Fetched::NotFound, Fetched::NotModified) => {
             report.etag = etag.map(str::to_owned);
+            // The index is the one last accepted: if that has expired, the
+            // feed is still expired (feeds.md § Expiry).
+            if let Some(expires) = state.as_deref().and_then(|s| s.feed_expires_at.as_deref()) {
+                match time::parse(expires) {
+                    Ok(at) if now >= at => {
+                        return report.index(IndexOutcome::Refused(Code::ExpiredFeed))
+                    }
+                    Ok(_) => {}
+                    Err(e) => {
+                        return report.index(IndexOutcome::Failed(format!(
+                            "reader state: feed_expires_at: {e}"
+                        )))
+                    }
+                }
+            }
             return report.index(IndexOutcome::NotModified);
         }
         (Fetched::Found { bytes, etag }, Fetched::NotFound) => (bytes, etag, false),
@@ -426,15 +451,32 @@ pub fn pull(
         }
     }
 
+    // 8. Not expired, for every reader: a clock at expires_at has reached it.
+    if let Some(expires) = &index.expires_at {
+        match time::parse(expires) {
+            Ok(at) if now >= at => {
+                report.index_detail = Some(format!(
+                    "feed index: expired at {expires}; the publisher hasn't signed a newer one, or a newer one is being held back"
+                ));
+                return report.index(IndexOutcome::Refused(Code::ExpiredFeed));
+            }
+            Ok(_) => {}
+            // parse_feed checked it.
+            Err(e) => return report.index(IndexOutcome::Failed(e)),
+        }
+    }
+
     // The index is accepted.
     report.index_updated_at = Some(index.updated_at.clone());
+    report.index_expires_at = index.expires_at.clone();
     report.stream_ids = index.streams.iter().map(|s| s.id.clone()).collect();
     if let Some(state) = state.as_deref_mut() {
         state.feed_updated_at = Some(index.updated_at.clone());
+        state.feed_expires_at = index.expires_at.clone();
         state.feed_signer = index_signer;
     }
 
-    // 9. Withdrawn: in the state, and not listed. A stream cleared in step 2
+    // 10. Withdrawn: in the state, and not listed. A stream cleared in step 2
     // isn't decided again on this poll.
     if let Some(state) = state.as_deref_mut() {
         let withdrawn: Vec<String> = state
@@ -450,7 +492,7 @@ pub fn pull(
         }
     }
 
-    // 8, 10–13. Each stream; one failing doesn't stop the others. A stream
+    // 9, 11–14. Each stream; one failing doesn't stop the others. A stream
     // cleared in step 2 isn't checked again on this poll.
     let stream_ids: Vec<String> = index.streams.iter().map(|s| s.id.clone()).collect();
     for entry in &index.streams {
@@ -469,6 +511,7 @@ pub fn pull(
                     signature,
                     published_at: published_at.clone(),
                     feed_updated_at: index.updated_at.clone(),
+                    feed_expires_at: index.expires_at.clone(),
                     stream_ids: stream_ids.clone(),
                     revocations: report.revocations.clone(),
                 };
@@ -531,11 +574,11 @@ fn check_stream(
     now: Instant,
     options: &PullOptions,
 ) -> Result<Checked, StreamOutcome> {
-    // 8. Unchanged. A stream a revocation cleared has no sha256 to match.
+    // 9. Unchanged. A stream a revocation cleared has no sha256 to match.
     if held.is_some_and(|h| h.sha256.as_deref() == Some(entry.sha256.as_str())) {
         return Err(StreamOutcome::Unchanged);
     }
-    // 10. Fetch, check the download, read the zip's entry names, check the
+    // 11. Fetch, check the download, read the zip's entry names, check the
     // signature, then the bundle.
     let failed = |e: &str| StreamOutcome::Failed(format!("{}: {e}", entry.bundle));
     let bytes = match source.get(&entry.bundle, None) {
@@ -571,7 +614,7 @@ fn check_stream(
     if !verify_at(&bundle, &[], now).problems.is_empty() {
         return refused(Code::BadBundle);
     }
-    // 11. Every bundle in a feed has published_at, the index entry's.
+    // 12. Every bundle in a feed has published_at, the index entry's.
     let Some(text) = bundle.manifest.get("published_at").and_then(|v| v.as_str()) else {
         return refused(Code::MissingPublishedAt);
     };
@@ -591,7 +634,7 @@ fn check_stream(
         if field("stream") != Some(entry.id.as_str()) {
             return refused(Code::WrongStream);
         }
-        // 12. Later than the last accepted, which a revocation that cleared
+        // 13. Later than the last accepted, which a revocation that cleared
         // the stream keeps; equal is a replay.
         if let Some(held) = held {
             match time::parse(&held.published_at) {

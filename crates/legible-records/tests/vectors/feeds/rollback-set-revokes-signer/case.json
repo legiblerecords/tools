@@ -25,6 +25,7 @@
     "key_set": "key_set_rollback",
     "state": {
       "approved": [],
+      "feed_expires_at": null,
       "feed_signer": {
         "key": "2026-11",
         "publisher": "acme.example"
@@ -78,6 +79,7 @@
   "name": "rollback-set-revokes-signer",
   "state": {
     "approved": [],
+    "feed_expires_at": null,
     "feed_signer": {
       "key": "2026-11",
       "publisher": "acme.example"
