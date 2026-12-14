@@ -53,6 +53,8 @@ A release is made by pushing a tag `v<version>` matching the workspace version i
 | `legible intent verify <intent.json\|intents.ndjson>… [--bodies <dir>] [--pin …] [--key-set …]` | Checks intents: each signature, each op's body (read as `<dir>/<sha256>`) against its hash, and each producer's log; lists redactions |
 | `legible keys new --publisher <domain> --id <id> -o <key.json>` | Makes an ML-DSA-65 signing key: the secret goes to a new file (mode 0600, never overwritten), the key-set entry is printed |
 | `legible keys sign <keys.json> -k <key.json> -o <keys.sig>` | Signs a key set as stored, endorsing it |
+| `legible keys recipients <domain>… [--pin …] [--held <dir>]` | Prints the age recipients a domain's key set lists, from a set accepted as a reader accepts one (see [Encrypting to a domain](#encrypting-to-a-domain)) |
+| `legible bundle encrypt <bundle.zip> (-r <recipient> \| --to <domain>)… -o <bundle.zip.age>` | Encrypts a bundle with age, to recipients and to domains |
 | `legible bundle sign <bundle.zip> -k <key.json> -o <signed.zip>` | Signs a bundle's manifest as stored |
 | `legible feed publish <dir> --feed <id> --stream <id> …` | Packs records into a stream of a feed in a directory: the bundle, then `feed.json` (or `.age`) and `feed.sig` |
 | `legible feed check <connection.json>` | Polls a feed and reports each stream's outcome; stateless, so it keeps and delivers nothing |
@@ -164,6 +166,21 @@ legible bundle pack evidence/ -o - | age -r age1pq1... > evidence.zip.age
 legible bundle unpack evidence.zip.age -i reader.age.txt -d evidence
 ```
 
+`legible bundle encrypt` does the same without age installed: `legible bundle encrypt evidence.zip -r age1pq1... -o evidence.zip.age`.
+
+### Encrypting to a domain
+
+`--to <domain>`, on `bundle encrypt`, `feed publish` and `keys recipients`, encrypts to the recipients a domain lists in its key set ([spec § Recipient keys](https://github.com/legiblerecords/spec/blob/main/spec/records.md#recipient-keys)), so you need no `age1pq1...` string from its holder:
+
+```sh
+legible keys recipients auditor.example                       # what --to would use, and why
+legible bundle encrypt evidence.zip --to auditor.example -o evidence.zip.age
+```
+
+A recipient is used only from a key set that is accepted, as a reader accepts one ([spec § Key sets](https://github.com/legiblerecords/spec/blob/main/spec/records.md#key-sets)): endorsed by a key you trust, given with `--pin <domain>/<id>=<public_key>` or `--key-set <file>`, or held in `--held <dir>`, which keeps each set accepted as `<domain>.keys.json` so that the next one must be endorsed by it. At first contact, with nothing held or pinned, a set endorsed by a key that the domain's `_legible-records` TXT record fingerprints is accepted too ([spec § Key sets in DNS](https://github.com/legiblerecords/spec/blob/main/spec/records.md#key-sets-in-dns)); the record's `keys=` location, if it gives one, is where the set is fetched. Otherwise nothing is encrypted: the tool lists the keys and recipients the set adds, to check with their holder and pin. A set that a fingerprinted key didn't endorse is `dns_mismatch`, and one that rolls back what you hold is `key_set_rollback`.
+
+The record is looked up with the nameservers in `/etc/resolv.conf`, or with `--dns-server <ip[:port]>`, or with DNS over HTTPS at `--dns-over-https <url>` (RFC 8484). There is no default public resolver, so the domains you encrypt to go nowhere your machine doesn't already send its lookups. A lookup that fails is a warning, and the set is then decided without the record. Only current `age-pq` recipients are used.
+
 All of them implement the [spec](https://github.com/legiblerecords/spec), and are tested against its vectors: `crates/legible-records/tests/vectors/` holds a copy, and `SOURCE` says which spec commit it came from.
 
 ### Feeds
@@ -179,7 +196,7 @@ legible feed publish ./site/track --feed acme.example/track --audience "Monorail
   --stream policy-acknowledgments --title x --withdraw -k acme-2026-11.key.json
 ```
 
-It packs the inputs into a bundle signed with `-k`, then writes the bundle, `feed.json` and `feed.sig` in that order, each by temporary file and rename. Give `-r <age recipient>` to encrypt the bundle and the index (an encrypted feed needs `-r` on every publish, and `-i <identity>` to read its index). Bundles no stream points at any more are deleted only with `--state <file>`, after `--grace` hours (default 24, at least 1); the state file also keeps each stream's last `published_at` and the index's last `updated_at`, so a stream withdrawn and published again, or an index rebuilt, never goes back in time. A `--state` file that can't be read stops the publish before anything is written.
+It packs the inputs into a bundle signed with `-k`, then writes the bundle, `feed.json` and `feed.sig` in that order, each by temporary file and rename. Give `-r <age recipient>`, or `--to <domain>` for a domain's recipients ([Encrypting to a domain](#encrypting-to-a-domain)), to encrypt the bundle and the index (an encrypted feed needs `-r` or `--to` on every publish, and `-i <identity>` to read its index). Bundles no stream points at any more are deleted only with `--state <file>`, after `--grace` hours (default 24, at least 1); the state file also keeps each stream's last `published_at` and the index's last `updated_at`, so a stream withdrawn and published again, or an index rebuilt, never goes back in time. A `--state` file that can't be read stops the publish before anything is written.
 
 With `-k`, `feed publish` builds on the existing index only if its `feed.sig` is that key's signature over it: an index that whoever can write the directory has changed is refused, as is one with no `feed.sig`. `--rebuild` starts the index again from the stream on the command line only, dropping the others, and says so; the dropped streams' bundles are noted for deletion after the grace (with `--state`), and the new index is dated after the one it replaces, which `--state` also keeps, so readers don't refuse it as `stale_feed`. **After rotating to a new key**, the existing `feed.sig` is the old key's: give the old public key with `--previous-key <publisher>/<id>=<public_key>` (written as `--approve` and `--pin` take it; a secret key file is refused) on the first publish with the new key, and every stream is kept. If the old key was revoked, its thief may have changed the index, so use `--rebuild` instead. Keep the publish directory where the storage the feed is served from can't write to it, such as the machine or CI job that publishes, and copy it out from there: the publisher reads its own index back, and the signature check is what stops a changed one being signed again.
 
