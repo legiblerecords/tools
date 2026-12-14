@@ -53,14 +53,115 @@ impl KeyEntry {
     }
 }
 
+/// The recipient type of a post-quantum age recipient (`age1pq1...`).
+pub const AGE_PQ: &str = "age-pq";
+
+/// One recipient of a key set (`records.md` § Recipient keys): a key others
+/// encrypt to for this publisher.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RecipientEntry {
+    pub id: String,
+    /// The `type` as the set writes it: one this reader doesn't know is
+    /// kept, and a writer skips it.
+    pub kind: String,
+    pub recipient: String,
+    pub created_at: String,
+    pub retired_at: Option<String>,
+    pub revoked_at: Option<String>,
+}
+
+impl RecipientEntry {
+    /// A recipient with both dates is revoked.
+    pub fn state(&self) -> KeyState {
+        if self.revoked_at.is_some() {
+            KeyState::Revoked
+        } else if self.retired_at.is_some() {
+            KeyState::Retired
+        } else {
+            KeyState::Active
+        }
+    }
+
+    /// Whether a writer encrypts to it: neither retired nor revoked.
+    pub fn is_current(&self) -> bool {
+        self.state() == KeyState::Active
+    }
+}
+
 /// A publisher's key set, with the bytes it was served as.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct KeySet {
     pub publisher: String,
     pub updated_at: String,
     pub keys: Vec<KeyEntry>,
+    /// Its recipients, in the order listed; none when it lists none.
+    pub recipients: Vec<RecipientEntry>,
     pub bytes: Vec<u8>,
     updated: Instant,
+}
+
+/// Whether `id` is a recipient id as the type allows: a lowercase letter or
+/// digit, then up to 63 lowercase letters, digits, dots and hyphens.
+fn is_recipient_id(id: &str) -> bool {
+    let bytes = id.as_bytes();
+    !bytes.is_empty()
+        && bytes.len() <= 64
+        && (bytes[0].is_ascii_lowercase() || bytes[0].is_ascii_digit())
+        && bytes[1..]
+            .iter()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'.' || *c == b'-')
+}
+
+/// Whether `text` is an `age-pq` recipient as § Key sets step 1 reads one:
+/// `age1pq1` followed by lowercase letters and digits.
+fn is_age_pq_recipient(text: &str) -> bool {
+    text.strip_prefix("age1pq1").is_some_and(|rest| {
+        !rest.is_empty()
+            && rest
+                .bytes()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+    })
+}
+
+fn parse_recipients(
+    object: &serde_json::Map<String, Value>,
+    strict: bool,
+) -> Result<Vec<RecipientEntry>, Code> {
+    let listed = match object.get("recipients") {
+        None => return Ok(Vec::new()),
+        Some(Value::Array(listed)) => listed,
+        Some(_) => return Err(Code::BadKeySet),
+    };
+    let (mut ids, mut values) = (BTreeSet::new(), BTreeSet::new());
+    let mut recipients = Vec::with_capacity(listed.len());
+    for entry in listed {
+        let entry = entry.as_object().ok_or(Code::BadKeySet)?;
+        let id = text(entry, "id")?;
+        let kind = text(entry, "type")?;
+        let recipient = text(entry, "recipient")?;
+        if !is_recipient_id(&id) {
+            return Err(Code::BadKeySet);
+        }
+        if strict {
+            if !ids.insert(id.clone()) || !values.insert(recipient.clone()) {
+                return Err(Code::BadKeySet);
+            }
+            if kind == AGE_PQ && !is_age_pq_recipient(&recipient) {
+                return Err(Code::BadKeySet);
+            }
+        }
+        let created_at = text(entry, "created_at")?;
+        time::parse(&created_at).map_err(|_| Code::BadKeySet)?;
+        recipients.push(RecipientEntry {
+            id,
+            kind,
+            recipient,
+            created_at,
+            retired_at: optional_instant(entry, "retired_at")?,
+            revoked_at: optional_instant(entry, "revoked_at")?,
+        });
+    }
+    Ok(recipients)
 }
 
 fn text(object: &serde_json::Map<String, Value>, name: &str) -> Result<String, Code> {
@@ -158,10 +259,12 @@ fn parse_set(bytes: &[u8], strictness: Strictness) -> Result<KeySet, Code> {
             revoked_at: optional_instant(entry, "revoked_at")?,
         });
     }
+    let recipients = parse_recipients(object, strict)?;
     Ok(KeySet {
         publisher,
         updated_at,
         keys,
+        recipients,
         bytes: bytes.to_vec(),
         updated,
     })
@@ -219,6 +322,20 @@ impl KeySet {
         self.keys.iter().any(|k| {
             k.revoked_at.is_some() && (k.id == id || Some(k.public_key.as_slice()) == bytes)
         })
+    }
+
+    /// The recipient with this id.
+    pub fn recipient(&self, id: &str) -> Option<&RecipientEntry> {
+        self.recipients.iter().find(|r| r.id == id)
+    }
+
+    /// The recipients a writer encrypts to: current ones of a type this
+    /// reader knows (`age-pq`), in the order listed.
+    pub fn current_recipients(&self) -> Vec<&RecipientEntry> {
+        self.recipients
+            .iter()
+            .filter(|r| r.is_current() && r.kind == AGE_PQ)
+            .collect()
     }
 
     fn has_repeated_id(&self) -> bool {
@@ -358,6 +475,21 @@ pub fn new_keys<'a>(
         .collect()
 }
 
+/// The recipients `new` adds: those the held set `previous` has no
+/// recipient with the same id, `type` and `recipient`. A reader with no held
+/// set finds every recipient new.
+pub fn new_recipients<'a>(previous: Option<&KeySet>, new: &'a KeySet) -> Vec<&'a RecipientEntry> {
+    new.recipients
+        .iter()
+        .filter(|r| {
+            !previous
+                .filter(|held| held.publisher == new.publisher)
+                .and_then(|held| held.recipient(&r.id))
+                .is_some_and(|h| h.kind == r.kind && h.recipient == r.recipient)
+        })
+        .collect()
+}
+
 /// Who a `keys.sig` names, if it is the signature file of § Signed bundles:
 /// JSON with the four string members, an `alg` of § Algorithms and a
 /// canonical signature of that `alg`'s length. Every failure is
@@ -385,6 +517,15 @@ pub fn accept_key_set(
     new: &KeySet,
     sig: Option<&[u8]>,
 ) -> Result<KeySetDecision, Code> {
+    check_rollback(previous, new)?;
+    endorse(previous, anchors, new, sig)
+}
+
+/// § Key sets steps 1 (the rules that compare entries) and 2 (rollback):
+/// what must hold before anything looks at an endorsement. [`accept_key_set`]
+/// runs it first; a reader with a DNS record runs the record's check after
+/// it (`dns`).
+pub fn check_rollback(previous: Option<&KeySet>, new: &KeySet) -> Result<(), Code> {
     // 1. Parse: a repeated id is refused before any lookup by id, whichever
     // set it is in.
     if new.has_repeated_id() || previous.is_some_and(KeySet::has_repeated_id) {
@@ -420,9 +561,45 @@ pub fn accept_key_set(
         if revived {
             return Err(Code::KeySetRollback);
         }
+        // The same for recipients: none left out, none whose end is cleared,
+        // and none the held set revokes listed again under another id.
+        for old in &previous.recipients {
+            let now = new.recipient(&old.id).ok_or(Code::KeySetRollback)?;
+            if (old.retired_at.is_some() && now.retired_at.is_none())
+                || (old.revoked_at.is_some() && now.revoked_at.is_none())
+            {
+                return Err(Code::KeySetRollback);
+            }
+        }
+        let revived = previous
+            .recipients
+            .iter()
+            .filter(|old| old.revoked_at.is_some())
+            .any(|old| {
+                new.recipients
+                    .iter()
+                    .any(|r| r.recipient == old.recipient && r.id != old.id)
+            });
+        if revived {
+            return Err(Code::KeySetRollback);
+        }
     }
+    Ok(())
+}
+
+/// § Key sets steps 3 to 5, for a set that passed [`check_rollback`]: its
+/// endorsement by one of the reader's anchors (the held set's keys, and
+/// `anchors`), or else whether it adds a key or a recipient.
+pub fn endorse(
+    previous: Option<&KeySet>,
+    anchors: &[Pin],
+    new: &KeySet,
+    sig: Option<&[u8]>,
+) -> Result<KeySetDecision, Code> {
+    let publisher = new.publisher.as_str();
     let held = previous;
-    let adds_key = !new_keys(held, anchors, new).is_empty();
+    let adds_key =
+        !new_keys(held, anchors, new).is_empty() || !new_recipients(held, new).is_empty();
     let unendorsed = if adds_key {
         KeySetDecision::NeedsApproval
     } else {
@@ -500,6 +677,9 @@ pub struct KeySetVerdict {
     /// The keys it adds without a valid endorsement, when it waits for
     /// approval.
     pub pending: Vec<Pin>,
+    /// The recipients it adds without a valid endorsement, when it waits
+    /// for approval.
+    pub pending_recipients: Vec<RecipientEntry>,
 }
 
 /// Decides about a key set as served (`keys_json` and, if there is one,
@@ -515,10 +695,26 @@ pub fn decide_key_set(
     now: Instant,
     fetched_from: Option<&str>,
 ) -> KeySetVerdict {
+    decide_key_set_with(previous, keys_json, now, fetched_from, |set| {
+        accept_key_set(previous, anchors, set, keys_sig).map(|d| (d, anchors.to_vec()))
+    })
+}
+
+/// [`decide_key_set`], with `accept` in place of [`accept_key_set`]: it
+/// decides about the parsed set and returns the anchors it decided with, for
+/// the pending keys.
+pub(crate) fn decide_key_set_with(
+    previous: Option<&KeySet>,
+    keys_json: &[u8],
+    now: Instant,
+    fetched_from: Option<&str>,
+    accept: impl FnOnce(&KeySet) -> Result<(KeySetDecision, Vec<Pin>), Code>,
+) -> KeySetVerdict {
     let refused = |code| KeySetVerdict {
         outcome: Err(code),
         set: None,
         pending: Vec::new(),
+        pending_recipients: Vec::new(),
     };
     let set = match KeySet::parse(keys_json) {
         Ok(set) => set,
@@ -527,9 +723,12 @@ pub fn decide_key_set(
     if let Err(code) = set.check_served(now, fetched_from) {
         return refused(code);
     }
-    let outcome = accept_key_set(previous, anchors, &set, keys_sig);
+    let (outcome, used) = match accept(&set) {
+        Ok((decision, used)) => (Ok(decision), used),
+        Err(code) => (Err(code), Vec::new()),
+    };
     let pending = match outcome {
-        Ok(KeySetDecision::NeedsApproval) => new_keys(previous, anchors, &set)
+        Ok(KeySetDecision::NeedsApproval) => new_keys(previous, &used, &set)
             .into_iter()
             .map(|k| Pin {
                 publisher: set.publisher.clone(),
@@ -540,10 +739,18 @@ pub fn decide_key_set(
             .collect(),
         _ => Vec::new(),
     };
+    let pending_recipients = match outcome {
+        Ok(KeySetDecision::NeedsApproval) => new_recipients(previous, &set)
+            .into_iter()
+            .cloned()
+            .collect(),
+        _ => Vec::new(),
+    };
     KeySetVerdict {
         outcome,
         set: Some(set),
         pending,
+        pending_recipients,
     }
 }
 

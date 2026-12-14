@@ -1,0 +1,16 @@
+{
+  "domain": "acme.example",
+  "expect": {
+    "key_set": "needs_approval",
+    "location": "https://acme.example/.well-known/legible-records/keys.json",
+    "record": "none"
+  },
+  "name": "other-txt-only",
+  "pins": [],
+  "previous": null,
+  "txt": [
+    [
+      "google-site-verification=abc"
+    ]
+  ]
+}

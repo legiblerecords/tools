@@ -1,0 +1,14 @@
+{
+  "domain": "acme.example",
+  "expect": {
+    "record": "bad_dns_record"
+  },
+  "name": "fingerprint-other-hash",
+  "pins": [],
+  "previous": null,
+  "txt": [
+    [
+      "v=lr1; fp=sha512:1maAbhHO4Zp8mJ90RfkN1BnPTS1R24wP20wPClQiOMk"
+    ]
+  ]
+}

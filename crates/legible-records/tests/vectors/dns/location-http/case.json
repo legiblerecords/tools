@@ -1,0 +1,14 @@
+{
+  "domain": "acme.example",
+  "expect": {
+    "record": "bad_dns_record"
+  },
+  "name": "location-http",
+  "pins": [],
+  "previous": null,
+  "txt": [
+    [
+      "v=lr1; fp=sha256:1maAbhHO4Zp8mJ90RfkN1BnPTS1R24wP20wPClQiOMk; keys=http://records.acme.example/.well-known/legible-records/keys.json"
+    ]
+  ]
+}
