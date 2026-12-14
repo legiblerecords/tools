@@ -15,6 +15,8 @@
 //! - [`intent`]: intents, checking their signatures, their ops' bodies
 //!   and a producer's log;
 //! - [`keys`]: key sets, endorsement and what a reader trusts;
+//! - [`dns`]: key sets in DNS, the `_legible-records` record and its check
+//!   (looking it up needs feature `net`);
 //! - `net`: reading feeds and key sets over HTTPS and S3 (feature `net`);
 //! - [`sign`]: ML-DSA-65 and Ed25519 keys, contexts and signature files;
 //! - [`time`]: RFC 3339 instants;
@@ -41,6 +43,7 @@ pub mod bundle;
 pub mod check;
 pub mod code;
 pub mod compat;
+pub mod dns;
 pub mod feed;
 pub mod filter;
 pub mod intent;

@@ -1,0 +1,16 @@
+{
+  "domain": "acme.example",
+  "expect": {
+    "key_set": "needs_approval",
+    "location": "https://acme.example/.well-known/legible-records/keys.json",
+    "record": "none"
+  },
+  "name": "lr10-is-not-lr1",
+  "pins": [],
+  "previous": null,
+  "txt": [
+    [
+      "v=lr10; fp=sha256:1maAbhHO4Zp8mJ90RfkN1BnPTS1R24wP20wPClQiOMk"
+    ]
+  ]
+}

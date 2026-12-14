@@ -167,7 +167,7 @@ fn secret(env: &dyn Fn(&str) -> Option<String>, name: &str) -> Result<Zeroizing<
 /// unless the host is loopback, https only unless it is loopback (so no
 /// redirect can downgrade an https feed), never treating a status as an
 /// error, and with timeouts that stop a stalled server, not a slow download.
-fn agent(url: &str) -> Result<Agent, String> {
+pub(crate) fn agent(url: &str) -> Result<Agent, String> {
     agent_with(url, 10)
 }
 
@@ -233,7 +233,7 @@ fn scrub(text: &str) -> String {
 }
 
 /// A ureq error as a reason, without the URL it was for.
-fn describe(e: ureq::Error) -> String {
+pub(crate) fn describe(e: ureq::Error) -> String {
     match e {
         ureq::Error::BodyExceedsLimit(max) => format!("larger than {max} bytes"),
         ureq::Error::HostNotFound => "host not found".to_owned(),
@@ -615,6 +615,40 @@ impl HttpsKeySource {
             404 => Ok(None),
             _ => Err(format!("{name}: {}", status_error(&reply))),
         }
+    }
+}
+
+impl HttpsKeySource {
+    /// The key set at `keys_url` (a DNS record's `keys`, or a publisher's
+    /// `/.well-known/` path) and its endorsement beside it, `keys.sig`
+    /// (`records.md` § Key sets in DNS). `None` when there is no
+    /// `keys.json` (404), and no signature when there is no `keys.sig`.
+    /// With [`HttpsKeySource::loopback`], the URL's scheme and host are
+    /// replaced by its origin.
+    pub fn key_set_at(&mut self, keys_url: &str) -> Result<Option<KeySetFiles>, String> {
+        let parsed = url::Url::parse(keys_url).map_err(|e| format!("not a URL: {e}"))?;
+        if parsed.scheme() != "https" || !parsed.path().ends_with("/keys.json") {
+            return Err("a key set's location is an https URL ending in /keys.json".to_owned());
+        }
+        let url = match &self.origin {
+            Some(origin) => format!("{origin}{}", parsed.path()),
+            None => parsed.to_string(),
+        };
+        let sig_url = crate::dns::signature_url(&url);
+        let fetch = |url: &str, name: &str| -> Result<Option<Vec<u8>>, String> {
+            let reply = get(&self.agent, url, None, None, MAX_INDEX_BYTES)
+                .map_err(|e| format!("{name}: {e}"))?;
+            match reply.status {
+                200 => Ok(Some(reply.body)),
+                404 => Ok(None),
+                _ => Err(format!("{name}: {}", status_error(&reply))),
+            }
+        };
+        let Some(keys) = fetch(&url, "keys.json")? else {
+            return Ok(None);
+        };
+        let sig = fetch(&sig_url, "keys.sig")?;
+        Ok(Some((keys, sig)))
     }
 }
 

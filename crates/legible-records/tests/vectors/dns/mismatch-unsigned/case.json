@@ -1,0 +1,16 @@
+{
+  "domain": "acme.example",
+  "expect": {
+    "key_set": "dns_mismatch",
+    "location": "https://acme.example/.well-known/legible-records/keys.json",
+    "record": "found"
+  },
+  "name": "mismatch-unsigned",
+  "pins": [],
+  "previous": null,
+  "txt": [
+    [
+      "v=lr1; fp=sha256:1maAbhHO4Zp8mJ90RfkN1BnPTS1R24wP20wPClQiOMk"
+    ]
+  ]
+}

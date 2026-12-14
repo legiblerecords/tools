@@ -4,6 +4,7 @@ mod check_cmd;
 mod feed_cmd;
 mod filter_cmd;
 mod selection_cmd;
+mod to_cmd;
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -172,6 +173,18 @@ enum KeysCommand {
         #[arg(long, short = 'o')]
         output: PathBuf,
     },
+    /// Print the age recipients a domain's key set lists, one per line, as -r takes them.
+    /// The key set is fetched from the location its _legible-records DNS record names, or
+    /// its /.well-known/ path, and used only if accepted: endorsed by a key you trust
+    /// (--pin, --key-set, --held) or, at first contact, by a key its DNS record
+    /// fingerprints. Otherwise the keys and recipients it adds are listed, to check.
+    Recipients {
+        /// The domains, such as auditor.example.
+        #[arg(required = true, value_name = "DOMAIN")]
+        domains: Vec<String>,
+        #[command(flatten)]
+        to: to_cmd::ToArgs,
+    },
     /// Sign a key set (keys.json) with a key, writing keys.sig. The key must already be
     /// in the key set readers hold: that is what makes the new set an endorsed one.
     Sign {
@@ -186,7 +199,7 @@ enum KeysCommand {
     },
 }
 
-#[derive(Args, Clone)]
+#[derive(Args, Clone, Default)]
 struct TrustArgs {
     /// A key to trust, as <publisher>/<id>=<public_key> (base64url); repeat for several.
     #[arg(long = "pin", value_name = "PUBLISHER/ID=PUBLIC_KEY")]
@@ -268,6 +281,19 @@ enum BundleCommand {
         trust: TrustArgs,
         #[command(flatten)]
         schema: SchemaArgs,
+    },
+    /// Encrypt a bundle with age, to -r recipients and to the recipients of each --to domain.
+    Encrypt {
+        /// The bundle (.zip), or - for stdin, encrypted as stored.
+        bundle: PathBuf,
+        /// Where to write the encrypted bundle (.zip.age), or - for stdout.
+        #[arg(long, short = 'o')]
+        output: PathBuf,
+        /// A post-quantum age recipient (age1pq1...); repeat for several.
+        #[arg(long, short = 'r', value_name = "RECIPIENT")]
+        recipients: Vec<String>,
+        #[command(flatten)]
+        to: to_cmd::ToArgs,
     },
     /// Sign a bundle's manifest as stored, writing a copy with manifest.sig.
     Sign {
@@ -621,6 +647,27 @@ fn run_bundle(command: BundleCommand) -> Result<(), Stop> {
                 })?;
             write_output(&output, &signed)
         }
+        BundleCommand::Encrypt {
+            bundle: path,
+            output,
+            recipients,
+            to,
+        } => {
+            let bytes = read_input(&path)?;
+            if !bytes.starts_with(b"PK") {
+                return Err(Stop::Failed(format!(
+                    "{}: not a bundle (.zip); an encrypted one isn't encrypted again",
+                    path.display()
+                )));
+            }
+            let all = to_cmd::all_recipients(&recipients, &to)?;
+            if all.is_empty() {
+                return Err(Stop::Failed("give -r or --to".to_owned()));
+            }
+            warn_x25519(&all);
+            let encrypted = legible_records::age::encrypt(&bytes, &all).map_err(Stop::Failed)?;
+            write_output(&output, &encrypted)
+        }
         BundleCommand::Unpack {
             bundle: path,
             directory,
@@ -720,6 +767,18 @@ fn collect(
         });
     }
     Ok(())
+}
+
+/// Warns of an X25519 recipient among `recipients`.
+fn warn_x25519(recipients: &[String]) {
+    if recipients
+        .iter()
+        .any(|r| !legible_records::age::is_post_quantum(r))
+    {
+        eprintln!(
+            "warning: -r is given an X25519 age recipient (age1...): what it encrypts could be kept now and opened once X25519 is broken. Ask its holder for a post-quantum one (age1pq1..., from a current age-keygen)."
+        );
+    }
 }
 
 fn read_input(path: &Path) -> Result<Vec<u8>, Stop> {
@@ -1024,6 +1083,10 @@ fn run_keys(command: KeysCommand) -> Result<(), Stop> {
             });
             println!("{}", pretty(&entry));
             Ok(())
+        }
+        KeysCommand::Recipients { domains, mut to } => {
+            to.to = domains;
+            to_cmd::print(&to)
         }
         KeysCommand::Sign { keys, key, output } => {
             let key = read_key(&key)?;

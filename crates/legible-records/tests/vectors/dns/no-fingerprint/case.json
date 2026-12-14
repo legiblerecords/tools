@@ -1,0 +1,14 @@
+{
+  "domain": "acme.example",
+  "expect": {
+    "record": "bad_dns_record"
+  },
+  "name": "no-fingerprint",
+  "pins": [],
+  "previous": null,
+  "txt": [
+    [
+      "v=lr1; keys=https://records.acme.example/.well-known/legible-records/keys.json"
+    ]
+  ]
+}

@@ -1,0 +1,1533 @@
+{
+  "attachments": [
+    {
+      "attachment": {
+        "content": {
+          "media_type": "application/pdf",
+          "name": "access-review-q1.pdf",
+          "sha256": "798c80c33221b6cb73740f1a0119b62ec38a87a1c2cbb9754d1790a49290d882"
+        },
+        "file": {
+          "media_type": "application/pdf",
+          "name": "access-review-q1.pdf",
+          "sha256": "798c80c33221b6cb73740f1a0119b62ec38a87a1c2cbb9754d1790a49290d882",
+          "size": 26
+        }
+      },
+      "content_b64": "JVBERi0xLjcgYWNjZXNzIHJldmlldyBRMQo",
+      "expect": "valid",
+      "name": "file-valid"
+    },
+    {
+      "attachment": {
+        "file": {
+          "media_type": "application/pdf",
+          "name": "access-review-q1.pdf",
+          "sha256": "798c80c33221b6cb73740f1a0119b62ec38a87a1c2cbb9754d1790a49290d882",
+          "size": 26
+        }
+      },
+      "content_b64": null,
+      "expect": "valid",
+      "name": "file-not-carried"
+    },
+    {
+      "attachment": {
+        "content": {
+          "media_type": "application/pdf",
+          "name": "access-review-q1.pdf",
+          "sha256": "798c80c33221b6cb73740f1a0119b62ec38a87a1c2cbb9754d1790a49290d882"
+        },
+        "file": {
+          "media_type": "application/pdf",
+          "name": "access-review-q1.pdf",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size": 26
+        }
+      },
+      "content_b64": "JVBERi0xLjcgYWNjZXNzIHJldmlldyBRMQo",
+      "expect": "bad_attachment",
+      "name": "file-content-differs"
+    },
+    {
+      "attachment": {
+        "content": {
+          "media_type": "application/json",
+          "name": "active-accounts-2026-03-01.json",
+          "sha256": "8b273bb0712591ff942757475e409c96695bb5f226fd5c6af662323d3697f19c"
+        },
+        "record": {
+          "key": "active-accounts-2026-03-01",
+          "publisher": "acme.example",
+          "sha256": "dbdfee0ba296216c649dd2f13f5b5571b1fb7b60d7a4b5b066256e7b1011aac2",
+          "type": "org.legiblerecords.selection"
+        }
+      },
+      "content_b64": "eyIkdHlwZSI6Im9yZy5sZWdpYmxlcmVjb3Jkcy5zZWxlY3Rpb24iLCJhc19vZiI6eyJkYXkiOiIyMDI2LTAzLTAxIiwiem9uZSI6IkFtZXJpY2EvTmV3X1lvcmsifSwiYXQiOiIyMDI2LTAzLTAxVDE3OjAwOjAwWiIsImZpbHRlciI6eyJ0eXBlIjoib3JnLmV4YW1wbGUuYWNjZXNzLmFjY291bnQiLCJ3aGVyZSI6WyJzdGF0dXMgPSBhY3RpdmUiXX0sImlkIjoiYWN0aXZlLWFjY291bnRzLTIwMjYtMDMtMDEiLCJtZW1iZXJzIjpbeyJrZXkiOiJnaXRodWItNDE4MzkyMCJ9LHsia2V5Ijoib2t0YS0wMHUxYTJiIn1dLCJwcm9kdWNlZF9ieSI6eyJhcHAiOiJvdXRwb3N0L2NvbnRyb2xzIiwiYnVpbGQiOiI5In0sInR5cGUiOiJvcmcuZXhhbXBsZS5hY2Nlc3MuYWNjb3VudCIsInZlcnNpb24iOjF9Cg",
+      "expect": "valid",
+      "name": "record-valid"
+    },
+    {
+      "attachment": {
+        "content": {
+          "media_type": "application/json",
+          "name": "active-accounts-2026-03-01.json",
+          "sha256": "8b273bb0712591ff942757475e409c96695bb5f226fd5c6af662323d3697f19c"
+        },
+        "record": {
+          "key": "active-accounts-2026-03-01",
+          "publisher": "acme.example",
+          "sha256": "dbdfee0ba296216c649dd2f13f5b5571b1fb7b60d7a4b5b066256e7b1011aac2",
+          "type": "org.legiblerecords.selection"
+        }
+      },
+      "content_b64": "eyIkdHlwZSI6Im9yZy5sZWdpYmxlcmVjb3Jkcy5zZWxlY3Rpb24iLCJhc19vZiI6eyJkYXkiOiIyMDI2LTAzLTAxIiwiem9uZSI6IkFtZXJpY2EvTmV3X1lvcmsifSwiYXQiOiIyMDI2LTAzLTAxVDE3OjAwOjAwWiIsImZpbHRlciI6eyJ0eXBlIjoib3JnLmV4YW1wbGUuYWNjZXNzLmFjY291bnQiLCJ3aGVyZSI6WyJzdGF0dXMgPSBhY3RpdmUiXX0sImlkIjoiYWN0aXZlLWFjY291bnRzLTIwMjYtMDMtMDEiLCJtZW1iZXJzIjpbeyJrZXkiOiJnaXRodWItNDE4MzkyMCJ9LHsia2V5Ijoib2t0YS0wMHUxYTJiIn1dLCJwcm9kdWNlZF9ieSI6eyJhcHAiOiJvdXRwb3N0L2NvbnRyb2xzIiwiYnVpbGQiOiI5In0sInR5cGUiOiJvcmcuZXhhbXBsZS5hY2Nlc3MuYWNjb3VudCIsInZlcnNpb24iOjF9Cg",
+      "expect": "valid",
+      "name": "record-provenance-differs"
+    },
+    {
+      "attachment": {
+        "record": {
+          "key": "active-accounts-2026-03-01",
+          "publisher": "acme.example",
+          "sha256": "dbdfee0ba296216c649dd2f13f5b5571b1fb7b60d7a4b5b066256e7b1011aac2",
+          "type": "org.legiblerecords.selection"
+        }
+      },
+      "content_b64": null,
+      "expect": "valid",
+      "name": "record-not-carried"
+    },
+    {
+      "attachment": {
+        "content": {
+          "media_type": "application/json",
+          "name": "active-accounts-2026-03-01.json",
+          "sha256": "8b273bb0712591ff942757475e409c96695bb5f226fd5c6af662323d3697f19c"
+        },
+        "record": {
+          "key": "active-accounts-2026-03-01",
+          "publisher": "acme.example",
+          "sha256": "9435057512f96b9af171b350ef1e504e6721bf7e99367698df196f2e5b570620",
+          "type": "org.legiblerecords.selection"
+        }
+      },
+      "content_b64": "eyIkdHlwZSI6Im9yZy5sZWdpYmxlcmVjb3Jkcy5zZWxlY3Rpb24iLCJhc19vZiI6eyJkYXkiOiIyMDI2LTAzLTAxIiwiem9uZSI6IkFtZXJpY2EvTmV3X1lvcmsifSwiYXQiOiIyMDI2LTAzLTAxVDE3OjAwOjAwWiIsImZpbHRlciI6eyJ0eXBlIjoib3JnLmV4YW1wbGUuYWNjZXNzLmFjY291bnQiLCJ3aGVyZSI6WyJzdGF0dXMgPSBhY3RpdmUiXX0sImlkIjoiYWN0aXZlLWFjY291bnRzLTIwMjYtMDMtMDEiLCJtZW1iZXJzIjpbeyJrZXkiOiJnaXRodWItNDE4MzkyMCJ9LHsia2V5Ijoib2t0YS0wMHUxYTJiIn1dLCJwcm9kdWNlZF9ieSI6eyJhcHAiOiJvdXRwb3N0L2NvbnRyb2xzIiwiYnVpbGQiOiI5In0sInR5cGUiOiJvcmcuZXhhbXBsZS5hY2Nlc3MuYWNjb3VudCIsInZlcnNpb24iOjF9Cg",
+      "expect": "bad_attachment",
+      "name": "record-another-version"
+    },
+    {
+      "attachment": {
+        "content": {
+          "media_type": "application/json",
+          "name": "active-accounts-2026-03-01.json",
+          "sha256": "fffde016eec85dd255cacfd0c9fcb8515731fefd55ea43d1f50d832d704868e5"
+        },
+        "record": {
+          "key": "active-accounts-2026-03-01",
+          "publisher": "acme.example",
+          "sha256": "8ed538738abbcc1b0665654c20048bab77ca41da1d103739d5dd6e9b78172d41",
+          "type": "org.legiblerecords.selection"
+        }
+      },
+      "content_b64": "eyIkdHlwZSI6Im9yZy5sZWdpYmxlcmVjb3Jkcy5zZWxlY3Rpb24iLCJhc19vZiI6eyJkYXkiOiIyMDI2LTAzLTAxIiwiem9uZSI6IkFtZXJpY2EvTmV3X1lvcmsifSwiYXQiOiIyMDI2LTAzLTAxVDE3OjAwOjAwWiIsImZpbHRlciI6eyJ0eXBlIjoib3JnLmV4YW1wbGUuYWNjZXNzLmFjY291bnQiLCJ3aGVyZSI6WyJzdGF0dXMgPSBhY3RpdmUiXX0sImlkIjoiYWN0aXZlLWFjY291bnRzLTIwMjYtMDMtMDEiLCJtZW1iZXJzIjpbeyJrZXkiOiJnaXRodWItNDE4MzkyMCJ9LHsia2V5Ijoib2t0YS0wMHUxYTJiIn1dLCJzaWciOnsiYWxnIjoibWwtZHNhLTY1Iiwia2V5IjoiMjAyNi0xMSIsInB1Ymxpc2hlciI6ImFjbWUuZXhhbXBsZSIsInNpZ25hdHVyZSI6Il9taExTc1pSalZKczRtS3o5MEVMOTAzR2M3S0E2ajEyaHY1aFpQWVpXbGVrMmpVVWZZdldqazNlZFRsMFBEb3ZkRGtsN0VUZVRyX1liYnFrS2tEVUE3M3AtSnZyMG84eHNYb1dWMHJkaVpMeDR3WjJTdGV3b1lIQWp1alpZZnNiZ3dwTXF2YXdlSUFoekJTaGJvd2I4NzgwbTFBUFY1NExUZW1xVDh5VEJBeTZEbE9WV092ZDNGR0E2UUd4WFF6UVFpc2RGaExmOEtiVjBYMDhvR2hacWxyQkI5VTRNWldqd1FiTHVKQjk2ejRwVlZMNnBEMFhlWnIzRVpEUmtkRzZ1M3BGOXVhcldBVTQ4aHRLTzJ5RG1UemtqYzl1djhoSHlYTkFyZGUySGM3TGVDNFpQZXVNMzlNS2hFaFBKNU83UllqR0d4TnMxMHpXWmVDZHY4NGVYaGRtNlNfSlV1b2hrcm5iVXBfVlRjZ1dHNVFYaHpxZzloVVBTWkJKTVNqTlFlbVltNmM5ak1rRFVRQ1E0TzdZRGpyRU15dEVsemN4dzlidGxLWkpOdzI0N25vM28xM2U0ZDFFZXJQMDBVOXVHU2JmUjhVc1VyV1p0a0c2M0ZsMm5DNWhvOEZOVXBEMlJsMFh4NmRkSDYxSnNIZ1lHaDREa0djSktXRVdUR1RoTU92a3drM0RacHVSZ0xZakZQWWY1NkJvVm5yT2ZuWllyMnpkNjZWODkyRHVjMlIxeGd4OU9zXzl1ZDNFeGdUN0pocVhHN0kxNUpPdXFSWDQtMkw4NzBOTUxhVWxwTXZnTExabUt6NnNBUzlfQVFOVThQeWV4LUJfT3MzMXZLdzUyRUg2M0NSWFRNX3VnYzJ3VnRNLUdSVmpHWXBXWjk0RU1BU0E2aWFIenBCS2txVjdLVG1zaXNqTG5IdVV0MUdPOWcxLVJZSnZnV01wTFBOVS1HSkZIbWtFbUVIWGdxdE9kVXRQc2JLZUkxYk1kcXZJRGgtU21JbnV5UkNZbnRvUjYyS0hTMTBGTkw4QzlLdm5LSTN6QmpyYzFhcnpmcnBNdXkxWHkzN2swZ3cwcFFZZWJuM3BDNzA0cVVlcjBxSXhwMzZubU5OSElIVVBCWlpuTGtLT1lNNnRvWTI2YmVsMW9BTXIxck1YZm41QlFwMnFHaVF3d0VqOWs5Ym42N2lLeDF3YVN1YnFwVDI2TW81MXM5bkZ5NC1wTUJFVDJuZllrUEpLUExITndIcjQzMlVZWGszeUVnWHlOTXJ0YlVOQ2ZtOXFfT3czOUIzeUVyY1FaQVdBdjFJR0JWWkFBQWNKM194eVIwVXVpRTQxSjBQSW8wSmVEcHUtQUFLU2pMc3J4bmpDS0VWVDhwZFVaRFJlcW9GczRIbngtclZpZkQ5azlSZmZWRHlwaHc5T3M4M0xuUUtOcW1SU0tiWk5wSDlvckt6ZVg3eURSb0ptQ0hobzF4OGliQVROb3R1eFRQOGlIdVVfRGN3LWN6Yk5rZ21SZWp6MnNKUWU1LW4yQjlwYS1fR0ZUM1NiYzVyUXNHcUpjejNSelBKeVBzMWxLYjlXUHNzTmtGbVluRmhmX3lrT2UtbGFKZ0Z2UWE5U3FyeGtrY3BtcjhtNE90eUhIazdTTWJ2bUdoX2lNdGVSLS1jbUlmcVRJZDlhck9FSzI3NjhtYndQclJNQ0VyN2NqWEx2dGFXZmlTR0o5RGFZNTVTaEpfRjR2elowSmtwOVlsNjVhbzdlNG5ka0dwRmZrTmVGTnZNNkRzY19TZnNKZmJZaTVpUF9aZmJmTVIyODV0WHNHRk9FMmQxX0dER3VXd1o3TjR3cGlhaWtyMmVWSHVDSDdvcDEwUGdweVBqV2xsSjRDSkYxWTBUYVJXOW90dTdMb3hybEtzdjhhWmJzWjNzXy1QdF9MSTVoLXJONzRWNGo0RjJ4UXp0SEhOZTRPRGdjWHBqbklUbjJreUVoQ3ZlejJodE5oYUxESEhqN2FsRVZqQlhyb09obWFXaWdDZkhfcWVFQTlaU2VwLTBWbjFIQzZCQkpjNlM5djc5cFU0MWRTRDhKaVpwMHZMbGF0dHFOaXViLWs4cE5JZERjeU8xYy1qakRoU3hZOENjdWdmTEp1cnktenFtOWNiVWV2LVdnaVJGYmhLTmNvQU5Dc2Vsd1pSTk0zSzFiN2hyWVdSeno2VUR1RE85ZjJGQ1NqMnNtalZIN3NHZHVPbGpSbXRVQmpoUkJiejVVZV9fWlZRWnRWUVRoXzVuRFNiRGhWaEhlcE1qRDJDRHBiWDBNQXFTZDZ4QUpFV1hPNDI0WTlYVGhfSjREeGdmNFZtWTdSXzIxSEl1SkFmeFQwVnNhSDlYeEdpWEtPRDI2OWJMb0plTExtd1VyZVRrUS1CVy03UXNwRW9ndy01YmJGRHJ5LXIxUlVQcjVES1NuNDhWY2U2ZWJVWkgtN19WVkxjUFM3SUdEYXdHdWJJMzhuMGJDczdFckFlODdMckJCaXN0cGVPSE9Uby03bmtxYWxIc1ZTY3N0UWVYWEktODV3b0w3aFN3cHlMcXZKWmkxTEpqby1MR25qN2MxaENFMTB2UEd5c3JCZGhORkFUQjdfbjQxNkFMY080NnllaHBoQ0I1MjNfMllDSHFmUlE4Umk2bnlEX1Jkd0ZEZHJYUW04aUJ1TWNUV2x0dnFoX1p5dW9xdHNQalk1bXRZMUpDTDRibWRiUlRsNm1PR3VEcEYwelpTX0NzbGlHRzdDUnF4LVNJQ0s4YkxKRy1PSEVXWDdYWXI1bVpQNkxrVjB1M0JRaTJNbVl1Q3paS1QzMGdGZDRaSWp6MV8zSUxVdTlvMVU4VVF0ZEY2d2pfcmFqUE9NNC1rQUtOR2RORjVDX1NjUEJVb08yaGFqemJhSDRtNkhWTlFxNUhKY1F6OFQ1NS1meDBWRzcyb1RMN092V2R3NDlXWFFuMEtMRDBSd2FCNmVIaWdaSlBDdDNKRHhHbmFHeVFtMDV4dlFVcWVWWm1taGdTeENWenJrbjJ4TFUyWTZ0T1JzLVhkWlQ3X2N3Q0dieUs3RHRGbXhUTHFuYk05bEpTWERaVGtGdUpYbTNxTW0ycnM4dVA3ZGZqME1EdDBicVVLcjVvWlZJZ3QzYnlDdlZrbXdIUTJYV1U1ckREZ1VfVWNSUWhpM2pTVXh3U1FtMWdIdWVlRE1qd2JzWmM3T0VMc1lmRTlsdWVOWnNEZzlIa0RtSFNibjlVTUxyRFBjdy1rM2l2aEhBSVB6QTVYUGNLRUZZMjEyUVVDUFA3VGVlVnZxbTJ3S3VPYTNCVGlvdnBnRDlRT2EydFd3STlwVEIxc3ZwTjhTNkdWOW5HNXdMX1IxcUxtTWp3aWxFTmlYVTh3NDd1MnN2WkswQzNER0RlbGhhNFhNU0FOM25Pb29LSVRFb0lqVXE1U0ZTSEpzM2NpVDRzQ1FqcEdxZzZyWWI2cDZyaU43bUNHcjZycjhxU3pKRkhXYXlkcEkzd0tieGxTdW9OdjIzSU8wUVp6bm00U3BZSE1JRDFpaEpybUIwOGpOLWRfQjhFYXo2Z0VzOGY4VV9kZ1lEUXdNXzBrbnlrUXJDSkxybFQwQ0RQdmRRQmlZUUVuOVA5RU8zV2RXaTJfVEJIUnhYcmNSbHN1SzhzN2puemVqV1NZVDFNVWtuNUZwVDN3V1pqMmJuNTJPdHVFNl9nb01yd1REa1U4aHFpSmtrczd3NFdoN2NuUkE4SUl6WkRsaE1VcDJ5LUZQcHh2WHJzbmdFenBXRkVFeWt4anVKR2dhMXF3Um54SzFSUXNJLTVpdjhYelpBWmRVZHdfQTdpVTFnVTZsQzFRcHBtU3hDNDIwV3F2dU15dmlBbUFTSURpbVZvekJEQUFUZ0R4al9COVhSNHJqTUtKVmRwZWRVcnhNQVVVS0dtWEJHdUwxWXZGRDFFeDZyNlU5SC1JOUV4Y0pzUFAxeEhqbjNKaFBEYUI5VUQ3Rl9kTnlfalZES3ZVOTFkeDBFUi1LVHA5enRWbFdGTV8zbGRiRlQ0OEFYWDFBNGkwRVU3MU1GbWdsUEZiZ3lsdjdVR3YzaWU1QkVTeUdNaXRkc0Y3cHhsRUhEeTdwUU1lZ1NfcjllVnFUdEFGQzlnU2lheXJZUGVDVTlUWXd2ZndDY3BJUmpzZEhYbFJfRnBkbEViNW9uOHFGU214Q3pjZnBIWl9zTFl3UFpScXRYTkNZUGthbWFVOG1OV0pwaDYyYzBvSEIzd0hxSnpPYkdwNENXYlNUWFZuVWdLcFJFTm1lbWhzTnY4bzNXdE8tQ2d5RlZfSTJRckh3LXVqbEpDMThNTmxHOHMxQXQ4NHUzU2l5TW1sR1QteDF5bzI4T1M3cVlEXzlEb25uNWFvYk1Kcmc1Zi1uV01FeHJ5dnVCVmZPWUtEdmM4cUZ6bUtYMWN6TlJxWVlCYmtnckRDQ2NBY1NNeTRjc3dwcjdxZzZkN29mWkNrOWQ3OXJROVpaTG53a0xuX3JjR2VHVGQwdU1PTzRybUp1U3d5R3VJWE1Pb2hsVVVfU25oS09OMzJzM2JsUTJ3NEtLZ0haSnFKb3J6WEY1aGxublljR0tmcC0tenU3cHpQeUdkSmg2d2JNRGZJdi1MVk1nWm5RNlhlSTVqbVp2UkROUWcxT2x1ZTBsWUZ6OGhPLXlBaWFZVGJrREVNVG9KV2RfRXk5UnBPQXVxc1JFYVQ4N1hBSWFMUXI3YllxaWRQUFNSMnhRR1RZejJiSlVjR21FVjFMNGVfNjk4YWNtdnIzeVdNSzltc3NxazlNdFZUWXJGM205cEhEalp6cG9DdzBLb3ZPejQ3SUt6QmFkVmlwRlQzY1ZLLW1yLVd5QjJLaExxRnQxcTZTLXZoOU5jWTNrRTUxREF1S3hoYTdRR3FWMUJrdG40RFB4X2o4Vk94UkxQVVpBXzZUMmZaR0NjQlZaSVE2cGFpMElQdlBZMU1nMlZwaTdLRm1UU2J4QVotTzhlWnVVUHlUalh5WmVJWlZwbklxMWFQcGQydENHcEpIQ3lJTUJTVS1GNUFLR2o5bXlCWnVaNzRvN2Z0c2l5VlFIeG83MkhyenNGbU9FckhuRjlvOFBQYVZkVFgwNk9pNm1Kb3QzMDVQaGxxN3N5aVNXZjQxUjBaR1hFM0x2UUpqckp2R2Nla0FyVmVYLWw2Uy1EM3VWcDNiMVRGR1Fxc0FQZEtCYXhnOUxMSXFFaEQta3lLTHc3c183d0lKY0wxSzgzUER6VmpVTjJTVXZUYmp3V1NJQ0hRbngxOVNHNXBRWG4wMnYtUUN0QV9nbWlicHRGZjcxRzdIZklyTlVNd1lwQ1NadVdTdEJ0MjZQMVVEbDVxekYxY2xMOXlXaURCbXdVYW50dE1UUVBxQVk3RmhPdFBxT0ZpdE1qb1FFUm1kaGJMSGxSN0FWbFZuNTVXOUxVVVd6YXRSQkRvRlhnTWgtN01zeXVEMVNOR2pQOHlaSU5PSG9BdElyUWlPQUNNZ0xmVHpPVHZLbzdtaXZzZDM2bno2YmU2TXltV0xNVjJsY2xuNnYyTlFxOC1uUEZZMHdUcWhtZC1RS1hIUV9UOURTZktEQUZsR0taSm9Tc1hDTHZzV3RtS2lERWFSZG56NHVDeUlfTWNFUG8yUUViNW5TNE5XcHBEcThKQmlYSlpvV3hZWnFmeW12SHp4czZ6TVNyN2RTYlU4ZlkwMGlUN2NoY29lMmJBcmhiQ3d3YTlTV2hhNkw1TDduN3BjQ0hkWUFRMGNZR1YzanhGV2NUWkdDMVRqWTdwRFI5LWphTEpGM08yMHhKUVZwYnk5QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUJRb1FGaG9nIn0sInR5cGUiOiJvcmcuZXhhbXBsZS5hY2Nlc3MuYWNjb3VudCIsInZlcnNpb24iOjF9Cg",
+      "expect": "valid",
+      "name": "record-signed-valid"
+    },
+    {
+      "attachment": {
+        "content": {
+          "media_type": "application/json",
+          "name": "active-accounts-2026-03-01.json",
+          "sha256": "fffde016eec85dd255cacfd0c9fcb8515731fefd55ea43d1f50d832d704868e5"
+        },
+        "record": {
+          "key": "active-accounts-2026-03-01",
+          "publisher": "acme.example",
+          "sha256": "dbdfee0ba296216c649dd2f13f5b5571b1fb7b60d7a4b5b066256e7b1011aac2",
+          "type": "org.legiblerecords.selection"
+        }
+      },
+      "content_b64": "eyIkdHlwZSI6Im9yZy5sZWdpYmxlcmVjb3Jkcy5zZWxlY3Rpb24iLCJhc19vZiI6eyJkYXkiOiIyMDI2LTAzLTAxIiwiem9uZSI6IkFtZXJpY2EvTmV3X1lvcmsifSwiYXQiOiIyMDI2LTAzLTAxVDE3OjAwOjAwWiIsImZpbHRlciI6eyJ0eXBlIjoib3JnLmV4YW1wbGUuYWNjZXNzLmFjY291bnQiLCJ3aGVyZSI6WyJzdGF0dXMgPSBhY3RpdmUiXX0sImlkIjoiYWN0aXZlLWFjY291bnRzLTIwMjYtMDMtMDEiLCJtZW1iZXJzIjpbeyJrZXkiOiJnaXRodWItNDE4MzkyMCJ9LHsia2V5Ijoib2t0YS0wMHUxYTJiIn1dLCJzaWciOnsiYWxnIjoibWwtZHNhLTY1Iiwia2V5IjoiMjAyNi0xMSIsInB1Ymxpc2hlciI6ImFjbWUuZXhhbXBsZSIsInNpZ25hdHVyZSI6Il9taExTc1pSalZKczRtS3o5MEVMOTAzR2M3S0E2ajEyaHY1aFpQWVpXbGVrMmpVVWZZdldqazNlZFRsMFBEb3ZkRGtsN0VUZVRyX1liYnFrS2tEVUE3M3AtSnZyMG84eHNYb1dWMHJkaVpMeDR3WjJTdGV3b1lIQWp1alpZZnNiZ3dwTXF2YXdlSUFoekJTaGJvd2I4NzgwbTFBUFY1NExUZW1xVDh5VEJBeTZEbE9WV092ZDNGR0E2UUd4WFF6UVFpc2RGaExmOEtiVjBYMDhvR2hacWxyQkI5VTRNWldqd1FiTHVKQjk2ejRwVlZMNnBEMFhlWnIzRVpEUmtkRzZ1M3BGOXVhcldBVTQ4aHRLTzJ5RG1UemtqYzl1djhoSHlYTkFyZGUySGM3TGVDNFpQZXVNMzlNS2hFaFBKNU83UllqR0d4TnMxMHpXWmVDZHY4NGVYaGRtNlNfSlV1b2hrcm5iVXBfVlRjZ1dHNVFYaHpxZzloVVBTWkJKTVNqTlFlbVltNmM5ak1rRFVRQ1E0TzdZRGpyRU15dEVsemN4dzlidGxLWkpOdzI0N25vM28xM2U0ZDFFZXJQMDBVOXVHU2JmUjhVc1VyV1p0a0c2M0ZsMm5DNWhvOEZOVXBEMlJsMFh4NmRkSDYxSnNIZ1lHaDREa0djSktXRVdUR1RoTU92a3drM0RacHVSZ0xZakZQWWY1NkJvVm5yT2ZuWllyMnpkNjZWODkyRHVjMlIxeGd4OU9zXzl1ZDNFeGdUN0pocVhHN0kxNUpPdXFSWDQtMkw4NzBOTUxhVWxwTXZnTExabUt6NnNBUzlfQVFOVThQeWV4LUJfT3MzMXZLdzUyRUg2M0NSWFRNX3VnYzJ3VnRNLUdSVmpHWXBXWjk0RU1BU0E2aWFIenBCS2txVjdLVG1zaXNqTG5IdVV0MUdPOWcxLVJZSnZnV01wTFBOVS1HSkZIbWtFbUVIWGdxdE9kVXRQc2JLZUkxYk1kcXZJRGgtU21JbnV5UkNZbnRvUjYyS0hTMTBGTkw4QzlLdm5LSTN6QmpyYzFhcnpmcnBNdXkxWHkzN2swZ3cwcFFZZWJuM3BDNzA0cVVlcjBxSXhwMzZubU5OSElIVVBCWlpuTGtLT1lNNnRvWTI2YmVsMW9BTXIxck1YZm41QlFwMnFHaVF3d0VqOWs5Ym42N2lLeDF3YVN1YnFwVDI2TW81MXM5bkZ5NC1wTUJFVDJuZllrUEpLUExITndIcjQzMlVZWGszeUVnWHlOTXJ0YlVOQ2ZtOXFfT3czOUIzeUVyY1FaQVdBdjFJR0JWWkFBQWNKM194eVIwVXVpRTQxSjBQSW8wSmVEcHUtQUFLU2pMc3J4bmpDS0VWVDhwZFVaRFJlcW9GczRIbngtclZpZkQ5azlSZmZWRHlwaHc5T3M4M0xuUUtOcW1SU0tiWk5wSDlvckt6ZVg3eURSb0ptQ0hobzF4OGliQVROb3R1eFRQOGlIdVVfRGN3LWN6Yk5rZ21SZWp6MnNKUWU1LW4yQjlwYS1fR0ZUM1NiYzVyUXNHcUpjejNSelBKeVBzMWxLYjlXUHNzTmtGbVluRmhmX3lrT2UtbGFKZ0Z2UWE5U3FyeGtrY3BtcjhtNE90eUhIazdTTWJ2bUdoX2lNdGVSLS1jbUlmcVRJZDlhck9FSzI3NjhtYndQclJNQ0VyN2NqWEx2dGFXZmlTR0o5RGFZNTVTaEpfRjR2elowSmtwOVlsNjVhbzdlNG5ka0dwRmZrTmVGTnZNNkRzY19TZnNKZmJZaTVpUF9aZmJmTVIyODV0WHNHRk9FMmQxX0dER3VXd1o3TjR3cGlhaWtyMmVWSHVDSDdvcDEwUGdweVBqV2xsSjRDSkYxWTBUYVJXOW90dTdMb3hybEtzdjhhWmJzWjNzXy1QdF9MSTVoLXJONzRWNGo0RjJ4UXp0SEhOZTRPRGdjWHBqbklUbjJreUVoQ3ZlejJodE5oYUxESEhqN2FsRVZqQlhyb09obWFXaWdDZkhfcWVFQTlaU2VwLTBWbjFIQzZCQkpjNlM5djc5cFU0MWRTRDhKaVpwMHZMbGF0dHFOaXViLWs4cE5JZERjeU8xYy1qakRoU3hZOENjdWdmTEp1cnktenFtOWNiVWV2LVdnaVJGYmhLTmNvQU5Dc2Vsd1pSTk0zSzFiN2hyWVdSeno2VUR1RE85ZjJGQ1NqMnNtalZIN3NHZHVPbGpSbXRVQmpoUkJiejVVZV9fWlZRWnRWUVRoXzVuRFNiRGhWaEhlcE1qRDJDRHBiWDBNQXFTZDZ4QUpFV1hPNDI0WTlYVGhfSjREeGdmNFZtWTdSXzIxSEl1SkFmeFQwVnNhSDlYeEdpWEtPRDI2OWJMb0plTExtd1VyZVRrUS1CVy03UXNwRW9ndy01YmJGRHJ5LXIxUlVQcjVES1NuNDhWY2U2ZWJVWkgtN19WVkxjUFM3SUdEYXdHdWJJMzhuMGJDczdFckFlODdMckJCaXN0cGVPSE9Uby03bmtxYWxIc1ZTY3N0UWVYWEktODV3b0w3aFN3cHlMcXZKWmkxTEpqby1MR25qN2MxaENFMTB2UEd5c3JCZGhORkFUQjdfbjQxNkFMY080NnllaHBoQ0I1MjNfMllDSHFmUlE4Umk2bnlEX1Jkd0ZEZHJYUW04aUJ1TWNUV2x0dnFoX1p5dW9xdHNQalk1bXRZMUpDTDRibWRiUlRsNm1PR3VEcEYwelpTX0NzbGlHRzdDUnF4LVNJQ0s4YkxKRy1PSEVXWDdYWXI1bVpQNkxrVjB1M0JRaTJNbVl1Q3paS1QzMGdGZDRaSWp6MV8zSUxVdTlvMVU4VVF0ZEY2d2pfcmFqUE9NNC1rQUtOR2RORjVDX1NjUEJVb08yaGFqemJhSDRtNkhWTlFxNUhKY1F6OFQ1NS1meDBWRzcyb1RMN092V2R3NDlXWFFuMEtMRDBSd2FCNmVIaWdaSlBDdDNKRHhHbmFHeVFtMDV4dlFVcWVWWm1taGdTeENWenJrbjJ4TFUyWTZ0T1JzLVhkWlQ3X2N3Q0dieUs3RHRGbXhUTHFuYk05bEpTWERaVGtGdUpYbTNxTW0ycnM4dVA3ZGZqME1EdDBicVVLcjVvWlZJZ3QzYnlDdlZrbXdIUTJYV1U1ckREZ1VfVWNSUWhpM2pTVXh3U1FtMWdIdWVlRE1qd2JzWmM3T0VMc1lmRTlsdWVOWnNEZzlIa0RtSFNibjlVTUxyRFBjdy1rM2l2aEhBSVB6QTVYUGNLRUZZMjEyUVVDUFA3VGVlVnZxbTJ3S3VPYTNCVGlvdnBnRDlRT2EydFd3STlwVEIxc3ZwTjhTNkdWOW5HNXdMX1IxcUxtTWp3aWxFTmlYVTh3NDd1MnN2WkswQzNER0RlbGhhNFhNU0FOM25Pb29LSVRFb0lqVXE1U0ZTSEpzM2NpVDRzQ1FqcEdxZzZyWWI2cDZyaU43bUNHcjZycjhxU3pKRkhXYXlkcEkzd0tieGxTdW9OdjIzSU8wUVp6bm00U3BZSE1JRDFpaEpybUIwOGpOLWRfQjhFYXo2Z0VzOGY4VV9kZ1lEUXdNXzBrbnlrUXJDSkxybFQwQ0RQdmRRQmlZUUVuOVA5RU8zV2RXaTJfVEJIUnhYcmNSbHN1SzhzN2puemVqV1NZVDFNVWtuNUZwVDN3V1pqMmJuNTJPdHVFNl9nb01yd1REa1U4aHFpSmtrczd3NFdoN2NuUkE4SUl6WkRsaE1VcDJ5LUZQcHh2WHJzbmdFenBXRkVFeWt4anVKR2dhMXF3Um54SzFSUXNJLTVpdjhYelpBWmRVZHdfQTdpVTFnVTZsQzFRcHBtU3hDNDIwV3F2dU15dmlBbUFTSURpbVZvekJEQUFUZ0R4al9COVhSNHJqTUtKVmRwZWRVcnhNQVVVS0dtWEJHdUwxWXZGRDFFeDZyNlU5SC1JOUV4Y0pzUFAxeEhqbjNKaFBEYUI5VUQ3Rl9kTnlfalZES3ZVOTFkeDBFUi1LVHA5enRWbFdGTV8zbGRiRlQ0OEFYWDFBNGkwRVU3MU1GbWdsUEZiZ3lsdjdVR3YzaWU1QkVTeUdNaXRkc0Y3cHhsRUhEeTdwUU1lZ1NfcjllVnFUdEFGQzlnU2lheXJZUGVDVTlUWXd2ZndDY3BJUmpzZEhYbFJfRnBkbEViNW9uOHFGU214Q3pjZnBIWl9zTFl3UFpScXRYTkNZUGthbWFVOG1OV0pwaDYyYzBvSEIzd0hxSnpPYkdwNENXYlNUWFZuVWdLcFJFTm1lbWhzTnY4bzNXdE8tQ2d5RlZfSTJRckh3LXVqbEpDMThNTmxHOHMxQXQ4NHUzU2l5TW1sR1QteDF5bzI4T1M3cVlEXzlEb25uNWFvYk1Kcmc1Zi1uV01FeHJ5dnVCVmZPWUtEdmM4cUZ6bUtYMWN6TlJxWVlCYmtnckRDQ2NBY1NNeTRjc3dwcjdxZzZkN29mWkNrOWQ3OXJROVpaTG53a0xuX3JjR2VHVGQwdU1PTzRybUp1U3d5R3VJWE1Pb2hsVVVfU25oS09OMzJzM2JsUTJ3NEtLZ0haSnFKb3J6WEY1aGxublljR0tmcC0tenU3cHpQeUdkSmg2d2JNRGZJdi1MVk1nWm5RNlhlSTVqbVp2UkROUWcxT2x1ZTBsWUZ6OGhPLXlBaWFZVGJrREVNVG9KV2RfRXk5UnBPQXVxc1JFYVQ4N1hBSWFMUXI3YllxaWRQUFNSMnhRR1RZejJiSlVjR21FVjFMNGVfNjk4YWNtdnIzeVdNSzltc3NxazlNdFZUWXJGM205cEhEalp6cG9DdzBLb3ZPejQ3SUt6QmFkVmlwRlQzY1ZLLW1yLVd5QjJLaExxRnQxcTZTLXZoOU5jWTNrRTUxREF1S3hoYTdRR3FWMUJrdG40RFB4X2o4Vk94UkxQVVpBXzZUMmZaR0NjQlZaSVE2cGFpMElQdlBZMU1nMlZwaTdLRm1UU2J4QVotTzhlWnVVUHlUalh5WmVJWlZwbklxMWFQcGQydENHcEpIQ3lJTUJTVS1GNUFLR2o5bXlCWnVaNzRvN2Z0c2l5VlFIeG83MkhyenNGbU9FckhuRjlvOFBQYVZkVFgwNk9pNm1Kb3QzMDVQaGxxN3N5aVNXZjQxUjBaR1hFM0x2UUpqckp2R2Nla0FyVmVYLWw2Uy1EM3VWcDNiMVRGR1Fxc0FQZEtCYXhnOUxMSXFFaEQta3lLTHc3c183d0lKY0wxSzgzUER6VmpVTjJTVXZUYmp3V1NJQ0hRbngxOVNHNXBRWG4wMnYtUUN0QV9nbWlicHRGZjcxRzdIZklyTlVNd1lwQ1NadVdTdEJ0MjZQMVVEbDVxekYxY2xMOXlXaURCbXdVYW50dE1UUVBxQVk3RmhPdFBxT0ZpdE1qb1FFUm1kaGJMSGxSN0FWbFZuNTVXOUxVVVd6YXRSQkRvRlhnTWgtN01zeXVEMVNOR2pQOHlaSU5PSG9BdElyUWlPQUNNZ0xmVHpPVHZLbzdtaXZzZDM2bno2YmU2TXltV0xNVjJsY2xuNnYyTlFxOC1uUEZZMHdUcWhtZC1RS1hIUV9UOURTZktEQUZsR0taSm9Tc1hDTHZzV3RtS2lERWFSZG56NHVDeUlfTWNFUG8yUUViNW5TNE5XcHBEcThKQmlYSlpvV3hZWnFmeW12SHp4czZ6TVNyN2RTYlU4ZlkwMGlUN2NoY29lMmJBcmhiQ3d3YTlTV2hhNkw1TDduN3BjQ0hkWUFRMGNZR1YzanhGV2NUWkdDMVRqWTdwRFI5LWphTEpGM08yMHhKUVZwYnk5QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUJRb1FGaG9nIn0sInR5cGUiOiJvcmcuZXhhbXBsZS5hY2Nlc3MuYWNjb3VudCIsInZlcnNpb24iOjF9Cg",
+      "expect": "bad_attachment",
+      "name": "record-hash-without-sig"
+    },
+    {
+      "attachment": {
+        "content": {
+          "media_type": "application/json",
+          "name": "active-accounts-2026-03-01.json",
+          "sha256": "dca5a83501fd736845f63f8d5efff93c6541b8a5bd52d84572c4f5a4fad82af5"
+        },
+        "record": {
+          "key": "active-accounts-2026-03-01",
+          "publisher": "acme.example",
+          "sha256": "dbdfee0ba296216c649dd2f13f5b5571b1fb7b60d7a4b5b066256e7b1011aac2",
+          "type": "org.legiblerecords.selection"
+        }
+      },
+      "content_b64": "bm90IGEgcmVjb3JkCg",
+      "expect": "bad_attachment",
+      "name": "record-not-json"
+    },
+    {
+      "attachment": {
+        "content": {
+          "media_type": "application/json",
+          "name": "active-accounts-2026-03-01.json",
+          "sha256": "dc769d5b6b8d1333ef9de6bd4c8d600209c50e83b3b5d3533101a2f08839860a"
+        },
+        "record": {
+          "key": "active-accounts-2026-03-01",
+          "publisher": "acme.example",
+          "sha256": "dbdfee0ba296216c649dd2f13f5b5571b1fb7b60d7a4b5b066256e7b1011aac2",
+          "type": "org.legiblerecords.selection"
+        }
+      },
+      "content_b64": "WyJhY3RpdmUtYWNjb3VudHMiXQo",
+      "expect": "bad_attachment",
+      "name": "record-not-an-object"
+    },
+    {
+      "attachment": {
+        "content": {
+          "media_type": "application/json",
+          "name": "active-accounts-2026-03-01.json",
+          "sha256": "cd41320457bee3da93ca92f3b4a9e525fb3de13da2b63efe85db6af246c496dc"
+        },
+        "record": {
+          "key": "active-accounts-2026-03-01",
+          "publisher": "acme.example",
+          "sha256": "dbdfee0ba296216c649dd2f13f5b5571b1fb7b60d7a4b5b066256e7b1011aac2",
+          "type": "org.legiblerecords.selection"
+        }
+      },
+      "content_b64": "eyJpZCI6ImEiLCJpZCI6ImIifQo",
+      "expect": "bad_attachment",
+      "name": "record-duplicate-key"
+    }
+  ],
+  "description": "Messages (spec/messages.md). attachments: an attachment and its content's bytes (content_b64, null when this copy doesn't carry it), valid or bad_attachment. threads: the messages a reader holds, in no order, and the thread named by its first message's content hash; expect gives the members' content hashes in order, each message's parents the reader doesn't hold (by content hash), the ids in conflict, and the current subject and parties.",
+  "threads": [
+    {
+      "expect": {
+        "conflicts": [],
+        "missing": {},
+        "order": [
+          "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+          "b27f67f4c634d8e20d87af11b94ae718691f10befdff6f3b0b9f2b31c88022eb",
+          "b9734d6930bc5899305d271cc0bf9521c617bdedea92e288bd718c74d57758a4"
+        ],
+        "parties": [
+          {
+            "domain": "acme.example",
+            "role": "client"
+          },
+          {
+            "domain": "auditor.example",
+            "role": "auditor"
+          }
+        ],
+        "subject": "2026 SOC 2 Type II: access reviews"
+      },
+      "messages": [
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-04T10:00:00Z",
+          "id": "01jf2b000000000000000000bb",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "b27f67f4c634d8e20d87af11b94ae718691f10befdff6f3b0b9f2b31c88022eb"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "text": "Message 00bb.",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-02T09:00:00Z",
+          "id": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+          "method": "sso",
+          "origin": "recorded",
+          "parties": [
+            {
+              "domain": "acme.example",
+              "role": "client"
+            },
+            {
+              "domain": "auditor.example",
+              "role": "auditor"
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "subject": "2026 SOC 2 Type II: access reviews",
+          "text": "Opening the thread for **access reviews**.",
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-03T10:00:00Z",
+          "id": "01jf2a000000000000000000aa",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "text": "Message 00aa.",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        }
+      ],
+      "name": "linear",
+      "thread": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+    },
+    {
+      "expect": {
+        "conflicts": [],
+        "missing": {},
+        "order": [
+          "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+          "c328102444b509daad186aff241e30880ee17cb5422f7dd79f9d809d69a77125",
+          "bd05f79bcf3ffb5112ee3fccb10baba7a8e9f9c4224dc200b6f18503a0744e03"
+        ],
+        "parties": [
+          {
+            "domain": "acme.example",
+            "role": "client"
+          },
+          {
+            "domain": "auditor.example",
+            "role": "auditor"
+          }
+        ],
+        "subject": "2026 SOC 2 Type II: access reviews"
+      },
+      "messages": [
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-04T10:00:00Z",
+          "id": "01jf2b000000000000000000bc",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "c328102444b509daad186aff241e30880ee17cb5422f7dd79f9d809d69a77125"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "text": "Message 00bc.",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-03T10:00:00Z",
+          "id": "01jf2a000000000000000000aa",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "sig": {
+            "alg": "ml-dsa-65",
+            "key": "2026-11",
+            "publisher": "acme.example",
+            "signature": "9BXpjpJyNxZeeYQrMn0sWYkz8fSuKttDRIKdYMQRtDO4ldwYU_MdO8JOW1Jl5EWhdWt4VhdcjyZMK0iZ3Nb7KF0NZmD7o8ifLOAXUQZyqV_6msFm5Sgpc9ki3ZsvEWaiKpVsXIulWxFeo-5NmQDpVYddbxnrKHCcNOHIyulx2ati3gqlgg94-yq0BMna2npJtjCD-iPVnatwmaHdYcyvp6DKMW_vsZehUraux_VFa3mPXsKNe_Ov6Me4J7olBBBzbfDbSXTi8a7YpY--bu-trnHFlbqMMLBUM_Wfd8LZmLSAyQBgFdOUiKTNp0V4Kbl9-6C8jkBwI2awXTIiXJvScqJhVAtRlXXdhIOxOA2ZG_w2hidHs5cRyOmaEaUoSqBPmkDwHijS6ZLLsLaqFIE5FEHvEmT9JGSbUTrs2dt7_pEG0b6gKhWcGS8LY7F3uKzpZDlSE0czYwdwUre6O67ef-FWID8Taom9TU1ZUQ3HLdiqwBhXqDgtz_kbyC6qrfI3TLo1j_b6u0A_BNjZUjaTe2jclst9MS9Xuu9TWMbKmFKh72LtVqapGlqftxRIGpbHGi2GSN1Qu_iZrlq6-LnUDD_TRF17JmAqXOFTbfFiBGMwMmA38j_j_dzN8Ib0bbBl3U4emfPTmlEgldoLPLpqfsoVOeIXFY0u4f47TPFzBd5XwzXoce6HvVeCy-0rtbqyFkj4FynWPO3q0V3LXPVVgxREuM5Druj0MdZTSvgJ2zXENIx9bouy7caYaVa7RYyIgCk9cYpV_UMC0JbSHMyOz0JSRd8qiXfugKCp08jyd3nVi-8Givgw-TjCNja3brwXDD4cYgd3yQCvEhu1TQs8mQik2rPIyFVEHZJpdWFqhWHZWFp4s7e43dqJcbu27B1wkFN1G0ukSbQOdZbOgZrhO5Nfxf-rtVCyrfW2QXDYhUPxdPmjDYbjDwM1tq78lloMBvyf9hnP94XN0SDzJHRs-xm6oFmGbffHHtXiTD3rrhdPew8w62FsQGm0tEcCBj4ILG-A7Ch3cWa3ltHpfKgN2TJEqeW8IsoQE1jA0QWSojH1hMb44kwG9C9H3hxElA0940LYMkXdCcbmD7LHD4fwQkaZS3gqHSJ--SV99unU4EwLopm2pDoqXEVkftiHd6_zDQtcVNzTPKS0hZZlglnb-lX6mC2FQip9WaBfpFRZKb6-jQTYd-HG8-9bq9bHi4jmBYhZBXfUfrwE5zCOXLRxTkLinIkXeRhzuocFlYZD3iqWHBN2hv0tIO-OS8EXqU1ASE1rcpCbUxZfAbLLfSZRtY2j74zga3z58ixuDFmTHBd_i9jT5PPr1cOxg7hhgXkmeC7YsSxSbdihhgKJqyGsP4w21U38jFZsd3QW5Mt5DOXd7yzmTRqFLfoIMCJV8a4kPJhfNgTctKnOQwnXPW3Tp7kKpy0qGCb_vpdaktRJAomt7hXRNcL6B40khzeFXG74QENpjjDItzfYUeYe-Mm-p8WWm0YMtQasN_P388niTnthRTTJqMdTN2ltQ_GVRXU8QCEkLMxHolIk9fDg-QxVyaanQyDt3lNNlGX6i2WKhRqpNzoVl9H9Gn-HFsiQdSbWxDF9eJZ5G0kjOvigykFdmbiKfZEfvpmXJ8d9Yz-rmoqnm2PpVy-aqB-wfcVm8YgavHZdK4PvXymiL6iQ5KZHgK-u5pfdtbaJ-P9HRsjzARKVXMbhcmiCf2ItoIG8KLPc3A6UmF-QyDimuyADut_OGN2MY5I7nenweLOhWJDCJ6r7PvvMU3hPLWh3etpH5gvgbr5eyHpwuf1zK5n4QmZjkZ4lyVaxoDjj-qhnH48ihl_eKTUIj239rqgEG-ch6ZDc45K_eeMe1O01bf4FUZNUVBauBPFA97ZGmkyq9LiY4NpLQIdG48hVVI35td0wTxppT_RJNYaobjJ8abLVR-hkoMMjvt18S6Rmvtk8jFoN9zUSzlMHxbZ4DSwxel2QpHKNEihbO8WJjaQTGxenZlHLtZ8_Oo_VwOdf5-IA6QrI9EHtVEilAy7oIhPOxnUqr0tB2K1wiNXq90nOTLg0w1zlBHv7Ulu9HbCW1gU9fZRWAfBv2oINVPaiVm01IXnp6nY6JzDocOzU27wLp0J6-0IvjHbYCyrwkfcRDQ-nxd4oKlNbKKAsfkIMPNtYWfEE8By8FmoYoDtYxN4Dh-ECgkd0WFqGg1pVRAeSdD5pCmZXF9bmaONAJlNSkc0zS0Ucv2gKbHxP0PNdb4LlA2EdIDz7fop632SFnjezNO4g9lhEOoCvmMeJgSvXq2Uxnx1-8LKcWTQC1MUtKtNHVYtxut2sGL_QZaabCrS9_xVmTNZvUbHdQ6NWA3XCqiWzKDuvFvy2S5yVZTL20ohKg23_dnWZWoe-d3qEx6mUsf5lU2QyPCSlZvRAYYmdROK6hss7uaF85s1bzkfDseWNgkXQ8cGx1jnqoPVpAEo8hHlYzZrLdcV2Unq29fPORgg9IqmA33ly3PMgtzrzy7YpYdwrPY1pBz78Y_q_Ym0ek46U20OdOvGdiHGy9Bp702rDdZV6toCvi2VhiLlndiErRrfn7j8RkHmkqbPSdJ0zg0ozjxb3yw7lzKudZ1w3rsrrGB6m0nY7rvADxeh3Ow5ufwCYrdR81fOwVuIe5BC22s0xbG5HIZwO54nhb2YiuG2bD416fBlWyM7DTn6phDUVe-rqM6Qj-maKR5fNnaPJp9Sq1K9PQSKl38QJ_SAzGQIrk6WjG1EA9bgTAEfYnIrDCUIXcVgxCAfbi64UXU5uuz7t4gibGPZh0yj7yhjmwn6IOgQocFq9a5o6asJCUcMRpBDmi9lNxAF3pdYM6JWMSqgWweA6lmqN1IZf5cWbtLXyP0afpYQLltkpZcD19MRuh655IVb0rfHiCowrjmWVjgLfYAgykCBXoiMiXVvVXEP5qySktItSwmNwRg5gw4MiexKegGFlWIenPfUwBy2GVrMfzJB63llZc7HAYTo4liytEH9AoPVr2eWUUIwCGOLBxEQJJfOUHMmvh6BCzMhYcnI47PlUl3FzwMz88BKGZ5xDD144BTVN394m7kwv9-uYYrvxG37uMMmX3PgtBB03LdEcR6ftEqg3J43S7QSzkum_t85QGUZ5aSJDtgwdz1ZQnDA1E3jMpRu3Qj7d1tvA42Vnqg0L-pbKgMtLKRaiP4Heznfyo2Pn5yGFfs3oK-7ChhIHVf95ppitDb1pUkkAZa5V5x-3bSi4u3v3imh1K5xzWvyp3AmPYVL5nAixcQaIEk_s3Zx5_MfakM3ypCGYg22gQntLEl4Alsr9HaM-kI5OvnWI22t4Do6ckz7JP5LjveuRAz1vrTgtgPqUXq6Yp3mFfcngk3ysPmqsdL8Jmglg_WzCPo5LIhQWBsdZcma4z0v0FqchpAWsZUT51Jy14egdKsAgegAEXo3GOlDIxm7FpUY6nipWDVotFMPcKhQK8Mr-3mMxKl1HYUHuciBfiuYz2-QtAl1jqegIWqAIxsGN6yc_saGjSwjmhKQEJIUmF02M3dCyJIeXQCq_WGfQ9Cafuh_t9FJ_axgKl2zYxsrLjZ7gPVhReOwwOxm6SRut6ND6cBkSbbHIDLoIhAS0Iz83expYK3kdDR7HZ4YGPGeSpYlJXGLVTvlbhw3E6w-BZB4-C6HEign_SuhWk6skvmldRNtHc1VceY5p9EZPtzdLzl25nCI7QFTo3jQ2JH7OIkHfk27O5e3ghTT2tvvWFnY6HummnIu5-19fpQi1qxB3MrDqMwbbqiYNuodihKD9Ocb6ogvB5mqWoHM8wtbEYD96vI_9quB3FAlx6rShd2K8dKzpGJS8YaMQ0FVSRjt__Aixpi0BhW_qVdeJ6Aiu9FmHJND1qmEKlU4yrkaK6WCjBXw5kWpvLSILYWxVOMuHWX47u3ve5ZVlyaYru7a308CfDoWAPC4cUuldeCakb72zgoDtX-XzAJOV0OI0zE34501yVvciYYyhGrQ0I3btMa7acmmDOUB11q_5Y3hKOzmUP1tgEsyem_gGBiaoUtGPdZ9RKFAgUh9j6Yg66FWFPWBXfQq2oj2AK877y8ve64PpWFiQPN6Uv2B_n47H94OhcOJ9tZ2m4BVjB0yF9NGWLFLF_ZfIxvRr_fPWAxVYKWFDQRKVPzutc-ymNbXLiHj_wCKSRR-3iAZKetEuQBXysOr2fJnqnpcw2xSMdi-iC0oo49ejJQYQ6OmUwXbiHEr3x0l-cQIqfnipja8c7d1s6q2E7DIQ02kN0sdhy0OyatN9fLkIMCBDp6p2G5fRutJVwzQp3_Gg8s2mEVSXTRC5oAzH_z6pnoMDC0lRVoiRmqK7w9Xf4OsEJURhhsjQ4CtNZbqKtM7jDUdXrrf6GICy_wAAAAAAAAAAAAAAAAAADxcbHyUp"
+          },
+          "text": "Message 00aa.",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-02T09:00:00Z",
+          "id": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+          "method": "sso",
+          "origin": "recorded",
+          "parties": [
+            {
+              "domain": "acme.example",
+              "role": "client"
+            },
+            {
+              "domain": "auditor.example",
+              "role": "auditor"
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "subject": "2026 SOC 2 Type II: access reviews",
+          "text": "Opening the thread for **access reviews**.",
+          "version": 1
+        }
+      ],
+      "name": "signed-parent",
+      "thread": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+    },
+    {
+      "expect": {
+        "conflicts": [],
+        "missing": {},
+        "order": [
+          "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+          "3bf96246337464fe1fcf3310b6699c29ea4dbefd47f5ce12bf976bda9ba05f27",
+          "a7349cf4c1eb85e3a58e07c2336fb9d94f90601873e52771bc58b02556fdc29b",
+          "a569a50c441080d2713480242a29f385427e3563848a41a3e69d2b4c82d25619"
+        ],
+        "parties": [
+          {
+            "domain": "acme.example",
+            "role": "client"
+          },
+          {
+            "domain": "auditor.example",
+            "role": "auditor"
+          }
+        ],
+        "subject": "2026 SOC 2 Type II: access reviews"
+      },
+      "messages": [
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-05T08:00:00Z",
+          "id": "01jf3c000000000000000000cc",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "a7349cf4c1eb85e3a58e07c2336fb9d94f90601873e52771bc58b02556fdc29b",
+            "3bf96246337464fe1fcf3310b6699c29ea4dbefd47f5ce12bf976bda9ba05f27"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "text": "Message 00cc.",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-05T10:00:00Z",
+          "id": "01jf3x000000000000000000xx",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "text": "Message 00xx.",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-05T09:00:00Z",
+          "id": "01jf3y000000000000000000yy",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "text": "Message 00yy.",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-02T09:00:00Z",
+          "id": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+          "method": "sso",
+          "origin": "recorded",
+          "parties": [
+            {
+              "domain": "acme.example",
+              "role": "client"
+            },
+            {
+              "domain": "auditor.example",
+              "role": "auditor"
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "subject": "2026 SOC 2 Type II: access reviews",
+          "text": "Opening the thread for **access reviews**.",
+          "version": 1
+        }
+      ],
+      "name": "branches-join",
+      "thread": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+    },
+    {
+      "expect": {
+        "conflicts": [],
+        "missing": {},
+        "order": [
+          "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+          "68242c56cb3a3ecffdfaab7cedd97d7e761f2cec8cc9dc6f387a9ce27ff20324",
+          "4c5b1cb9a54221189be24db56215f30fea25556c2b1861d13592451c4474b969"
+        ],
+        "parties": [
+          {
+            "domain": "acme.example",
+            "role": "client"
+          },
+          {
+            "domain": "auditor.example",
+            "role": "auditor"
+          }
+        ],
+        "subject": "2026 SOC 2 Type II: access reviews"
+      },
+      "messages": [
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-06T09:00:00Z",
+          "id": "01jf4p000000000000000000pp",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "text": "Message 00pp.",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-06T10:00:00+02:00",
+          "id": "01jf4q000000000000000000qq",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "text": "Message 00qq.",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-02T09:00:00Z",
+          "id": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+          "method": "sso",
+          "origin": "recorded",
+          "parties": [
+            {
+              "domain": "acme.example",
+              "role": "client"
+            },
+            {
+              "domain": "auditor.example",
+              "role": "auditor"
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "subject": "2026 SOC 2 Type II: access reviews",
+          "text": "Opening the thread for **access reviews**.",
+          "version": 1
+        }
+      ],
+      "name": "at-as-instant",
+      "thread": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+    },
+    {
+      "expect": {
+        "conflicts": [],
+        "missing": {},
+        "order": [
+          "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+          "3944a691cae7bdea4d33cc577433c3804cb362fb92286ee6c46a7075ef783a5c",
+          "d4ddb18ee500f06bef6dffec6233ead101cf2c63bd1d700eb3b8e6e0451bc4d4"
+        ],
+        "parties": [
+          {
+            "domain": "acme.example",
+            "role": "client"
+          },
+          {
+            "domain": "auditor.example",
+            "role": "auditor"
+          }
+        ],
+        "subject": "2026 SOC 2 Type II: access reviews"
+      },
+      "messages": [
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-07T09:00:00Z",
+          "id": "01jf5b000000000000000000m1",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "text": "Message 00m1.",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-07T09:00:00Z",
+          "id": "01jf5a000000000000000000m2",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "text": "Message 00m2.",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-02T09:00:00Z",
+          "id": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+          "method": "sso",
+          "origin": "recorded",
+          "parties": [
+            {
+              "domain": "acme.example",
+              "role": "client"
+            },
+            {
+              "domain": "auditor.example",
+              "role": "auditor"
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "subject": "2026 SOC 2 Type II: access reviews",
+          "text": "Opening the thread for **access reviews**.",
+          "version": 1
+        }
+      ],
+      "name": "same-at-by-id",
+      "thread": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+    },
+    {
+      "expect": {
+        "conflicts": [],
+        "missing": {
+          "7d42bec039b001cd6291d9393f3ab192faa400e94c880be5150ed14e2dc84212": [
+            "abababababababababababababababababababababababababababababababab"
+          ]
+        },
+        "order": [
+          "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+          "b27f67f4c634d8e20d87af11b94ae718691f10befdff6f3b0b9f2b31c88022eb",
+          "7d42bec039b001cd6291d9393f3ab192faa400e94c880be5150ed14e2dc84212"
+        ],
+        "parties": [
+          {
+            "domain": "acme.example",
+            "role": "client"
+          },
+          {
+            "domain": "auditor.example",
+            "role": "auditor"
+          }
+        ],
+        "subject": "2026 SOC 2 Type II: access reviews"
+      },
+      "messages": [
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-08T09:00:00Z",
+          "id": "01jf6d000000000000000000dd",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "b27f67f4c634d8e20d87af11b94ae718691f10befdff6f3b0b9f2b31c88022eb",
+            "abababababababababababababababababababababababababababababababab"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "text": "Message 00dd.",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-03T10:00:00Z",
+          "id": "01jf2a000000000000000000aa",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "text": "Message 00aa.",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-02T09:00:00Z",
+          "id": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+          "method": "sso",
+          "origin": "recorded",
+          "parties": [
+            {
+              "domain": "acme.example",
+              "role": "client"
+            },
+            {
+              "domain": "auditor.example",
+              "role": "auditor"
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "subject": "2026 SOC 2 Type II: access reviews",
+          "text": "Opening the thread for **access reviews**.",
+          "version": 1
+        }
+      ],
+      "name": "missing-parent",
+      "thread": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+    },
+    {
+      "expect": {
+        "conflicts": [],
+        "missing": {
+          "8d805bd4b224783b79d2c73c6730fd981a843614063a9b1ef5b768183141c232": [
+            "abababababababababababababababababababababababababababababababab"
+          ]
+        },
+        "order": [
+          "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+          "8d805bd4b224783b79d2c73c6730fd981a843614063a9b1ef5b768183141c232"
+        ],
+        "parties": [
+          {
+            "domain": "acme.example",
+            "role": "client"
+          },
+          {
+            "domain": "auditor.example",
+            "role": "auditor"
+          }
+        ],
+        "subject": "2026 SOC 2 Type II: access reviews"
+      },
+      "messages": [
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-01T09:00:00Z",
+          "id": "01jf6e000000000000000000ee",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "abababababababababababababababababababababababababababababababab"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "text": "Message 00ee.",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-02T09:00:00Z",
+          "id": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+          "method": "sso",
+          "origin": "recorded",
+          "parties": [
+            {
+              "domain": "acme.example",
+              "role": "client"
+            },
+            {
+              "domain": "auditor.example",
+              "role": "auditor"
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "subject": "2026 SOC 2 Type II: access reviews",
+          "text": "Opening the thread for **access reviews**.",
+          "version": 1
+        }
+      ],
+      "name": "first-message-first",
+      "thread": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+    },
+    {
+      "expect": {
+        "conflicts": [],
+        "missing": {},
+        "order": [
+          "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+          "b27f67f4c634d8e20d87af11b94ae718691f10befdff6f3b0b9f2b31c88022eb"
+        ],
+        "parties": [
+          {
+            "domain": "acme.example",
+            "role": "client"
+          },
+          {
+            "domain": "auditor.example",
+            "role": "auditor"
+          }
+        ],
+        "subject": "2026 SOC 2 Type II: access reviews"
+      },
+      "messages": [
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-03T10:00:00Z",
+          "id": "01jf2a000000000000000000aa",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "text": "Message 00aa.",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-02T09:00:00Z",
+          "id": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+          "method": "sso",
+          "origin": "recorded",
+          "parties": [
+            {
+              "domain": "acme.example",
+              "role": "client"
+            },
+            {
+              "domain": "auditor.example",
+              "role": "auditor"
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "subject": "2026 SOC 2 Type II: access reviews",
+          "text": "Opening the thread for **access reviews**.",
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-03T10:00:00Z",
+          "id": "01jf2a000000000000000000aa",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "text": "Message 00aa.",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-03T09:00:00Z",
+          "id": "01jf7o000000000000000000oo",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "e18971226e3caae29efa53db0b71e2f772072dd6789115513176ccc7880abd58"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "text": "Message 00oo.",
+          "thread": {
+            "key": "01jf7r000000000000000000rr",
+            "publisher": "acme.example",
+            "sha256": "e18971226e3caae29efa53db0b71e2f772072dd6789115513176ccc7880abd58",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-02T09:00:00Z",
+          "id": "01jf7r000000000000000000rr",
+          "method": "sso",
+          "origin": "recorded",
+          "parties": [
+            {
+              "domain": "acme.example"
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "subject": "Another thread",
+          "version": 1
+        }
+      ],
+      "name": "duplicate-and-other-thread",
+      "thread": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+    },
+    {
+      "expect": {
+        "conflicts": [
+          "01jf8k000000000000000000kk"
+        ],
+        "missing": {},
+        "order": [
+          "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+          "444f95cd30e2b21c6312e700cce925418934bebec3e2ae12fb61999353710b27",
+          "b52b714ef65a6b2e9f496c2d63a388608a4077cf19929eb58e5525490a7201f6"
+        ],
+        "parties": [
+          {
+            "domain": "acme.example",
+            "role": "client"
+          },
+          {
+            "domain": "auditor.example",
+            "role": "auditor"
+          }
+        ],
+        "subject": "2026 SOC 2 Type II: access reviews"
+      },
+      "messages": [
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-09T09:00:00Z",
+          "id": "01jf8k000000000000000000kk",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "text": "The first version.",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-09T09:00:00Z",
+          "id": "01jf8k000000000000000000kk",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "text": "The second version.",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-02T09:00:00Z",
+          "id": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+          "method": "sso",
+          "origin": "recorded",
+          "parties": [
+            {
+              "domain": "acme.example",
+              "role": "client"
+            },
+            {
+              "domain": "auditor.example",
+              "role": "auditor"
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "subject": "2026 SOC 2 Type II: access reviews",
+          "text": "Opening the thread for **access reviews**.",
+          "version": 1
+        }
+      ],
+      "name": "id-conflict",
+      "thread": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+    },
+    {
+      "expect": {
+        "conflicts": [],
+        "missing": {},
+        "order": [
+          "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+          "9423564dd8bb5ffe3653ffec7eb3ac7ad439e04f6d3f7439a3c179ef210780cd",
+          "ff3abf79a48b4d0a9e47904d785deb7f618a551ecab0340f9a7442d928181fd6"
+        ],
+        "parties": [
+          {
+            "domain": "acme.example",
+            "name": "Acme",
+            "role": "client"
+          },
+          {
+            "domain": "consultant.example",
+            "name": "Monorail",
+            "role": "consultant"
+          }
+        ],
+        "subject": "2026 SOC 2 Type II: access and change management"
+      },
+      "messages": [
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-11T09:00:00Z",
+          "id": "01jf9s000000000000000000s2",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "9423564dd8bb5ffe3653ffec7eb3ac7ad439e04f6d3f7439a3c179ef210780cd"
+          ],
+          "parties": [
+            {
+              "domain": "auditor.example",
+              "removed": true
+            },
+            {
+              "domain": "acme.example",
+              "name": "Acme",
+              "role": "client"
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-10T09:00:00Z",
+          "id": "01jf9s000000000000000000s1",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+          ],
+          "parties": [
+            {
+              "domain": "consultant.example",
+              "name": "Monorail",
+              "role": "consultant"
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "subject": "2026 SOC 2 Type II: access and change management",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-02T09:00:00Z",
+          "id": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+          "method": "sso",
+          "origin": "recorded",
+          "parties": [
+            {
+              "domain": "acme.example",
+              "role": "client"
+            },
+            {
+              "domain": "auditor.example",
+              "role": "auditor"
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "subject": "2026 SOC 2 Type II: access reviews",
+          "text": "Opening the thread for **access reviews**.",
+          "version": 1
+        }
+      ],
+      "name": "subject-and-parties",
+      "thread": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+    },
+    {
+      "expect": {
+        "conflicts": [],
+        "missing": {},
+        "order": [
+          "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+          "63c9eb8a932af5fbaa55b13470b1d5c338371e7e77262830589f12aaf774f295",
+          "b969fe56e76fba05cd7b2354b0c1c41ed6704937c723aa7eb5b97e764ba3c56d"
+        ],
+        "parties": [
+          {
+            "domain": "acme.example",
+            "role": "client"
+          },
+          {
+            "domain": "auditor.example",
+            "role": "auditor"
+          }
+        ],
+        "subject": "Renamed by the client"
+      },
+      "messages": [
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-12T08:00:00Z",
+          "id": "01jfat000000000000000000t2",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "63c9eb8a932af5fbaa55b13470b1d5c338371e7e77262830589f12aaf774f295"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "subject": "Renamed by the client",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-12T09:00:00Z",
+          "id": "01jfat000000000000000000t1",
+          "method": "sso",
+          "origin": "recorded",
+          "parents": [
+            "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "subject": "Renamed by the auditor",
+          "thread": {
+            "key": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+            "publisher": "acme.example",
+            "sha256": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab",
+            "type": "org.legiblerecords.message"
+          },
+          "version": 1
+        },
+        {
+          "$type": "org.legiblerecords.message",
+          "actor": {
+            "emails": [
+              "ana@acme.example"
+            ],
+            "name": "Ana Lima"
+          },
+          "at": "2026-03-02T09:00:00Z",
+          "id": "01jf1a2b3c4d5e6f7g8h9j0k1m",
+          "method": "sso",
+          "origin": "recorded",
+          "parties": [
+            {
+              "domain": "acme.example",
+              "role": "client"
+            },
+            {
+              "domain": "auditor.example",
+              "role": "auditor"
+            }
+          ],
+          "produced_by": {
+            "app": "outpost/threads",
+            "build": "3"
+          },
+          "subject": "2026 SOC 2 Type II: access reviews",
+          "text": "Opening the thread for **access reviews**.",
+          "version": 1
+        }
+      ],
+      "name": "subject-last-in-order",
+      "thread": "420377e62fbe2f0c6490a9aec38d199fc4e4a4940f1ae42461315b31b2c340ab"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "domain": "acme.example",
+  "expect": {
+    "key_set": "dns_mismatch",
+    "location": "https://acme.example/.well-known/legible-records/keys.json",
+    "record": "found"
+  },
+  "name": "mismatch-fingerprinted-key-revoked",
+  "pins": [],
+  "previous": null,
+  "txt": [
+    [
+      "v=lr1; fp=sha256:QIBxvK9P4FGwto-OWyqdu8Fdq9lEB1e_GXpne7ylC5s"
+    ]
+  ]
+}

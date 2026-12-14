@@ -23,6 +23,8 @@ pub enum Code {
     NeedsApproval,
     KeySetRollback,
     BadKeySet,
+    BadDnsRecord,
+    DnsMismatch,
     BadFeed,
 }
 
@@ -48,6 +50,8 @@ impl Code {
         Code::NeedsApproval,
         Code::KeySetRollback,
         Code::BadKeySet,
+        Code::BadDnsRecord,
+        Code::DnsMismatch,
         Code::BadFeed,
     ];
 
@@ -73,6 +77,8 @@ impl Code {
             Code::NeedsApproval => "needs_approval",
             Code::KeySetRollback => "key_set_rollback",
             Code::BadKeySet => "bad_key_set",
+            Code::BadDnsRecord => "bad_dns_record",
+            Code::DnsMismatch => "dns_mismatch",
             Code::BadFeed => "bad_feed",
         }
     }

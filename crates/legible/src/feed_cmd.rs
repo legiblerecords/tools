@@ -110,6 +110,8 @@ pub struct PublishArgs {
     /// several. A feed that is encrypted needs them on every publish.
     #[arg(long, short = 'r', value_name = "RECIPIENT")]
     recipients: Vec<String>,
+    #[command(flatten)]
+    to: crate::to_cmd::ToArgs,
     /// An age identity file, to read the index of an encrypted feed that already exists.
     #[arg(long, short = 'i')]
     identity: Option<PathBuf>,
@@ -333,7 +335,7 @@ fn parse_previous_key(text: &str) -> Result<PublicKey, Stop> {
     })
 }
 
-fn publish(args: PublishArgs) -> Result<(), Stop> {
+fn publish(mut args: PublishArgs) -> Result<(), Stop> {
     // Arguments that can be checked on their own, before anything is read or written.
     if !is_feed_id(&args.feed) {
         return fail(format!(
@@ -464,6 +466,8 @@ fn publish(args: PublishArgs) -> Result<(), Stop> {
             }
         }
     };
+    // -r and each --to domain's recipients, from a key set accepted for it.
+    args.recipients = crate::to_cmd::all_recipients(&args.recipients, &args.to)?;
     let existing_feed = existing.as_ref().and_then(|e| e.feed.as_ref());
     let encrypted = match &existing {
         Some(existing) => existing.encrypted,
@@ -483,13 +487,13 @@ fn publish(args: PublishArgs) -> Result<(), Stop> {
         match (existing.encrypted, args.recipients.is_empty()) {
             (false, false) => {
                 return fail(format!(
-                    "{}: is a plain feed (feed.json); a feed is plain or encrypted, never both, so -r can't be used with it",
+                    "{}: is a plain feed (feed.json); a feed is plain or encrypted, never both, so -r and --to can't be used with it",
                     args.dir.display()
                 ))
             }
             (true, true) => {
                 return fail(format!(
-                    "{}: is an encrypted feed (feed.json.age); give its recipients with -r",
+                    "{}: is an encrypted feed (feed.json.age); give its recipients with -r or --to",
                     args.dir.display()
                 ))
             }

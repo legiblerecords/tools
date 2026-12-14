@@ -1,0 +1,6 @@
+{
+  "expect": "bad_key_set",
+  "name": "recipient-x25519-as-pq",
+  "pins": [],
+  "previous": null
+}
