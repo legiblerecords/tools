@@ -19,7 +19,7 @@ clap = { version = "4", features = ["derive"] }
 zip = { version = "9.8", default-features = false, features = ["deflate-flate2"] }
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 sha2 = "0.10"
-ed25519-dalek = { version = "2", default-features = false, features = ["std", "fast", "zeroize", "rand_core"] }
+ed25519-dalek = { version = "3", default-features = false, features = ["fast", "zeroize", "rand_core"] }
 # ML-DSA-65 (FIPS 204), in pure Rust so it also builds for WebAssembly. No
 # pkcs8 and no getrandom of its own: keys are kept as their 32-byte seed, and
 # the randomness for hedged signing comes from the getrandom below
